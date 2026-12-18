@@ -41,7 +41,9 @@ No dependencies, no asset files: open `index.html` in a browser.
 * **v0.9, The Door Was Never Locked.**
   * The Design, Realized shows only what you have come across. Its Ascent, Encounters and Bestiary pages list a place
     once you have set foot in it, a person once you have met them and a creature once you have seen or killed it; the
-    rest is there as a blur. This is kept in the browser between runs (`src/seen.js`).
+    rest is there as a blur. This is kept in the browser between runs (`src/seen.js`). Each blurred entry is blurred
+    once and kept as a picture, so the pages cost no more to draw than the others.
+  * The cursor is a rotting hand (`cursor.png`); the fingertip is the point.
   * For the website: an icon (`favicon.ico` and friends), a description and share image for links, a `LICENSE` (all
     rights reserved, Grant Nelson), and a line on the first card saying it is best played in Chrome.
   * Trades by crime. Each crime opens two to four of the eight trades (`D.KNOW_FOR` in `src/growth.js`) and the rest

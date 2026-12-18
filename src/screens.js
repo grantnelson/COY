@@ -33,6 +33,7 @@
       ctx.strokeStyle = '#40f0d0'; ctx.lineWidth = 2; ctx.beginPath(); for (i = 0; i < Ed.length; i++) { ctx.moveTo(pr[Ed[i][0]][0], pr[Ed[i][0]][1]); ctx.lineTo(pr[Ed[i][1]][0], pr[Ed[i][1]][1]); } ctx.stroke();
       G.title(ctx, D.STUDIO, W / 2, 292, 44, '#ffffff', '#9aa4b8');
       T(ctx, 'p  r  e  s  e  n  t  s', W / 2, 326, { size: 12, kind: 'serif', align: 'center', color: '#a8a0b0' });
+      T(ctx, 'a blazelounge production', W / 2, 350, { size: 11, kind: 'serif', align: 'center', color: '#c8a030' });
       // the obligatory 468x60 banner
       var bx = W / 2 - 234, by = 392; ctx.fillStyle = '#100818'; ctx.fillRect(bx, by, 468, 60); ctx.strokeStyle = '#8c8498'; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, 467, 59);
       for (i = 0; i < 24; i++) { ctx.fillStyle = (i + Math.floor(t * 4)) % 2 ? '#e0c020' : '#181818'; ctx.fillRect(bx + 2 + i * 19.4, by + 2, 19.4, 5); ctx.fillRect(bx + 2 + i * 19.4, by + 53, 19.4, 5); }
