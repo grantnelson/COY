@@ -24,7 +24,7 @@
       G.backdrop(ctx, this.t + 30); ctx.fillStyle = 'rgba(4,2,8,0.8)'; ctx.fillRect(0, 0, W, H);
       G.title(ctx, 'REALIZE YOUR DISPOSITION', W / 2, 24, 22);
       // ---- crime
-      G.panel(ctx, 8, 44, 318, 448, { gold: true, dark: 0.25 }); T(ctx, 'WHAT WAS YOUR CRIME?  (immutable)', 18, 52, { size: 9, color: '#ff9070' }); T(ctx, 'severity 1-5', 316, 52, { size: 8, align: 'right', color: '#8a8490' });
+      G.panel(ctx, 8, 44, 318, 448, { gold: true, dark: 0.25 }); T(ctx, 'WHAT WAS YOUR CRIME?', 18, 52, { size: 9, color: '#ff9070' }); T(ctx, 'severity 1-5', 316, 52, { size: 8, align: 'right', color: '#8a8490' });
       for (i = 0; i < D.CRIMES.length; i++) if (UI.button(ctx, 16 + (i % 3) * 102, 66 + Math.floor(i / 3) * 26, 99, 23, D.CRIMES[i].n, { sel: i === this.cat, id: 'crime' + i, size: 12 })) { this.cat = i; this.leaf = D.CRIMES[i].groups[0].subs[0].id; }
       var y = 124, li = 0;
       cat.groups.forEach(function (gr) {
@@ -78,7 +78,7 @@
       if (UI.button(ctx, 560, 250, 24, 20, '\u25c4', { id: 'SpinL', size: 10 })) this.spin = (sd + 7) % 8; if (UI.button(ctx, 590, 250, 24, 20, '\u25ba', { id: 'SpinR', size: 10 })) this.spin = (sd + 1) % 8;
       if (this.t - this.changed < 0.5) { ctx.strokeStyle = 'rgba(255,220,120,' + (1 - (this.t - this.changed) * 2) + ')'; ctx.lineWidth = 2; ctx.strokeRect(333, 45, 294, 234); }
       // ---- knowledge
-      G.panel(ctx, 332, 286, 296, 206, { gold: true, dark: 0.25 }); T(ctx, 'WHAT IS YOUR KNOWLEDGE?  (mutable)', 342, 293, { size: 9, color: '#80e0a0' });
+      G.panel(ctx, 332, 286, 296, 206, { gold: true, dark: 0.25 }); T(ctx, 'WHAT IS YOUR KNOWLEDGE?', 342, 293, { size: 9, color: '#80e0a0' });
       var okK = D.knowFor(this.leaf); T(ctx, okK.length + ' of ' + D.SCHOOLS.length + ' open to this crime', 620, 293, { size: 8, align: 'right', color: '#8a8490' });
       for (i = 0; i < D.SCHOOLS.length; i++) { var kOff = okK.indexOf(D.SCHOOLS[i].id) < 0, kx = 340 + (i % 2) * 142, ky = 306 + (i >> 1) * 23; if (UI.button(ctx, kx, ky, 138, 21, D.SCHOOLS[i].n, { sel: i === this.know, id: 'know' + i, size: 11, off: kOff })) this.know = i; if (kOff && UI.over(kx, ky, 138, 21)) tip = D.SCHOOLS[i].n + ' is not a thing this sentence would have known. Open to it: ' + okK.map(function (q) { return D.school(q).n; }).join(', ') + '.'; }
       T(ctx, sch.d, 342, 402, { size: 10, kind: 'serif', color: '#ffe9a0' });
@@ -99,7 +99,7 @@
         if (UI.over(640, yy, 306, 17)) tip = a.n + ': ' + a.d + '.  Shows as: ' + a.look.toLowerCase() + '.  Your trade and crime fix this; three points are yours to place, and only those can be taken back.';
       });
       T(ctx, 'Yours to place: ' + left + ' of ' + D.SPEND, 944, 52, { size: 9, align: 'right', color: left > 0 ? '#80e0a0' : '#8a8490' });
-      T(ctx, 'NEGATIVE ATTRIBUTES  (immutable; afflictions are dealt, never chosen)', 644, 250, { size: 8, color: '#ff9070' });
+      T(ctx, 'NEGATIVE ATTRIBUTES  (afflictions are dealt, never chosen)', 644, 250, { size: 8, color: '#ff9070' });
       D.NEGS.forEach(function (n, ni) {
         var xx = 642 + (ni % 2) * 154, yy = 262 + (ni >> 1) * 21, v = b.neg[n.id], bad = !n.kind && v > 0;
         if (n.kind) { if (UI.button(ctx, xx, yy, 151, 19, n.n + ': ' + D.negLabel(n, v), { id: 'neg_' + n.id, size: 9, kind: 'sans', align: 'left', color: '#c8c0a8' })) { if (n.kind === 'age') b.neg.age = b.neg.age >= 78 ? 18 : b.neg.age + 6; else b.neg.gender = 1 - v; } }
