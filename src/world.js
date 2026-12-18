@@ -211,7 +211,7 @@
     for (v = 0; v < 4; v++) t.w.push(R3.wallTex(F.wkind, F.wcol, v, F.seed % 9973)); F.tex = t;
   };
 
-  D.ENC_ODDS = { common: 0.5, rare: 0.36, extra: 0.115, miraculous: 0.025 };
+  D.ENC_ODDS = { common: 0.629, rare: 0.36, extra: 0.01, miraculous: 0.001 };   // extra rare one in a hundred, miraculous one in a thousand; rare as it was; common takes the rest
   COY.rollEncounter = function (rng) { var r = rng(), tier = r < D.ENC_ODDS.common ? 'common' : r < D.ENC_ODDS.common + D.ENC_ODDS.rare ? 'rare' : r < 1 - D.ENC_ODDS.miraculous ? 'extra' : 'miraculous'; return rng.pick(D.NPCS.filter(function (n) { return n.rar === tier; })).id; };
   COY.World = function (run) { this.run = run; this.floors = {}; this.unlocked = {}; this.visited = []; this.known = {}; };
   COY.World.prototype.get = function (fid) { var f = this.floors[fid]; if (!f) { f = this.floors[fid] = COY.genFloor(this.run, fid); this.visited.push(fid); this.known[fid.split('#')[0]] = true; } return f; };

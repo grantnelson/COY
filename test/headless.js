@@ -432,10 +432,10 @@ function testWorlds() {
     mins.push(tiles / D.WALK / 60);
   }
   const avg = mins.reduce((a, b) => a + b, 0) / mins.length; ok(avg > 100 && avg < 140, 'walking the main road start to finish should take about two hours; measured ' + avg.toFixed(1) + ' minutes');
-  const tally = { common: 0, rare: 0, extra: 0, miraculous: 0 }, r = COY.RNG(99), ids2 = new Set(); for (let i = 0; i < 20000; i++) { const id = COY.rollEncounter(r); tally[D.NPC[id].rar]++; ids2.add(id); }
-  ok(ids2.size === D.NPCS.filter((n) => n.rar !== 'unique').length, 'every random encounter can be rolled (' + ids2.size + ')'); ok(tally.common > tally.rare && tally.rare > tally.extra && tally.extra > tally.miraculous && tally.miraculous > 0, 'encounter rarity must fall away by tier');
+  const tally = { common: 0, rare: 0, extra: 0, miraculous: 0 }, r = COY.RNG(99), ids2 = new Set(); const NR = 200000; for (let i = 0; i < NR; i++) { const id = COY.rollEncounter(r); tally[D.NPC[id].rar]++; ids2.add(id); }
+  ok(ids2.size === D.NPCS.filter((n) => n.rar !== 'unique').length, 'every random encounter can be rolled (' + ids2.size + ')'); ok(tally.common > tally.rare && tally.rare > tally.extra && tally.extra > tally.miraculous && tally.miraculous > 0, 'encounter rarity must fall away by tier'); ok(D.ENC_ODDS.extra === 0.01 && D.ENC_ODDS.miraculous === 0.001 && Math.abs(D.ENC_ODDS.common + D.ENC_ODDS.rare + D.ENC_ODDS.extra + D.ENC_ODDS.miraculous - 1) < 1e-9, 'extra rare should be 1%, miraculous 0.1%, and the four should make a whole'); ok(Math.abs(tally.extra / NR - 0.01) < 0.002 && Math.abs(tally.miraculous / NR - 0.001) < 0.0005 && Math.abs(tally.common / NR - D.ENC_ODDS.common) < 0.01, 'the rolls should follow the odds (' + ['common', 'rare', 'extra', 'miraculous'].map((k) => (tally[k] / NR * 100).toFixed(2) + '%').join(' / ') + ')');
   notes.push('WORLD  ' + nF + ' floors generated over ' + seeds.length + ' seed(s) in ' + ((Date.now() - t0) / 1000).toFixed(1) + 's: 100 floors below the surface + ' + (all.length - 100) + ' more; all ' + all.length + ' reachable; ' + levers + ' lever grates, ' + keys + ' keyed grates, ' + secrets + ' hidden trapdoors (' + D.HIDDEN.length + ' hidden links), ' + doors + ' chamber doors');
-  notes.push('       main road on foot, no stops: ' + mins.map((m) => m.toFixed(1)).join(' / ') + ' minutes;  encounters ' + ['common', 'rare', 'extra', 'miraculous'].map((k) => (tally[k] / 200).toFixed(1) + '%').join(' / '));
+  notes.push('       main road on foot, no stops: ' + mins.map((m) => m.toFixed(1)).join(' / ') + ' minutes;  encounters ' + ['common', 'rare', 'extra', 'miraculous'].map((k) => (tally[k] / NR * 100).toFixed(2) + '%').join(' / '));
 }
 
 // ---------------------------------------------------------------- 4. FLOW
