@@ -1,0 +1,179 @@
+# Crimes of Yore — v0.6 "Your Time Is Come"
+
+A dark, hard, isometric roguelike ARPG sketch built word for word on `docs/crimes_of_yore.md`.
+No dependencies, no asset files: open `index.html` in a browser.
+
+## What it is
+
+* **Isometric, free movement.** You walk in any direction (click or WASD). The camera follows you; the wheel zooms.
+* **100 floors to the surface.** The Dungeon, Keep, Barracks and Cavern are 100 generated levels below ground,
+  joined by ladders. The Bazaar and the Kingdom are the surface. Every sub-bullet of the doc is its own area.
+  Hidden trapdoors join far-apart areas for those who search (X).
+* **Infinite time.** Nothing moves unless you act. Stand still and arrows hang in the air.
+* **Races and afflictions.** Elves (high, dark, wood, frost), fauns, minotaurs, orcs, goblins, dwarfs, gnomes, Romans,
+  giants, kobolds, skeletons, zombies, dragons, liches, troglodytes, Cro-Magnons, oozes, slimes and gelatinous cubes.
+  Each race has its own afflictions (Rotting, Melting, Charred, Horrid, Gilded...) that repaint the model and change the fight.
+* **Real 3D models, pre-rendered.** `src/r3.js` is a small software 3D renderer. Every character, creature and prop
+  is a 3D model, rendered to a sprite for each of 8 facings and each animation frame the first time it is needed.
+* **Everything generated per run** from the seed: levels, textures, weather, temperature, wind, item appearances.
+* **Sound.** Every creature has its own synthesised cry when it notices you. Levels drip, creak and moan.
+  Click your character and they speak: the words follow their crime and state, the voice their age and gender.
+* **Diablo-style loot.** Rarity (magic, rare, exalted), prefix and suffix affixes in tiers gated by item level, low-skewed rolls with a quality percentage, men's and women's cuts, and gear sized for the creature that dropped it. Heads are sculpted (jaw, chin, cheeks, eye sockets, lips) and a woman's figure is built as one surface from hip to thigh. The body always shows exactly what is worn, slot by slot: body, head, cloak, hands, feet, amulet, rings, weapon and shield. Take everything off and you stand in smallclothes (a red bikini, or red boxers with white spots). What you wear is by trade: you begin in your crime's and Knowledge's kit (the Adulterer in a strapped harness) and every other outfit, 17 in all, is found as loot.
+* **The gaol you start in.** Each crime has a severity from 1 to 5, and that is the difficulty of the run. The Drunk
+  Tank is a pen four tiers up, near the stair. The Oubliette is the very bottom, far from any stair, in irons. The
+  creation screen shows your cell and lets you hear it. Irons (ball and chain from severity 3, manacles from 4) come
+  off with a warder's key, a lockpick or an anvil.
+* **Thirty beginnings.** You get out because something happens: 20 common (80% between them), 5 uncommon (15%),
+  3 rare (4.5%) and 2 that almost nobody will see (0.5%). The gaoler opens the door and says your time is come; an
+  argument outside takes out the wall; and so on up to the Imperator himself.
+* **Written on.** Notes on desks, scratchings and paintings on walls, and signs in a cipher. A sign always says
+  something true about this run (what a potion or wand really is, how the way up is locked). You learn the cipher a
+  letter at a time, from crib sheets and from studying it.
+* **A body for each trade.** Every pairing of crime and trade has its own fixed attributes, one lower across the
+  board than before; three points are yours to place and only those can be taken back.
+* **Skills come from books.** Nothing is known at the start. The books of your trade are in your pack, unidentified:
+  read them. Every one of the 36 skills has a book (rare at the bottom, commoner near the sky) and a scroll that
+  lends mastery for two minutes. A skill you were never taught does not grow by use.
+* **Wands.** 24 kinds with charges, after the old roguelikes: striking, magic missile, fire, cold, lightning, sleep,
+  slow, speed, opening, locking, digging, light, probing, secret door detection, enlightenment, undead turning,
+  cancellation, create monster, make invisible, teleport away, polymorph, death, wishing, nothing.
+* **No levels, for now.** See `docs/LEVELING_NOTES.md`. The world hardens with the hours of the run instead.
+* **v0.9, The Door Was Never Locked.**
+  * Trades by crime. Each crime opens two to four of the eight trades (`D.KNOW_FOR` in `src/growth.js`) and the rest
+    are greyed out on the creation screen: a wildling may take Melee, Ranged or Fishing and no sorcery; a witch Death
+    Sorcery, Elemental Wizardry or Acuity. Changing the crime moves you off a trade it does not allow.
+  * Looks are dealt per run from a hidden seed. What an unidentified potion, scroll, wand, ring, amulet, book or
+    runestone looks like no longer follows the world seed: the same seed gives the same rooms but different looks
+    every time, constant within the run. The pools are larger than the classes (34 potion colours for 18 potions, 40
+    wand materials for 24 wands, 60 bindings for 36 books), so each run also sees a different set. Pictures follow the
+    look, not the hidden kind.
+  * Fixed: seven of the twenty common beginnings (The Lock, The Drunk Turnkey, The Slop Boy, A Promise, Shift Change,
+    The Last Tenant, Something Outside) leave the cell door shut but unlocked, and nothing a player could do opened a
+    door in that state. Walking into it, clicking it and E beside it now all open it; E tries a door before it reads a
+    wall; the log says the door is not locked. The tests used to open the door by calling the game directly, which is
+    why they never caught it; they now walk into it and press E for every beginning.
+  * Fixed: nothing is picked up, opened, read or spoken to through a wall, a shut door, or the corner where two walls
+    meet (`g.reach`).
+  * A starting animal is caged under the gaoler's locker and joins you when you open it, not in the cell.
+  * Launch is one key. The Grant Nelson card starts its sound and the menu music on the first frame and is the only
+    screen that says PRESS ANY KEY. That key brings up CRIMES OF YORE for three seconds, which then fades into the menu
+    by itself, the music running unbroken throughout. A browser keeps any page silent until the first key or click, so
+    from a plain double-click of `index.html` the card is silent and its sound and the music begin at that one key.
+    **`Play Crimes of Yore.bat`** starts the game in its own Chrome or Edge window with that restriction switched off
+    (`--autoplay-policy=no-user-gesture-required`), so both are there from launch. It uses its own browser profile in
+    `%LOCALAPPDATA%\CrimesOfYore`, which is also where that window keeps its Hall of Records.
+  * The menu's figures are the game's own creatures rendered by the call that makes their sprites: the Lord
+    Executioner with his greataxe, a gaoler at the brazier, the skeleton in the gibbet, the prisoner on the rope.
+  * Things on the floor are small models now, not twelve-pixel icons (`src/itemart.js`): 245 kinds, each rendered once
+    by the game's renderer. A dropped weapon is the weapon creatures hold; potions are glass in three bottle shapes
+    with the colour of their appearance; books have spines and clasps; gold lies in three sizes of spill. The pack's
+    preview uses the same models.
+* **v0.8, The Crimes of Yore.** What changed in this version:
+  * No gate before the splash. The first key or click anywhere wakes the sound.
+  * Hairstyles are back where you can see them: a *Hairstyle* button beside the afflictions (by nature, twin tails, high
+    tail, war crest, long braid, undercut, blunt bob, wild mane), *Hair colour* separately, and for men a *Beard* button
+    (by age, none, short, full, long).
+  * Bare-bones starts. Two books, not the whole school: the heart of your trade and either what your crime taught you
+    or one more page of the trade (`D.startBooks`). Kits are what you wear, one weapon, at most one tool of the trade,
+    one thing from the crime, a loaf, a torch and a waterskin. No shields, no free potion or scroll, a third of the gold.
+  * The menu is built by the game's own renderer from the game's own models (`src/menuart.js`): the gaol's towers under
+    the red moon, a scaffold with a hanged prisoner swaying on the rope and the hooded man who hanged him, a gibbet, heads
+    on pikes, a burning brazier.
+  * A second layer of texture (`src/textures.js`): about one ground tile in seven and one wall block in five carries a
+    mark that suits the place. 28 for the ground (cracks, drains, tallies scratched by someone counting days, drag
+    marks, creep in the pits, hazard stripes in the laboratories, inlay and carpet motifs in the keep, runes, flowers,
+    cart ruts) and 26 for the walls (damp, iron rings and chains, a hand dragged downward in blood, arrow slits, a skull
+    in a niche, the gaolers' signs in chalk, banners, WANTED posters, veins of ore, cave paintings, pipes and rivets).
+  * The long way down (`src/lore.js`). Every seed has a history: six rulers, three wardens, a plague, an order, a relic
+    described the way Dwarf Fortress would, and a thing under the gaol. It is in 30 pieces across the hundred floors:
+    memorial stones, letters on the dead, and nine pages of a ledger called THE CRIMES OF YORE, one for each ninth of
+    the road, each naming a crime of the crown and carrying one letter of a name in its margin. **J** opens what you
+    have gathered. All nine letters give you the Name: the gaol's ghosts stand down, you may say it once a row (every
+    foe near you is stunned and flees; it costs an eighth of your life), and walking out with it is a different ending.
+    The turnkeys' ward word (after NetHack's Elbereth) can be scratched in the dust: beasts and the dead recoil, it
+    scuffs, and it fails if you fight from it. The bones of your own earlier prisoners lie where they died, from the
+    Hall of Records. The succubus and the incubus visit the keep, the palace and the temple, and do not come to fight.
+  * Found by playing it: a warder's key now takes your irons off the moment you pick it up (it used to wait for the
+    next thing you picked up); the row you wake on is a little gentler (85% health, 80% damage); a ghost's touch takes
+    half the Focus it did.
+* **The gaoler's locker.** You wake with your clothes and your weapon. Everything else you own (shield, torch, food,
+  water, potions, scrolls, gold, the books of your trade) is in a locker right outside your cell. E opens it.
+* **Fights are a struggle.** The creature sheets were written for a hero who gained levels, and there are none now.
+  So the weak are raised a great deal (a gaol rat has 3.6 times its sheet health and hits 3 times as hard) and the
+  strong hardly at all (a level 30 creature: 1.3 times and 1.0). Your blows land less often and skills take more than
+  twice as long to grow. Spells do half what they did, cost 60% more Focus (or blood), take 40% longer to cast, and
+  Focus comes back at half the rate: a full bar is about one gaoler. Measured on the first level (simulated duels, hero standing his ground): a warrior
+  beats one gaoler and loses a fifth of his health; a gaoler and a thrall together take half; three rats a third. A
+  wizard spends five sixths of his Focus on one gaoler, and with none left loses to the next one three times in four.
+  Whoever the opening event sets on you is weaker than his kind, since you meet him in irons with your kit in the locker. All of it is in `src/survival.js` (`D.FOE_HP`, `D.FOE_DMG`,
+  `D.SPELL_POWER`, `D.SPELL_COST`, `D.CAST_TIME`, `D.FOCUS_REGEN`).
+* **Music.** Every piece is composed as it plays from a theme, in a long form (introduction, verses, second subject, a
+  break, a full return, an ending): about five minutes for the dungeon's own music before the form comes round, and the
+  melodies are new each time. The gaol and the open country take after Diablo II (twelve-string guitar, drones, frame
+  drum); the pits and laboratories after the StarCraft Zerg theme (grinding pulsing bass, wailing lead, hard drums);
+  the menu is a desert at night. Each keeper's room and each of the 25 people you can meet has a theme: a choir for the
+  priest, sitar and tabla for the trader, an anvil for the smith.
+* **Sound.** 45 synthesised effects on top of the old ones: what you pick up sounds like what it is, doors creak, each
+  kind of creature dies in its own voice, you grunt when hit and your heart is audible when you are nearly dead, fires
+  crackle, fountains run, thunder follows the title screen's lightning.
+* **Dealt, not chosen.** Afflictions (insanity, bone weakness, heart disease, cancer, shakes, dullness, raw magic) are
+  rolled at birth and cannot be picked: reroll the flesh for another body. Nine bodies in ten carry at least a minor
+  one; about 2.5% carry three grave ones. The creation screen shows the figure at its in-game size, facing you.
+  (The design doc also lists Obesity; it was removed at the owner's instruction.)
+* **Splash sounds.** The studio card, the title and the opening crawl each have their own sound. Browsers will not
+  play audio before a first click or key, so the game waits for one before the first card.
+* **NetHack-style items**: potions, scrolls, wands, rings, amulets, books; blessed / cursed; identification.
+* **Lairs and spawners.** Every kind of creature has a structure of its own: a grave for the risen, a torture rack
+  for skeletons, a gibbet for wraiths, a coffin for vampires, a hillside door too small for you for gnomes, a hide
+  hovel for goblins, and seventeen more. They are scattered over the floors where that creature lives. Those that
+  land in a room (and some others) are spawners: they keep sending their own out until you break them.
+* **Keepers' rooms.** Trader (most common), baker, blacksmith, priest, enchantress, alchemist (rarest). Each room has
+  its own music, written in code: the trader's is a sitar over a drone and tabla, in a room with a carpet, cushions
+  and a shisha. Goods lie in the open. Reach for one and you are warned; take it and the keeper comes for you.
+  Keepers have 1,600 health and hit for 48 to 86. Kill one and everything in the room is yours.
+* **The dark fills up.** Stay on a floor and things begin to come out of the unlit places behind you, faster the
+  longer you stay. Creatures grow with your level and with the length of the run; each level costs steeply more.
+* **Hunger, thirst and rot.** A waterskin, wells, fountains and open water (which may be foul). Food goes stale and
+  then rotten. Raw meat may sicken you; hold it over a fire (E) to cook it. Magic gear drops unidentified.
+* **Rare places.** Fountains (drink: healing, luck, sight, a nymph, or worse), paired teleport stones, a boulder on a
+  wedge with its pressure plate in plain sight (it kills), deep water that drowns anyone in heavy gear, lava, webs,
+  flame vents, spider venom that stacks until treated, fairy rings, and a sword in a stone for the strong.
+
+## Controls
+
+| | |
+| --- | --- |
+| Left click | Walk there. Click a foe to fight it, a thing to use it, yourself to speak |
+| W A S D | Walk |
+| Right click / Space | Attack toward the cursor / the nearest foe |
+| Mouse wheel | Zoom |
+| E | Interact: ladders, doors, levers, chests, people |
+| G, I, K, M, H | Pick up, pack, skills, map, help |
+| 1-9, T, F | Spells, weapon imbue, throw |
+| X, Z, R, P, Q | Search, wait, rest, pray, speak |
+| Shift | Sneak |
+
+## Test
+
+    node test/headless.js            everything (about five minutes)
+    node test/headless.js --quick    one world seed, short bots
+    node test/headless.js --only GEAR   (every crime x knowledge x sex, every item worn, removed and dropped)
+    node test/headless.js --only JAIL   (every beginning at three severities, irons, lore, cipher, books, scrolls, every wand)
+    node test/headless.js --only SOUND  (a theme for every room and person, long forms, the effect bank, toughness)
+    node test/headless.js --only LEAN   (two books, bare kits, hair and beards, no gate, key and irons)
+    node test/headless.js --only DEEP   (history, the nine pages, the Name, the ward, bones, visitors, textures, menu art)
+    node test/headless.js --only LIFE   (lairs, spawners, keepers, theft, thirst, rot, venom, every peril)
+    node test/headless.js --only FLOW
+
+The test fails if any bullet of the design doc is missing, if any character option does not change the model,
+if any ladder, lever, key or hidden trapdoor cannot be reached, or if the road is not about a two-hour walk.
+
+## Files
+
+`src/r3.js` 3D renderer · `src/mesh.js`, `src/mesh2.js` character meshes, painted textures, heads, weapons · `src/races.js` races, beasts, slimes, afflictions · `src/world.js` level generation · `src/game.js`, `src/game2.js` rules ·
+`src/jail.js` severity, the cell, thirty beginnings, irons, lore and cipher, cruel furniture · `src/growth.js` books, scrolls, wands, no levels ·
+`src/itemart.js` models for things on the floor · `src/lore.js` history, ledger, ward, bones, visitors · `src/textures.js` ground and wall marks · `src/menuart.js` the menu's hill ·
+`src/music.js` composed long-form music and all themes · `src/sounds.js` effects and where they are heard ·
+`src/scenery.js` lathed and painted models for lairs, furniture and rare places · `src/lairs.js` lairs, spawners, keepers' rooms, room music, wraiths and vampires · `src/survival.js` thirst, rot, scaling, shadow spawns, perils ·
+`src/render.js` isometric view · `src/voice.js` cries, ambience, speech · `src/data*.js`, `src/npcs.js` the doc as data ·
+`docs/DESIGN_MAP.md` every doc bullet and what it does (regenerate with `node tools/design_map.js`).

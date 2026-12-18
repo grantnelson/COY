@@ -1,0 +1,161 @@
+/* CRIMES OF YORE — render.js: the isometric view. Floors are cached in chunks; walls, scenery, items and every
+   creature are depth-sorted each frame; then fog of memory, drifting mist, weather and a light map go over the top.
+   The world is drawn at device resolution (no pixel doubling): one sprite pixel is one screen pixel at default zoom. */
+(function (root) {
+  'use strict';
+  var COY = root.COY, D = COY.data, G = COY.gfx, R3 = COY.r3, Art = COY.art, g = COY.game, Tx = G.text, clamp = COY.clamp;
+  var W = COY.W, H = COY.H, S = COY.SCALE = COY.SCALE || 2, CS = 8, chunks = {}, chunkN = 0, chunkF = null, tick = 0, dz = 1, ox = 0, oy = 0, pool = [], light = null, mist = null, lowTex = null;
+  var MIST = { cave: 0.8, gaol: 0.6, tunnel: 0.7, pit: 0.65, moat: 1, forest: 0.75, maze: 0.9, canyon: 0.5, temple: 0.75, hills: 0.5, keep: 0.25, lab: 0.55, alley: 0.6, shanty: 0.5, dwarf: 0.4, wood: 0.3, barracks: 0.2 };
+  function DX(x, y) { return ox + (x - y) * 32 * dz; }
+  function DY(x, y) { return oy + (x + y) * 16 * dz; }
+  function isFloor(F, x, y) { if (x < 0 || y < 0 || x >= F.n || y >= F.n) return false; var i = y * F.n + x; if (!F.wall[i]) { var d = F.doors[i]; return !(d && !d.found); } return false; }
+  // which walls stand tall (nothing behind them to hide) and which are cut low so the floor beyond stays readable
+  function wallHeights(F) {
+    var n = F.n, wh = F.wh = new Uint8Array(n * n), x, y, k, B = [[-1, -1], [-1, 0], [0, -1], [-2, -2], [-2, -1], [-1, -2], [-3, -3]];
+    for (y = 0; y < n; y++) for (x = 0; x < n; x++) { if (isFloor(F, x, y)) continue; var edge = false, a, b; for (b = -1; b <= 1 && !edge; b++) for (a = -1; a <= 1; a++) if (isFloor(F, x + a, y + b)) { edge = true; break; } if (!edge && F.kind !== 'open') continue; var low = false; for (k = 0; k < B.length; k++) if (isFloor(F, x + B[k][0], y + B[k][1])) { low = true; break; } wh[y * n + x] = low ? 1 : 2; }
+  }
+  function chunk(F, cx, cy) {
+    if (chunkF !== F) { chunks = {}; chunkN = 0; chunkF = F; }
+    var key = cx + ',' + cy, c = chunks[key]; if (c) { c.t = tick; return c; }
+    if (chunkN > 70) { var old = null, k; for (k in chunks) if (!old || chunks[k].t < chunks[old].t) old = k; delete chunks[old]; chunkN--; }
+    c = G.mk(CS * 64, CS * 32 + 32); var x = c.getContext('2d'), n = F.n, tx, ty, x0 = cx * CS, y0 = cy * CS, t = F.tex;
+    for (var d = 0; d < CS * 2 - 1; d++) for (tx = Math.max(0, d - CS + 1); tx <= Math.min(CS - 1, d); tx++) { ty = d - tx; var wx = x0 + tx, wy = y0 + ty; if (wx >= n || wy >= n) continue; var i = wy * n + wx; if (F.wall[i] && !F.doors[i]) continue; var gset = t.g[F.ground[i]] || t.g[Object.keys(t.g)[0]]; x.drawImage(COY.tileVar ? COY.tileVar(F, wx, wy, gset) : gset[(wx * 7 + wy * 13 + ((wx * wy) & 3)) & 3], (tx - ty) * 32 + CS * 32 - 32, (tx + ty) * 16); }
+    c.t = tick; chunks[key] = c; chunkN++; return c;
+  }
+  function fogCanvas(F) {
+    if (!F.fogC) { F.fogC = G.mk(F.n, F.n); F.fogX = F.fogC.getContext('2d'); F.fogI = F.fogX.createImageData(F.n, F.n); F.fogDirty = true; }
+    if (F.fogDirty) { var d = F.fogI.data, n = F.n * F.n, i; for (i = 0; i < n; i++) d[i * 4 + 3] = F.vis[i] ? 0 : F.seen[i] ? 120 : 255; F.fogX.putImageData(F.fogI, 0, 0); F.fogDirty = false; }
+    return F.fogC;
+  }
+  function mkMist() { mist = []; for (var k = 0; k < 3; k++) { var c = G.mk(256, 128), x = c.getContext('2d'), r = COY.RNG(900 + k); for (var i = 0; i < 26; i++) { var px = r.range(50, 206), py = r.range(36, 92), rad = r.range(24, 60), gr = x.createRadialGradient(px, py, 0, px, py, rad); gr.addColorStop(0, 'rgba(255,255,255,0.13)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 256, 128); } mist.push(c); } }
+  function push(d, t, o, a, b) { var q = pool[pool.n] || (pool[pool.n] = {}); pool.n++; q.d = d; q.t = t; q.o = o; q.a = a; q.b = b; return q; }
+  function dir8(ang) { return ((Math.round((ang + 0.7854) / 0.7854) % 8) + 8) % 8; }
+  function sprite(ctx, c, x, y, sc) { sc = (sc || 1) * dz; ctx.drawImage(c, Math.round(x - c.ax * sc), Math.round(y - c.ay * sc), c.width * sc, c.height * sc); }
+  function shadow(ctx, x, y, r) { ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.beginPath(); ctx.ellipse(x, y, r * 32 * dz, r * 16 * dz, 0, 0, 6.2832); ctx.fill(); }
+  function actor(ctx, e, act, f, o) {
+    var x = DX(e.x, e.y), y = DY(e.x, e.y), big = e.def && e.def.big, c = R3.frame(e.model, act, f, dir8(e.ang), o && o.sneak);
+    if (act !== 'dead') shadow(ctx, x, y, (e.r || 0.3) * (big ? 1.6 : 1.05));
+    if (o && o.ghost) ctx.globalAlpha *= 0.55;
+    sprite(ctx, c, x, y - (o && o.lift ? o.lift * dz : 0));
+    if (e.flashT > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.7; sprite(ctx, c, x, y); ctx.globalCompositeOperation = 'source-over'; }
+    ctx.globalAlpha = 1; return y - (big ? 150 : 84) * dz;
+  }
+  function marks(ctx, e, top) {
+    var sx = DX(e.x, e.y), st = e.st, o = { size: 9 * S, align: 'center' };
+    if (st.sleep) { o.color = '#a0c0ff'; Tx(ctx, 'z Z', sx + 10, top + 30 * dz, o); }
+    else if (st.stun || st.held) { o.color = '#ffe060'; Tx(ctx, '* *', sx, top, o); }
+    else if (st.fear) { o.color = '#c0a0ff'; Tx(ctx, '!!', sx, top, o); }
+    else if (e.aware !== undefined && !e.tame && e.aware > 0 && e.aware < 2) { o.color = '#ffe060'; o.size = 13 * S; o.kind = 'title'; Tx(ctx, '?', sx, top - 8, o); }
+    if (st.burn) { ctx.fillStyle = '#ff8020'; ctx.fillRect(sx - 10 + Math.random() * 20, top + 20 + Math.random() * 50, 3, 7); }
+    if (st.poison || st.rad) { ctx.fillStyle = st.rad ? '#a0ff60' : '#70e040'; ctx.fillRect(sx - 10 + Math.random() * 20, top + 20 + Math.random() * 50, 3, 3); }
+    if (e.hp !== undefined && e.maxHp && e.hp < e.maxHp && !e.isHero && !e.def.boss) { var bw = 44 * dz; ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(sx - bw / 2 - 1, top + 6, bw + 2, 6); ctx.fillStyle = e.tame ? '#40d060' : '#d02818'; ctx.fillRect(sx - bw / 2, top + 7, bw * clamp(e.hp / e.maxHp, 0, 1), 4); }
+  }
+  var OBJP = { chest: 'chest', altar: 'altar', throne: 'throne', grave: 'grave' };
+
+  g.draw = function (ctx) {
+    var F = g.F, p = g.p, n = F.n, tr = g.run.time, i, q, shx = g.shk ? (Math.random() - 0.5) * g.shk * S : 0, shy = g.shk ? (Math.random() - 0.5) * g.shk * S : 0, DW = W * S, DH = H * S, view = g.HUD_Y * S;
+    tick++; dz = g.zoom * S; if (!F.wh) wallHeights(F); if (!mist) mkMist();
+    if (!lowTex || lowTex.F !== F) { lowTex = { F: F, w: [] }; for (i = 0; i < 4; i++) lowTex.w.push(R3.wallTex(F.wkind, F.wcol, i, F.seed % 9973, 14)); R3.flush((function () { var k = {}; g.foes.forEach(function (e) { k[e.id] = 1; }); g.allies.forEach(function (e) { k[e.id] = 1; }); return k; })()); }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true;
+    ctx.fillStyle = '#030305'; ctx.fillRect(0, 0, DW, DH);
+    ox = DW / 2 - (g.cam.x - g.cam.y) * 32 * dz + shx; oy = g.VIEW_Y * S - (g.cam.x + g.cam.y) * 16 * dz + shy;
+    // visible tile range: a = x - y across the screen, d = x + y down it
+    var a0 = Math.floor((0 - ox) / (32 * dz)) - 2, a1 = Math.ceil((DW - ox) / (32 * dz)) + 2, d0 = Math.floor((0 - oy) / (16 * dz)) - 2, d1 = Math.ceil((view - oy) / (16 * dz)) + 8, x, y, d;
+    // ---- ground, from cached chunks
+    var c0 = Math.floor(((d0 + a0) / 2) / CS) - 1, c1 = Math.floor(((d1 + a1) / 2) / CS) + 1, e0 = Math.floor(((d0 - a1) / 2) / CS) - 1, e1 = Math.floor(((d1 - a0) / 2) / CS) + 1, cx, cy;
+    for (cy = Math.max(0, e0); cy <= Math.min(Math.floor((n - 1) / CS), e1); cy++) for (cx = Math.max(0, c0); cx <= Math.min(Math.floor((n - 1) / CS), c1); cx++) {
+      var sx = DX(cx * CS, cy * CS) - CS * 32 * dz, sy = DY(cx * CS, cy * CS); if (sx > DW || sy > view || sx + CS * 64 * dz < 0 || sy + CS * 32 * dz < 0) continue;
+      ctx.drawImage(chunk(F, cx, cy), Math.floor(sx), Math.floor(sy), Math.ceil(CS * 64 * dz) + 1, Math.ceil((CS * 32 + 32) * dz) + 1);
+    }
+    // ---- stains, found traps, telegraphed blows: flat on the ground
+    if (F.stains) for (i = 0; i < F.stains.length; i++) { q = F.stains[i]; if (!F.seen[Math.floor(q.y) * n + Math.floor(q.x)]) continue; ctx.fillStyle = 'rgba(' + (70 + q.v * 30 | 0) + ',6,8,0.6)'; ctx.beginPath(); ctx.ellipse(DX(q.x, q.y), DY(q.x, q.y), q.r * 32 * dz, q.r * 16 * dz, q.v * 3, 0, 6.2832); ctx.fill(); ctx.beginPath(); ctx.ellipse(DX(q.x + q.r * 0.8, q.y - q.r * 0.3), DY(q.x + q.r * 0.8, q.y - q.r * 0.3), q.r * 12 * dz, q.r * 6 * dz, 0, 0, 6.2832); ctx.fill(); }
+    for (i = 0; i < F.traps.length; i++) { q = F.traps[i]; if (!q.found || q.sprung) continue; var tx2 = DX(q.x, q.y), ty2 = DY(q.x, q.y); ctx.strokeStyle = q.mine ? '#60c0ff' : '#ff4030'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(tx2, ty2, 13 * dz, 6.5 * dz, 0, 0, 6.2832); ctx.stroke(); ctx.beginPath(); ctx.moveTo(tx2 - 7 * dz, ty2); ctx.lineTo(tx2 + 7 * dz, ty2); ctx.moveTo(tx2, ty2 - 3.5 * dz); ctx.lineTo(tx2, ty2 + 3.5 * dz); ctx.stroke(); }
+    for (i = 0; i < g.zones.length; i++) { q = g.zones[i]; var zf = 1 - q.t / q.T; ctx.fillStyle = q.c; ctx.globalAlpha = 0.12 + zf * 0.3; ctx.beginPath(); ctx.ellipse(DX(q.x, q.y), DY(q.x, q.y), q.r * 45 * dz, q.r * 22.5 * dz, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 0.9; ctx.strokeStyle = q.c; ctx.lineWidth = 2 * S; ctx.beginPath(); ctx.ellipse(DX(q.x, q.y), DY(q.x, q.y), q.r * 45 * dz * zf, q.r * 22.5 * dz * zf, 0, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1; }
+    if (p.path && !p.path.then && !p.tgt) { ctx.strokeStyle = 'rgba(255,230,160,0.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(DX(p.path.x, p.path.y), DY(p.path.x, p.path.y), 9 * dz, 4.5 * dz, 0, 0, 6.2832); ctx.stroke(); }
+    if (p.tgt && !p.tgt.dead) { ctx.strokeStyle = 'rgba(255,60,40,0.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(DX(p.tgt.x, p.tgt.y), DY(p.tgt.x, p.tgt.y), (p.tgt.r + 0.25) * 32 * dz, (p.tgt.r + 0.25) * 16 * dz, 0, 0, 6.2832); ctx.stroke(); }
+    // ---- fog of memory, laid on the ground plane
+    ctx.setTransform(32 * dz, 16 * dz, -32 * dz, 16 * dz, ox, oy); ctx.drawImage(fogCanvas(F), 0, 0); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // ---- everything that stands up, sorted back to front
+    pool.n = 0;
+    for (d = Math.max(0, d0); d <= Math.min(2 * n - 2, d1); d++) for (x = Math.max(0, d - n + 1, Math.ceil((d + a0) / 2)); x <= Math.min(n - 1, d, Math.floor((d + a1) / 2)); x++) { y = d - x; i = y * n + x; if (!F.seen[i]) continue; var dr = F.doors[i]; if (dr && dr.found) { if (dr.state !== 'open') push(d + 1, 3, dr, x, y); } else if (F.wh[i]) push(d + 1, 1, null, x, y); }
+    var vx0 = (d0 + a0) / 2 - 2, vx1 = (d1 + a1) / 2 + 2, vy0 = (d0 - a1) / 2 - 2, vy1 = (d1 - a0) / 2 + 2, inV = function (o) { return o.x > vx0 && o.x < vx1 && o.y > vy0 && o.y < vy1 && F.seen[Math.floor(o.y) * n + Math.floor(o.x)]; };
+    for (i = 0; i < F.props.length; i++) { q = F.props[i]; if (!q.broken && inV(q)) push(q.x + q.y - (R3.PROP_FLAT[q.id] || 0), 2, q); }
+    for (i = 0; i < F.objs.length; i++) { q = F.objs[i]; if (!q.gone && q.found !== false && inV(q)) push(q.x + q.y - 0.2, 4, q); }
+    for (i = 0; i < F.items.length; i++) { q = F.items[i]; if (inV(q)) push(q.x + q.y - 0.3, 5, q); }
+    for (i = 0; i < F.gold.length; i++) { q = F.gold[i]; if (inV(q)) push(q.x + q.y - 0.3, 6, q); }
+    if (F.corpses) for (i = 0; i < F.corpses.length; i++) { q = F.corpses[i]; if (inV(q)) push(q.x + q.y - 0.45, 10, q); }
+    for (i = 0; i < g.npcs.length; i++) { q = g.npcs[i]; if (!q.dead && inV(q)) push(q.x + q.y, 7, q); }
+    for (i = 0; i < g.foes.length; i++) { q = g.foes[i]; if (!q.dead && q.x > vx0 && q.x < vx1 && q.y > vy0 && q.y < vy1 && g.canSee(q)) { push(q.x + q.y, 8, q); if (!q.seenOnce) { q.seenOnce = true; if (g.hostile(q) && !q.st.sleep) g.notice(q, true); } } }
+    for (i = 0; i < g.allies.length; i++) { q = g.allies[i]; if (!q.dead && q !== p.mount) push(q.x + q.y, 8, q); }
+    for (i = 0; i < g.projs.length; i++) { q = g.projs[i]; push(q.x + q.y, 11, q); }
+    push(p.x + p.y + 0.01, 9, p);
+    var list = pool.slice(0, pool.n).sort(function (u, v) { return u.d - v.d; }), wt = F.tex.w, hd = p.x + p.y;
+    for (i = 0; i < list.length; i++) {
+      q = list[i]; var o = q.o, px, py, c, lit = 1;
+      switch (q.t) {
+        case 1: x = q.a; y = q.b; px = DX(x, y); py = DY(x, y); var tall = F.wh[y * n + x] === 2, vr = (x * 5 + y * 3) & 3; lit = F.vis[y * n + x] ? 1 : 0.5;
+          if (tall && x + y + 1 > hd && x + y - hd < 6 && Math.abs((x - y) - (p.x - p.y)) < 1.7) lit *= 0.35;
+          ctx.globalAlpha = lit; if (tall) ctx.drawImage(COY.wallVar ? COY.wallVar(F, x, y, wt) : wt[vr], Math.floor(px - 32 * dz), Math.floor(py - R3.WH * dz), Math.ceil(64 * dz), Math.ceil((32 + R3.WH) * dz)); else ctx.drawImage(lowTex.w[vr], Math.floor(px - 32 * dz), Math.floor(py - 14 * dz), Math.ceil(64 * dz), Math.ceil(46 * dz)); ctx.globalAlpha = 1; break;
+        case 3: c = R3.prop(o.bars ? 'bars' : 'door', 0, o.vert ? 1 : 0); ctx.globalAlpha = F.vis[q.b * n + q.a] ? 1 : 0.5; sprite(ctx, c, DX(q.a + 0.5, q.b + 0.5), DY(q.a + 0.5, q.b + 0.5)); ctx.globalAlpha = 1; break;
+        case 2: c = R3.prop(o.id, o.v, o.rot); if (!c) break; px = DX(o.x, o.y); py = DY(o.x, o.y); ctx.globalAlpha = F.sees(o.x, o.y) ? 1 : 0.5; sprite(ctx, c, px, py); ctx.globalAlpha = 1;
+          if ((o.id === 'torch' || o.id === 'campfire') && F.sees(o.x, o.y)) { var fl = COY.noise2(tr * 7 + o.x * 3, o.y, 3), fy = py - (o.id === 'torch' ? 60 : 12) * dz; ctx.globalCompositeOperation = 'lighter'; for (var k = 0; k < 3; k++) { ctx.fillStyle = ['rgba(255,90,20,0.8)', 'rgba(255,170,40,0.85)', 'rgba(255,240,170,0.9)'][k]; ctx.beginPath(); ctx.ellipse(px + (fl - 0.5) * 3 * dz, fy - k * 3 * dz - fl * 3 * dz, (7 - k * 2) * dz, (12 - k * 3) * dz * (0.8 + fl * 0.5), 0, 0, 6.2832); ctx.fill(); } ctx.globalCompositeOperation = 'source-over'; }
+          break;
+        case 4: px = DX(o.x, o.y); py = DY(o.x, o.y); var id = o.type === 'portal' ? (o.kind === 'up' ? 'ladderup' : o.kind === 'down' || o.kind === 'secret' ? 'ladderdown' : 'gate') : o.type === 'chest' ? (o.open ? 'chestopen' : 'chest') : o.type === 'lever' ? (o.on ? 'leveron' : 'lever') : OBJP[o.type];
+          c = R3.prop(id, 0, 0); ctx.globalAlpha = F.sees(o.x, o.y) ? 1 : 0.55;
+          if (o.type === 'portal' && o.kind === 'up') { var sh = ctx.createLinearGradient(0, py - 150 * dz, 0, py); sh.addColorStop(0, 'rgba(200,210,255,0)'); sh.addColorStop(1, 'rgba(200,210,255,0.16)'); ctx.fillStyle = sh; ctx.beginPath(); ctx.moveTo(px - 12 * dz, py - 150 * dz); ctx.lineTo(px + 12 * dz, py - 150 * dz); ctx.lineTo(px + 26 * dz, py + 6 * dz); ctx.lineTo(px - 26 * dz, py + 6 * dz); ctx.fill(); }
+          if (c) sprite(ctx, c, px, py); if (o.type === 'portal' && !o.open) sprite(ctx, R3.prop(o.kind === 'gate' || o.kind === 'door' ? 'bars' : 'grate', 0, 0), px, py - (o.kind === 'up' ? 4 : 0) * dz);
+          ctx.globalAlpha = 1; break;
+        case 5: px = DX(o.x, o.y); py = DY(o.x, o.y); shadow(ctx, px, py, 0.2); c = COY.floorSprite && COY.floorSprite(o.it, g.run); if (c) ctx.drawImage(c, Math.round(px - c.ax * dz * 0.8), Math.round(py - c.ay * dz * 0.8), c.width * dz * 0.8, c.height * dz * 0.8); else { c = Art.icon(o.it, g.run); ctx.drawImage(c, px - 11 * dz, py - 19 * dz, 22 * dz, 22 * dz); } if (o.it.shop) Tx(ctx, g.price(g.baseCost(o.it)) + 'g', px, py - 30 * dz, { size: 8 * S, align: 'center', color: '#ffd040' }); break;
+        case 6: px = DX(o.x, o.y); py = DY(o.x, o.y); c = COY.goldSprite && COY.goldSprite(o.v || 1); if (c) { shadow(ctx, px, py, 0.16); ctx.drawImage(c, Math.round(px - c.ax * dz * 0.8), Math.round(py - c.ay * dz * 0.8), c.width * dz * 0.8, c.height * dz * 0.8); break; } for (var gk = 0; gk < 4; gk++) { ctx.fillStyle = gk % 2 ? '#ffe070' : '#d8a020'; ctx.beginPath(); ctx.ellipse(px + [-4, 3, 0, 5][gk] * dz, py - [0, 1, 4, -3][gk] * dz, 4 * dz, 2.2 * dz, 0, 0, 6.2832); ctx.fill(); } break;
+        case 10: ctx.globalAlpha = 0.85; sprite(ctx, R3.frame(o.model, 'dead', 0, o.dir), DX(o.x, o.y), DY(o.x, o.y)); ctx.globalAlpha = 1; break;
+        case 7: ctx.globalAlpha = F.sees(o.x, o.y) ? 1 : 0.5; py = actor(ctx, o, 'idle', 0); if (F.sees(o.x, o.y)) Tx(ctx, o.chained ? '(chained)' : '\u2666', DX(o.x, o.y), py - 4, { size: 8 * S, align: 'center', color: o.def.rar === 'miraculous' ? '#ff80ff' : '#ffe060' }); break;
+        case 8: var act = o.st.sleep ? 'dead' : o.act === 'attack' ? 'attack' : o.act, f = o.act === 'attack' ? o.actT : o.anim; py = actor(ctx, o, act, f, { ghost: o.def.tags.indexOf('phantom') >= 0 || o.id === 'ghost' || o.id === 'frostwraith' }); marks(ctx, o, py + (o.st.sleep ? 40 * dz : 0)); if (o.def.boss || o.ally && o.life < 1e6) { /* named in the HUD */ } break;
+        case 9: var pa = p.act ? (p.act.n === 'attack' ? 'attack' : p.act.n === 'cast' ? 'cast' : 'idle') : g.run.over && !g.run.won ? 'dead' : p.hurtT > 0 ? 'hurt' : p.moving ? 'walk' : 'idle', pf = p.act ? clamp(p.act.t / p.act.T, 0, 0.999) : p.anim;
+          if (p.mount) { p.mount.ang = p.ang; actor(ctx, p.mount, p.moving ? 'walk' : 'idle', p.mount.anim); }
+          if (p.st.invis) ctx.globalAlpha = 0.4; py = actor(ctx, p, pa, pf, { sneak: p.sneak && pa !== 'attack' && pa !== 'cast', lift: p.mount ? 30 : 0 }); marks(ctx, p, py - (p.mount ? 30 * dz : 0)); g.heroTop = py; break;
+        case 11: px = DX(o.x, o.y); py = DY(o.x, o.y) - 48 * dz; var tl = 0.05, bx2 = DX(o.x - o.vx * tl, o.y - o.vy * tl), by2 = DY(o.x - o.vx * tl, o.y - o.vy * tl) - 48 * dz; if (o.glow) { ctx.globalCompositeOperation = 'lighter'; var gg = ctx.createRadialGradient(px, py, 0, px, py, 16 * dz); gg.addColorStop(0, o.col); gg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gg; ctx.fillRect(px - 16 * dz, py - 16 * dz, 32 * dz, 32 * dz); ctx.globalCompositeOperation = 'source-over'; } ctx.strokeStyle = o.col; ctx.lineWidth = (o.glow ? 4 : 2) * dz; ctx.beginPath(); ctx.moveTo(bx2, by2); ctx.lineTo(px, py); ctx.stroke(); break;
+      }
+    }
+    // ---- effects in the air
+    for (i = 0; i < g.fx.length; i++) { q = g.fx[i]; var ff = 1 - q.t / q.T, fx0 = DX(q.x, q.y), fy0 = DY(q.x, q.y);
+      if (q.k === 'slash') { ctx.strokeStyle = 'rgba(255,255,240,' + (1 - ff) + ')'; ctx.lineWidth = 3 * dz; ctx.beginPath(); for (var sa = -1; sa <= 1.01; sa += 0.2) { var aa = q.a + sa * (0.3 + ff), sxp = DX(q.x + Math.cos(aa) * q.r, q.y + Math.sin(aa) * q.r), syp = DY(q.x + Math.cos(aa) * q.r, q.y + Math.sin(aa) * q.r) - 40 * dz; if (sa === -1) ctx.moveTo(sxp, syp); else ctx.lineTo(sxp, syp); } ctx.stroke(); }
+      else if (q.k === 'boom') { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1 - ff; ctx.strokeStyle = q.c; ctx.lineWidth = 5 * dz; ctx.beginPath(); ctx.ellipse(fx0, fy0, q.r * 45 * dz * ff, q.r * 22.5 * dz * ff, 0, 0, 6.2832); ctx.stroke(); ctx.fillStyle = q.c; ctx.globalAlpha = (1 - ff) * 0.35; ctx.fill(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+      else if (q.k === 'ray') { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = q.c; ctx.globalAlpha = 1 - ff; ctx.lineWidth = 4 * dz; ctx.beginPath(); ctx.moveTo(fx0, fy0 - 46 * dz); ctx.lineTo(DX(q.x1, q.y1 === undefined ? q.y : q.y1), DY(q.x1, q.y1 === undefined ? q.y : q.y1) - 46 * dz); ctx.stroke(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; } }
+    for (i = 0; i < g.parts.length; i++) { q = g.parts[i]; ctx.fillStyle = q.c; ctx.globalAlpha = clamp(q.t * 3, 0, 1); var ps = (q.c === '#a01818' ? 3.5 : 2.5) * dz; ctx.fillRect(DX(q.x, q.y) - ps / 2, DY(q.x, q.y) - q.z * 39 * dz - ps / 2, ps, ps); } ctx.globalAlpha = 1;
+    // ---- mist: it drifts only while time moves
+    var md = (MIST[F.def.style] || 0.3) + (D.WEATHER[g.weather()].vis < 0 ? 0.5 : 0), wd = g.run.clim.wind, mcol = F.def.style === 'lab' ? 0 : 1;
+    if (md > 0.05) { ctx.globalCompositeOperation = 'lighter'; for (i = 0; i < 22; i++) { var hx = COY.hash2(i, 3, 11) * 44, hy = COY.hash2(i, 9, 11) * 44, mx = ((hx + tr * (0.25 + Math.cos(wd.a) * wd.s * 1.5 + i * 0.01) + (g.mistSeed || 0)) % 44 + 44) % 44 - 22, my = ((hy + tr * (0.12 + Math.sin(wd.a) * wd.s * 1.5)) % 44 + 44) % 44 - 22, msx = DX(Math.floor(g.cam.x / 44) * 44 + 22 + mx, Math.floor(g.cam.y / 44) * 44 + 22 + my), msy = DY(Math.floor(g.cam.x / 44) * 44 + 22 + mx, Math.floor(g.cam.y / 44) * 44 + 22 + my), msc = (2.4 + (i % 4) * 0.9) * dz; if (msx < -400 || msx > DW + 400 || msy < -200 || msy > view + 200) continue; ctx.globalAlpha = clamp(md * (0.32 + 0.2 * Math.sin(tr * 0.3 + i)), 0, 0.8); ctx.drawImage(mist[i % 3], msx - 128 * msc, msy - 64 * msc - 20 * dz, 256 * msc, 128 * msc); } ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; if (!mcol) { ctx.fillStyle = 'rgba(40,120,30,0.06)'; ctx.fillRect(0, 0, DW, view); } }
+    // ---- weather
+    var wid = g.weather(), wdef = D.WEATHER[wid];
+    if (F.def.out && (wdef.wet || /snow|blizzard|rain|storm/.test(wid))) { var snow = /snow|blizzard/.test(wid), cnt = /storm|blizzard/.test(wid) ? 260 : 130; ctx.strokeStyle = snow ? 'rgba(240,244,255,0.8)' : 'rgba(170,190,230,0.45)'; ctx.fillStyle = 'rgba(240,244,255,0.85)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (i = 0; i < cnt; i++) { var rx = (COY.hash2(i, 1, 5) * DW + tr * (snow ? 60 : 180) * (0.5 + wd.s) * Math.cos(wd.a) + i * 7) % DW, ry = (COY.hash2(i, 2, 5) * view + tr * (snow ? 110 : 1500) * (0.7 + COY.hash2(i, 4, 5) * 0.6)) % view; if (rx < 0) rx += DW; if (snow) ctx.fillRect(rx, ry, 3, 3); else { ctx.moveTo(rx, ry); ctx.lineTo(rx - 5, ry + 26); } } ctx.stroke(); }
+    if (wid === 'spores') { ctx.fillStyle = 'rgba(170,255,150,0.7)'; for (i = 0; i < 70; i++) ctx.fillRect((COY.hash2(i, 1, 6) * DW + Math.sin(tr * 0.7 + i) * 30) % DW, (COY.hash2(i, 2, 6) * view + tr * 14) % view, 3, 3); }
+    if (wid === 'radstorm') { ctx.fillStyle = 'rgba(120,255,60,0.07)'; ctx.fillRect(0, 0, DW, view); }
+    // ---- the light map: darkness with holes burned in it by every flame
+    var dark = g.darkness(), LW = DW >> 2, LH = DH >> 2;
+    if (dark > 0.03) {
+      if (!light) { light = G.mk(LW, LH); light.x = light.getContext('2d'); } var lx = light.x, nb = F.def.out; lx.globalCompositeOperation = 'source-over'; lx.clearRect(0, 0, LW, LH); lx.fillStyle = nb ? 'rgba(6,8,26,' + clamp(dark * 0.95, 0, 0.82) + ')' : 'rgba(4,3,10,' + clamp(dark * 0.92, 0, 0.84) + ')'; lx.fillRect(0, 0, LW, LH); lx.globalCompositeOperation = 'destination-out';
+      var hole = function (wx, wy, r, a) { var hx2 = DX(wx, wy) / 4, hy2 = (DY(wx, wy) - 30 * dz) / 4, rr = r * 40 * dz / 4; if (hx2 < -rr || hx2 > LW + rr || hy2 < -rr || hy2 > LH + rr) return; lx.save(); lx.translate(hx2, hy2); lx.scale(1, 0.66); var gr = lx.createRadialGradient(0, 0, rr * 0.12, 0, 0, rr); gr.addColorStop(0, 'rgba(0,0,0,' + a + ')'); gr.addColorStop(0.55, 'rgba(0,0,0,' + a * 0.55 + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = gr; lx.fillRect(-rr, -rr, rr * 2, rr * 2); lx.restore(); };
+      hole(p.x, p.y, Math.max(p.d.light * 1.3, 6.2) * (0.97 + (p.d.light ? COY.noise2(tr * 6, 1, 2) * 0.06 : 0)), p.d.light ? 1 : 0.85);
+      for (i = 0; i < F.lights.length; i++) { q = F.lights[i]; if (F.seen[Math.floor(q.y) * n + Math.floor(q.x)]) hole(q.x, q.y, q.r * (q.fire ? 0.9 + COY.noise2(tr * 6 + i * 9, i, 4) * 0.2 : 1), 0.95); }
+      for (i = 0; i < g.projs.length; i++) if (g.projs[i].glow) hole(g.projs[i].x, g.projs[i].y, 2.5, 0.8);
+      for (i = 0; i < g.fx.length; i++) if (g.fx[i].k === 'boom') hole(g.fx[i].x, g.fx[i].y, g.fx[i].r * 2, 0.9);
+      ctx.drawImage(light, 0, 0, DW, DH);
+      ctx.globalCompositeOperation = 'lighter'; for (i = 0; i < F.lights.length; i++) { q = F.lights[i]; if (!F.sees(q.x, q.y)) continue; var gx2 = DX(q.x, q.y), gy2 = DY(q.x, q.y) - 40 * dz, gr2 = q.r * 26 * dz; if (gx2 < -gr2 || gx2 > DW + gr2 || gy2 < -gr2 || gy2 > view + gr2) continue; var wg = ctx.createRadialGradient(gx2, gy2, 0, gx2, gy2, gr2); wg.addColorStop(0, 'rgba(' + q.c[0] + ',' + q.c[1] + ',' + q.c[2] + ',0.16)'); wg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = wg; ctx.fillRect(gx2 - gr2, gy2 - gr2, gr2 * 2, gr2 * 2); } ctx.globalCompositeOperation = 'source-over';
+    }
+    if (p.st.halluc) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'hsla(' + ((tr * 90) % 360) + ',90%,50%,0.12)'; ctx.fillRect(0, 0, DW, view); ctx.globalCompositeOperation = 'source-over'; }
+    if (p.cold > 0.3) { ctx.fillStyle = 'rgba(150,200,255,' + (p.cold - 0.3) * 0.25 + ')'; ctx.fillRect(0, 0, DW, view); }
+    if (g.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + clamp(g.flash, 0, 0.8) + ')'; ctx.fillRect(0, 0, DW, view); }
+    if (p.hp < p.d.maxHp * 0.3 && !g.run.over) { var hg = ctx.createRadialGradient(DW / 2, view / 2, view * 0.35, DW / 2, view / 2, view * 0.95); hg.addColorStop(0, 'rgba(120,0,0,0)'); hg.addColorStop(1, 'rgba(150,0,0,' + (0.28 + Math.sin(Date.now() / 300) * 0.08) + ')'); ctx.fillStyle = hg; ctx.fillRect(0, 0, DW, view); }
+    // ---- floating numbers, and whatever is under the cursor
+    for (i = 0; i < g.texts.length; i++) { q = g.texts[i]; Tx(ctx, q.s, DX(q.x, q.y), DY(q.x, q.y) - (86 + q.z * 40) * dz, { size: (q.big ? 13 : 10) * S, kind: q.big ? 'title' : 'sans', align: 'center', color: q.c, alpha: clamp(q.t * 2.5, 0, 1) }); }
+    ctx.restore();
+    if (g.speech && g.heroTop !== undefined) { var lines = G.wrap ? null : null, sw = Math.min(260, 20 + g.speech.s.length * 5.4), sxp2 = clamp(W / 2 + ((p.x - g.cam.x) - (p.y - g.cam.y)) * 32 * g.zoom, sw / 2 + 6, W - sw / 2 - 6), syp2 = g.heroTop / S - 30; G.panel(ctx, sxp2 - sw / 2, syp2 - 14, sw, 26, { fill: 'rgba(12,8,16,0.86)' }); Tx(ctx, '\u201c' + g.speech.s + '\u201d', sxp2, syp2 - 6, { size: 10, kind: 'serif', align: 'center', color: '#f0e4c0', maxw: sw - 12 }); }
+    var hv = !g.overlay && !g.dialog && UI_ok() ? g.pick(COY.ui.mx, COY.ui.my) : null; g.hover = hv;
+    if (hv) { var nm = hv.self ? 'You (click to speak)' : hv.foe ? hv.foe.n + (g.hostile(hv.foe) ? '' : ' (not hostile)') : hv.npc ? hv.npc.n : hv.obj ? objName(hv.obj) : hv.item ? g.itemName(hv.item.it) : hv.door ? 'locked door' : null; if (nm) { var tw = nm.length * 5.6 + 14; G.panel(ctx, clamp(COY.ui.mx + 12, 2, W - tw - 2), COY.ui.my - 22, tw, 18, { fill: 'rgba(8,6,12,0.85)' }); Tx(ctx, nm, clamp(COY.ui.mx + 12, 2, W - tw - 2) + 7, COY.ui.my - 18, { size: 10, color: hv.foe && g.hostile(hv.foe) ? '#ff8060' : '#e8d8b0' }); } }
+    g.drawHud(ctx); g.drawOverlays(ctx);
+  };
+  function UI_ok() { var u = COY.ui; return u.my > 24 && u.my < g.HUD_Y && u.mx > 0 && u.mx < W; }
+  function objName(o) { return o.type === 'portal' ? (o.kind === 'up' ? 'Ladder up to ' : o.kind === 'down' ? 'Ladder down to ' : o.kind === 'secret' ? 'Hidden trapdoor to ' : 'Way to ') + g.portalName(o) + (o.open ? '' : ' (barred)') : o.type === 'chest' ? (o.open ? 'empty chest' : 'chest') : o.type === 'grave' ? 'grave of ' + o.bones.name : o.type; }
+  g.objName = objName;
+  g.renderStats = function () { return { chunks: chunkN, pool: pool.n }; };
+})(typeof window !== 'undefined' ? window : globalThis);

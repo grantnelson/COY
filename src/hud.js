@@ -1,0 +1,216 @@
+/* CRIMES OF YORE — hud.js: the HUD and every in-game panel: pack, character and skills, world map,
+   encounters, shops, altars, level-up, help and pause. */
+(function (root) {
+  'use strict';
+  var COY = root.COY, D = COY.data, G = COY.gfx, R = COY.raster, Art = COY.art, A = COY.audio, UI = COY.ui, g = COY.game;
+  var W = COY.W, H = COY.H, Tx = G.text;
+  var STN = { haste: 'FAST', slow: 'SLOWED', confuse: 'CONFUSED', blind: 'BLIND', halluc: 'HALLUCINATING', sleep: 'ASLEEP', sick: 'DEATHLY SICK', poison: 'POISONED', burn: 'BURNING', bleed: 'BLEEDING', levit: 'LEVITATING', invis: 'INVISIBLE', sight: 'TRUE SIGHT', might: 'MIGHTY', stone: 'STONESKIN', held: 'HELD', stun: 'STUNNED', rad: 'IRRADIATED', strangle: 'STRANGLING', glow: 'LIT', shakes: 'WITHDRAWAL', fear: 'AFRAID' };
+  var BAD = { slow: 1, confuse: 1, blind: 1, halluc: 1, sleep: 1, sick: 1, poison: 1, burn: 1, bleed: 1, held: 1, stun: 1, rad: 1, strangle: 1, shakes: 1, fear: 1 };
+  var CLS = ['weapon', 'ammo', 'armor', 'potion', 'scroll', 'wand', 'ring', 'amulet', 'book', 'rune', 'food', 'tool', 'key', 'gem'];
+
+  g.context = function () { // what can be done right here
+    var p = g.p, Ar = g.area, out = [], i, k;
+    g.npcs.forEach(function (n) { if (g.dist(n, p) < 1.4) out.push(['E', 'Talk to ' + n.def.n]); });
+    Ar.objs.forEach(function (o) { if (g.dist(o, p) < 1.3 && !o.gone && o.found !== false) out.push(['E', o.type === 'portal' ? g.objName(o) + (o.open ? '' : o.lock === 'boss' ? '  [barred]' : o.lock === 'lever' ? '  [grated: find the lever]' : o.lock === 'pick' ? '  [locked: pick it]' : o.lock === 'key' ? '  [locked: someone here carries the key]' : D.ITEMS[o.lock] ? '  [locked: ' + D.ITEMS[o.lock].n + ']' : '') : o.type === 'chest' ? (o.open ? 'Empty chest' : 'Open the chest' + (o.locked ? ' (locked)' : '')) : o.type === 'lever' ? 'Pull the lever' : o.type === 'altar' ? 'The altar' : o.type === 'throne' ? 'Sit upon the throne' : 'Dig up the grave of ' + o.bones.name]); });
+    for (k in Ar.doors) { var dd = Ar.doors[k]; if (dd.found && dd.state === 'locked' && Math.hypot(dd.x + 0.5 - p.x, dd.y + 0.5 - p.y) < 1.5) { out.push(['E', 'Locked door' + (dd.key ? '  [' + D.ITEMS[dd.key].n + ' or pick]' : '  [pick it]')]); break; } }
+    Ar.traps.forEach(function (t) { if (t.found && !t.sprung && !t.mine && g.dist(t, p) < 1.3) out.push(['E', 'Disarm the ' + t.type + ' trap']); });
+    for (i = 0; i < Ar.items.length; i++) { var o = Ar.items[i]; if (g.dist(o, p) < 1.0 && g.reach(o.x, o.y)) { out.push(['G', (o.it.shop ? 'Buy ' : 'Pick up ') + g.itemName(o.it, true) + (o.it.shop ? ' (' + g.price(g.baseCost(o.it)) + 'g; Shift+G steal)' : '')]); break; } }
+    var m = g.nearestAlly(2.2, function (a) { return a.def.mount; }); if (m && !p.mount) out.push(['V', m.saddled ? 'Mount ' + m.n : m.n + ' needs a saddle']); if (p.mount) out.push(['V', 'Dismount']);
+    if (Ar.nearWater(p.x, p.y, 2 + g.skill('castdist') * 0.6) && (g.findItem('rod') || g.findItem('legendrod'))) out.push(['', 'Water in reach: apply your rod to fish']);
+    return out;
+  };
+  // the automap: what you have seen of this level, turned to match the view
+  function mini(ctx, x, y, w, h) {
+    var F = g.F, p = g.p, n = F.n, i, c = F.mapC;
+    if (!c) { c = F.mapC = G.mk(n, n); F.mapX = c.getContext('2d'); F.mapI = F.mapX.createImageData(n, n); F.mapT = -1; }
+    if (F.mapT !== (g.run.time * 4 | 0)) { F.mapT = g.run.time * 4 | 0; var d = F.mapI.data, j; for (i = 0; i < n * n; i++) { j = i * 4; if (!F.seen[i]) { d[j + 3] = 0; continue; } var dr = F.doors[i]; if (dr && dr.found) { d[j] = 200; d[j + 1] = dr.state === 'open' ? 170 : 60; d[j + 2] = 50; } else if (F.wall[i] || dr) { d[j] = 64; d[j + 1] = 58; d[j + 2] = 76; } else if (F.water[i]) { d[j] = 40; d[j + 1] = 80; d[j + 2] = 140; } else { var v = F.room[i] ? 150 : 172; d[j] = v; d[j + 1] = v - 8; d[j + 2] = v - 30; } d[j + 3] = F.vis[i] ? 255 : 170; } F.mapX.putImageData(F.mapI, 0, 0); }
+    G.panel(ctx, x - 2, y - 2, w + 4, h + 4, { inset: true, fill: '#06050a' });
+    var sc = h > 60 ? 1.8 : 1.25, cx = x + w / 2, cy = y + h / 2, mp = function (wx, wy) { return [cx + ((wx - p.x) - (wy - p.y)) * sc, cy + ((wx - p.x) + (wy - p.y)) * sc * 0.5]; }, pt = function (o, col, r) { var q = mp(o.x, o.y); if (q[0] < x || q[0] > x + w || q[1] < y || q[1] > y + h) return; ctx.fillStyle = col; ctx.fillRect(q[0] - r, q[1] - r, r * 2, r * 2); };
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); var o0 = mp(0, 0); ctx.transform(sc, sc * 0.5, -sc, sc * 0.5, o0[0], o0[1]); ctx.imageSmoothingEnabled = false; ctx.drawImage(c, 0, 0); ctx.restore(); ctx.imageSmoothingEnabled = true;
+    F.objs.forEach(function (o) { if (o.gone || o.found === false || !(o.spied || F.seen[Math.floor(o.y) * n + Math.floor(o.x)])) return; if (o.type === 'portal') pt(o, o.kind === 'up' || o.kind === 'gate' ? (o.open ? '#60ffd0' : '#ffb040') : o.kind === 'secret' ? '#ff80ff' : '#80a0ff', 2.5); else if (o.type === 'lever') pt(o, '#ffe060', 1.5); else if (o.type === 'chest' && !o.open) pt(o, '#d8a020', 1.5); else if (o.type === 'altar') pt(o, '#ffffff', 1.5); });
+    g.npcs.forEach(function (q) { if (F.seen[Math.floor(q.y) * n + Math.floor(q.x)]) pt(q, '#ffe060', 1.5); });
+    g.foes.forEach(function (e) { if (!e.dead && g.canSee(e)) pt(e, g.hostile(e) ? '#ff4030' : '#c0c0c0', 1.5); });
+    g.allies.forEach(function (e) { if (!e.dead) pt(e, '#40e060', 1.5); });
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(cx - 2, cy - 2, 4, 4);
+  }
+  g.miniMap = mini;
+
+  g.drawHud = function (ctx) {
+    var p = g.p, d = p.d, Ar = g.area, HY = g.HUD_Y, i, c = g.run.clim, act = D.ACTS.filter(function (a) { return a.id === Ar.def.act; })[0];
+    G.panel(ctx, 0, 0, W, 22, { dark: 0.3 });
+    Tx(ctx, act.roman + '. ' + act.n.toUpperCase(), 8, 5, { size: 11, kind: 'serif', color: '#ffd878' });
+    Tx(ctx, Ar.def.n, 120, 5, { size: 11, kind: 'serif', color: '#e8e0c8' });
+    Tx(ctx, g.depth() > 0 ? 'DEPTH ' + g.depth() + (D.floorsOf(Ar.area) > 1 ? '  \u00b7  level ' + (Ar.idx + 1) + '/' + D.floorsOf(Ar.area) : '') : 'THE SURFACE', 268, 6, { size: 10, kind: 'mono', color: '#a0d0ff' });
+    Tx(ctx, g.running ? '\u25b6 TIME FLOWS' : '\u2016 TIME HOLDS', 420, 6, { size: 10, kind: 'mono', color: g.running ? '#ffb060' : '#60d0ff' });
+    var we = D.WEATHER[g.weather()], tmp = Math.round(g.temp()); Tx(ctx, we.n + '  ' + tmp + '\u00b0', 510, 6, { size: 10, color: tmp < 0 ? '#80c0ff' : tmp > 32 ? '#ff9050' : '#a8c8e8' });
+    var cx = 632, cy = 11, wa = c.wind.a; ctx.strokeStyle = '#8c8498'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, 7, 0, 6.2832); ctx.stroke(); ctx.strokeStyle = '#e8e0c0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - Math.cos(wa) * 5, cy - Math.sin(wa) * 5); ctx.lineTo(cx + Math.cos(wa) * 5, cy + Math.sin(wa) * 5); ctx.stroke(); ctx.fillStyle = '#ff6040'; ctx.fillRect(cx + Math.cos(wa) * 5 - 1, cy + Math.sin(wa) * 5 - 1, 3, 3);
+    Tx(ctx, Math.round(c.wind.gust * 40) + 'kn', 644, 6, { size: 10, color: '#a8c8e8' });
+    var hr = Math.floor(c.time * 24); Tx(ctx, Ar.def.out ? (g.night() > 0.4 ? 'Night ' : 'Day ') + (hr < 10 ? '0' : '') + hr + 'h' : 'No sky', 682, 6, { size: 10, color: Ar.def.out ? (g.night() > 0.4 ? '#9090d0' : '#ffe090') : '#8a8490' });
+    Tx(ctx, p.gold + 'g', 782, 6, { size: 10, color: '#ffd040', align: 'right' });
+    if (UI.button(ctx, 788, 2, 40, 18, 'PACK', { size: 9, id: 'PACK' })) g.overlay = 'inv';
+    if (UI.button(ctx, 830, 2, 44, 18, 'SKILLS', { size: 9, id: 'SKILLS' })) g.overlay = 'char';
+    if (UI.button(ctx, 876, 2, 36, 18, 'MAP', { size: 9, id: 'MAP' })) g.overlay = 'map';
+    if (UI.button(ctx, 914, 2, 42, 18, 'MENU', { size: 9, id: 'MENU' })) g.overlay = 'pause';
+    // message line(s), NetHack style
+    var ly = 28; for (i = Math.max(0, g.msgs.length - 5); i < g.msgs.length; i++) { var m = g.msgs[i]; if (m.t <= 0) continue; ctx.globalAlpha = Math.min(1, m.t); Tx(ctx, m.s + (m.n > 1 ? '  (x' + m.n + ')' : ''), 10, ly, { size: 11, color: m.c }); ly += 14; } ctx.globalAlpha = 1;
+    // bottom panel
+    G.panel(ctx, 0, HY, W, H - HY, {});
+    G.panel(ctx, 6, HY + 5, 82, 82, { inset: true, fill: '#14101c' });
+    var fr = COY.r3.frame(p.model, 'idle', 0, 2); ctx.imageSmoothingEnabled = true; ctx.drawImage(fr, 22, 4, 80, 74, 10, HY + 9, 77, 70);
+    Tx(ctx, g.run.name, 96, HY + 4, { size: 13, kind: 'serif', color: '#ffe9a0' });
+    Tx(ctx, g.leaf.n + '  \u00b7  ' + g.school.n + '', 96, HY + 21, { size: 9, color: '#a8a0b0' });
+    G.bar(ctx, 96, HY + 35, 212, 14, p.hp / d.maxHp, '#b01818', Math.max(0, Math.ceil(p.hp)) + ' / ' + d.maxHp);
+    G.bar(ctx, 96, HY + 51, 212, 12, p.fp / d.maxFp, '#2848c0', Math.floor(p.fp) + ' / ' + d.maxFp + ' Focus');
+    var fq = COY.clamp(p.nut / 1200, 0, 1), wq = COY.clamp((p.water === undefined ? 1000 : p.water) / 1000, 0, 1);   // food and water, where you look for health
+    G.bar(ctx, 96, HY + 65, 104, 8, fq, p.nut < 150 ? '#c03020' : '#a8842c'); G.bar(ctx, 204, HY + 65, 104, 8, wq, wq < 0.25 ? '#c03020' : '#2f86a8'); Tx(ctx, 'FOOD', 99, HY + 65, { size: 6, color: '#f4ecd0' }); Tx(ctx, 'WATER', 207, HY + 65, { size: 6, color: '#e0f0f8' });
+    var tags = [], hs = p.nut <= 0 ? 'STARVING' : p.nut < 50 ? 'WEAK' : p.nut < 150 ? 'HUNGRY' : p.nut > 1500 ? 'SATIATED' : null; if (hs) tags.push([hs, p.nut < 150 ? '#ff8060' : '#80e0a0']); if (g.hudTags) g.hudTags(tags);
+    for (var k in p.st) tags.push([STN[k] || k.toUpperCase(), BAD[k] ? '#ff8060' : '#80e0a0']);
+    if (d.burden) tags.push([d.burden > 1 ? 'OVERLOADED' : 'BURDENED', '#ff8060']); if (p.cold > 0.3) tags.push(['FREEZING', '#80c0ff']); if (p.warm) tags.push(['WARMED', '#ffb060']); if (p.sneak) tags.push(['SNEAKING', '#b0a0ff']); if (p.ball) tags.push(['CHAINED', '#ff8060']); if (p.imbue) tags.push([D.SKILLS[p.imbue].n.toUpperCase(), '#ffd060']); if (p.damned) tags.push(['DAMNED', '#ff5030']);
+    var sx = 96; for (i = 0; i < tags.length && sx < 300; i++) { Tx(ctx, tags[i][0], sx, HY + 76, { size: 8, color: tags[i][1] }); sx += tags[i][0].length * 6.2 + 8; }
+    // what is here
+    G.panel(ctx, 318, HY + 5, 320, 82, { inset: true, dark: 0.45 });
+    var cxl = g.context(), hov = g.hover;
+    if (!cxl.length) Tx(ctx, g.running ? '' : 'Nothing stirs. Nothing will, until you do.', 326, HY + 12, { size: 9, color: '#6a8aa8' });
+    for (i = 0; i < cxl.length && i < 5; i++) { if (cxl[i][0]) { G.panel(ctx, 324, HY + 9 + i * 15, 16, 13, { dark: 0.2 }); Tx(ctx, cxl[i][0], 332, HY + 11 + i * 15, { size: 9, kind: 'mono', align: 'center', color: '#ffe9a0' }); } Tx(ctx, cxl[i][1].slice(0, 48), 346, HY + 11 + i * 15, { size: 9, color: '#d8d0b8' }); }
+    if (hov && hov.def) { Tx(ctx, hov.n + (hov.hp !== undefined ? '  ' + Math.ceil(hov.hp) + '/' + hov.maxHp : ''), 630, HY + 72, { size: 9, align: 'right', color: hov.tame ? '#80e0a0' : '#ff9070' }); }
+    // area map and spell bar
+    mini(ctx, 650, HY + 8, 302, 46); if (!g.overlay && !g.dialog && !g.shop && COY.settings.automap !== false) { ctx.globalAlpha = 0.82; mini(ctx, W - 176, 28, 170, 118); ctx.globalAlpha = 1; }
+    for (i = 0; i < g.spells.length && i < 9; i++) { var sp = g.spells[i], off = sp.hp ? p.hp <= sp.hp : p.fp < sp.fp; if (UI.button(ctx, 648 + i * 34, HY + 62, 32, 24, '', { id: 'spell' + i, off: off })) g.cast(i); Tx(ctx, String(i + 1), 651 + i * 34, HY + 63, { size: 7, color: '#e8d890' }); Tx(ctx, sp.n.charAt(0), 664 + i * 34, HY + 66, { size: 14, kind: 'title', align: 'center', color: off ? '#555' : sp.col }); if (UI.over(648 + i * 34, HY + 62, 32, 24)) { G.panel(ctx, 648, HY - 44, 304, 40, { dark: 0.4, gold: true }); Tx(ctx, sp.n + '  (' + (sp.hp ? sp.hp + ' health' : sp.fp + ' Focus') + ')', 656, HY - 38, { size: 11, kind: 'serif', color: '#ffe9a0' }); Tx(ctx, sp.d, 656, HY - 22, { size: 9, color: '#c8c0a8' }); } }
+    if (!g.spells.length) Tx(ctx, 'Space attack \u00b7 E use \u00b7 G take \u00b7 X search \u00b7 Z wait \u00b7 J ledger \u00b7 Shift sneak', 650, HY + 70, { size: 9, color: '#8a8490' });
+    if (COY.settings.hints && g.run.time < 20 && !g.overlay && g.area.id === 'cells#0') Tx(ctx, 'Click or WASD to walk  \u00b7  click a foe or Space to attack  \u00b7  click yourself to speak  \u00b7  wheel to zoom  \u00b7  E interact  \u00b7  G pick up  \u00b7  I pack  \u00b7  X search  \u00b7  Z wait  \u00b7  H help', W / 2, HY - 16, { size: 10, align: 'center', color: '#e8e0c0' });
+  };
+
+  // ------------------------------------------------------------------ keys that work whether or not time is running
+  g.keysTop = function () {
+    var P = COY.pressed, modal = g.dialog || g.shop || g.choices; if (g.run.over) return;
+    if (P.escape) { if (g.shop) g.shop = null; else if (g.dialog) g.dialog = null; else if (g.overlay) g.overlay = null; else if (!g.choices) g.overlay = 'pause'; P.escape = false; return; }
+    if (modal) return;
+    if (g.overlay === 'inv') { if (P.i || P.tab) { g.overlay = null; P.i = false; return; } var list = g.invList(); for (var k in P) if (P[k] && k.length === 1 && k >= 'a' && k <= 'z') { var ix = k.charCodeAt(0) - 97; if (list[ix]) g.invSel = list[ix]; P[k] = false; } if (P.enter && g.invSel) { g.invUse(g.invSel); P.enter = false; } return; }
+    if (g.overlay) { if (P.i || P.k || P.m || P.h || P.enter) { g.overlay = null; COY.pressed = {}; } return; }
+    if (P.i || P.tab) { g.overlay = 'inv'; P.i = false; } else if (P.k || P.c) { g.overlay = 'char'; } else if (P.m) g.overlay = 'map'; else if (P.h) g.overlay = 'help';
+  };
+  g.invList = function () { var out = []; CLS.forEach(function (c) { g.p.inv.forEach(function (it) { if (D.ITEMS[it.k].cls === c) out.push(it); }); }); return out; };
+  g.verb = function (it) { var d = D.ITEMS[it.k], s = g.slotOf(it); return { potion: 'Quaff', scroll: 'Read', wand: 'Zap', food: 'Eat', book: 'Study', rune: 'Study', weapon: s ? 'Unwield' : 'Wield', armor: s ? 'Take off' : 'Wear', ring: s ? 'Remove' : 'Put on', amulet: s ? 'Remove' : 'Put on', tool: d.light ? (s ? 'Douse' : 'Light') : it.k === 'rod' || it.k === 'legendrod' ? (s ? 'Fish' : 'Wield') : 'Apply' }[d.cls] || null; };
+  g.invUse = function (it) { if (g.useItem(it) !== false) { g.overlay = null; g.invSel = null; return true; } return false; };
+  function dim(ctx, a) { ctx.fillStyle = 'rgba(0,0,0,' + (a || 0.6) + ')'; ctx.fillRect(0, 0, W, H); }
+
+  g.drawOverlays = function (ctx) {
+    var p = g.p, i, x, y, d = p.d;
+    if (g.choices) {
+      dim(ctx, 0.55); G.title(ctx, 'YOU GROW IN INFAMY', W / 2, 120, 30); Tx(ctx, 'Level ' + p.lvl + '. Your body answers: choose what improves.', W / 2, 150, { size: 12, kind: 'serif', align: 'center' });
+      for (i = 0; i < g.choices.length; i++) { var a = g.choices[i]; x = W / 2 - 330 + i * 225; y = 190; if (UI.button(ctx, x, y, 210, 130, '', { id: 'boon' + i, key: String(i + 1) })) { g.raise(a.id, 1); g.pending--; g.choices = null; A.sfx('level'); return; } Tx(ctx, a.n, x + 105, y + 22, { size: 17, kind: 'title', align: 'center', color: '#ffe9a0' }); Tx(ctx, p.attrs[a.id] + '  \u2192  ' + (p.attrs[a.id] + 1), x + 105, y + 48, { size: 12, kind: 'mono', align: 'center', color: '#a0e0a0' }); G.wrap(ctx, a.d, x + 20, y + 72, 170, 13, { size: 10, color: '#c8c0a8' }); Tx(ctx, '[' + (i + 1) + ']', x + 105, y + 110, { size: 9, align: 'center', color: '#8a8490' }); }
+      return;
+    }
+    if (g.shop) {
+      var sh = g.shop, st = sh.npc.stock; dim(ctx); G.panel(ctx, 90, 40, 780, 440, { gold: true }); G.title(ctx, sh.npc.def.n.toUpperCase(), W / 2, 64, 22); Tx(ctx, 'Your gold: ' + p.gold, 850, 54, { size: 11, align: 'right', color: '#ffd040' });
+      Tx(ctx, 'FOR SALE (click to buy)', 110, 86, { size: 9, color: '#8a8490' }); Tx(ctx, 'YOUR PACK (click to sell)', 490, 86, { size: 9, color: '#8a8490' });
+      for (i = 0; i < st.length && i < 20; i++) { var c = g.price(g.baseCost(st[i]) * sh.buyMul); if (UI.button(ctx, 110, 100 + i * 18, 360, 17, g.itemName(st[i], true), { id: 'buy' + i, align: 'left', size: 9, kind: 'sans', sub: c + 'g', off: p.gold < c })) { g.buy(i); return; } ctx.drawImage(Art.icon(st[i], g.run), 96, 102 + i * 18, 12, 12); }
+      if (!st.length) Tx(ctx, '(nothing left)', 120, 104, { size: 10, color: '#6a6470' });
+      var mine = g.invList().filter(function (it) { return !g.slotOf(it) && D.ITEMS[it.k].cls !== 'key'; });
+      for (i = 0; i < mine.length && i < 20; i++) { if (UI.button(ctx, 490, 100 + i * 18, 360, 17, g.itemName(mine[i], true), { id: 'sell' + i, align: 'left', size: 9, kind: 'sans', sub: '+' + Math.round(g.sellPrice(mine[i]) * sh.sellMul) + 'g' })) { g.sell(mine[i]); return; } }
+      Tx(ctx, 'What a merchant offers for a thing tells you what it is worth. Dealing skill ' + g.skill('dealing') + '.', 110, 466, { size: 9, color: '#8a8490' });
+      if (UI.button(ctx, 750, 450, 100, 24, 'Done', { id: 'ShopDone', key: 'enter' })) g.shop = null;
+      return;
+    }
+    if (g.dialog) {
+      var nd = g.dialog.npc, def = nd.def, opts = def.opts(g, nd); x = W / 2 - 260; y = 110; var hh = 150 + opts.length * 30;
+      dim(ctx, 0.4); G.panel(ctx, x, y, 520, hh, { gold: true });
+      G.panel(ctx, x + 14, y + 14, 74, 84, { inset: true, fill: '#14101c' }); ctx.drawImage(COY.r3.frame(nd.model, 'idle', 0, 2), 24, 4, 76, 88, x + 17, y + 17, 68, 79);
+      Tx(ctx, def.n, x + 100, y + 14, { size: 18, kind: 'title', color: '#ffe9a0' }); Tx(ctx, (D.RARITY.filter(function (r) { return r[0] === def.rar; })[0] || ['', 'Unique'])[1].replace(' Encounters', '') + ' encounter', x + 506, y + 18, { size: 9, align: 'right', color: '#8a8490' });
+      G.wrap(ctx, g.dialog.reply || def.say, x + 100, y + 42, 400, 14, { size: 11, kind: 'serif', color: g.dialog.reply ? '#ffe9a0' : '#d8d0b8' });
+      for (i = 0; i < opts.length; i++) if (UI.button(ctx, x + 20, y + 108 + i * 30, 480, 26, opts[i].l, { off: opts[i].off, id: 'opt' + i, size: 11, key: String(i + 1) })) { var r = opts[i].f(); g.recalc(); g.relook(); if (g.shop) return; if (typeof r === 'string' && r !== 'stay' && r) g.dialog.reply = '"' + r + '"'; else if (r !== 'stay') g.dialog = null; if (nd.dead) g.dialog = null; return; }
+      if (UI.button(ctx, x + 20, y + 112 + opts.length * 30, 480, 24, 'Leave', { id: 'Leave', size: 11 })) g.dialog = null;
+      Tx(ctx, p.gold + ' gold', x + 506, y + hh - 16, { size: 9, align: 'right', color: '#ffd040' });
+      return;
+    }
+    if (g.overlay === 'pause') {
+      dim(ctx); G.panel(ctx, W / 2 - 150, 110, 300, 300, { gold: true }); G.title(ctx, 'TIME HOLDS', W / 2, 142, 26);
+      if (UI.button(ctx, W / 2 - 110, 176, 220, 32, 'Resume', {})) g.overlay = null;
+      if (UI.button(ctx, W / 2 - 110, 214, 220, 32, 'Settings', {})) COY.setState('settings', { back: 'play' });
+      if (UI.button(ctx, W / 2 - 110, 252, 220, 32, 'How to Play', {})) g.overlay = 'help';
+      if (UI.button(ctx, W / 2 - 110, 290, 220, 32, 'Message History', {})) g.overlay = 'log';
+      if (UI.button(ctx, W / 2 - 110, 328, 220, 32, 'Abandon Run', { color: '#ff9070' })) { g.overlay = null; g.die('Gave up and sat down to wait for the axe'); }
+      Tx(ctx, 'Seed ' + g.run.seed + '   \u00b7   ' + g.DIFF[g.run.diff], W / 2, 374, { size: 10, kind: 'mono', align: 'center', color: '#8a8490' }); Tx(ctx, 'Perma-death. There is no save.', W / 2, 390, { size: 9, align: 'center', color: '#8a8490' });
+    } else if (g.overlay === 'log') {
+      dim(ctx); G.panel(ctx, 140, 50, 680, 420, { gold: true }); G.title(ctx, 'WHAT HAS HAPPENED', W / 2, 76, 22);
+      var hsx = g.history.slice(-26); for (i = 0; i < hsx.length; i++) Tx(ctx, hsx[i].slice(0, 108), 160, 98 + i * 13, { size: 9, color: '#c8c0a8' });
+      if (UI.button(ctx, W / 2 - 60, 440, 120, 24, 'Close', { key: 'enter' })) g.overlay = null;
+    } else if (g.overlay === 'help') {
+      dim(ctx); G.panel(ctx, 130, 44, 700, 446, { gold: true }); G.title(ctx, 'HOW TO SURVIVE', W / 2, 70, 24);
+      var L = [['Left click', 'Walk there; click a foe to fight it, a thing to use it, yourself to speak (or Q)'], ['W A S D / arrows', 'Walk in any direction'], ['Right click / Space', 'Attack toward the cursor / the nearest foe'], ['Mouse wheel', 'Zoom the view'], ['R', 'Rest until healed (if nothing hunts you)'], ['E', 'Interact: talk, open, pull, pick a lock, disarm, sit'], ['G', 'Pick up; Shift+G in a shop to steal'],
+        ['I', 'Pack: quaff, read, zap, eat, wear, wield, apply, drop, throw'], ['J', 'The ledger: the lore you have gathered, the Name, the ward'], ['1 - 9', 'Cast a known spell'], ['T', 'Cycle a weapon imbue (Acuity Skills)'], ['F', 'Throw a dagger, spear or oil flask'], ['X', 'Search for traps and hidden doors'], ['Z  or  .', 'Wait (let time pass)'],
+        ['Shift', 'Sneak: slow, quiet, hard to see; pick pockets with E'], ['P', 'Pray'], ['V', 'Mount or dismount'], ['K   M   H', 'Skills and character, world map, this page'], ['Mouse', 'Click to walk there; click a foe to strike; click a person to talk']];
+      for (i = 0; i < L.length; i++) { Tx(ctx, L[i][0], 156, 96 + i * 17, { size: 10, kind: 'mono', color: '#ffe9a0' }); Tx(ctx, L[i][1], 300, 96 + i * 17, { size: 10, color: '#c8c0a8' }); }
+      G.wrap(ctx, 'TIME ONLY MOVES WHEN YOU DO. Stand still and the world holds its breath: think as long as you like. Everything is unidentified until used, priced by a merchant, or dropped on an altar (which shows blessed and cursed). Cursed gear will not come off. Eat, or starve. The cold kills; so does the dark. Skills rise by use. Death is permanent, and your bones stay where you fell.', 156, 378, 650, 13, { size: 10, kind: 'serif', color: '#a8a0b0' });
+      if (UI.button(ctx, W / 2 - 60, 456, 120, 24, 'Close', { key: 'enter' })) g.overlay = null;
+    } else if (g.overlay === 'altar') {
+      dim(ctx, 0.5); G.panel(ctx, W / 2 - 220, 150, 440, 200, { gold: true }); G.title(ctx, 'AN ALTAR', W / 2, 180, 24);
+      G.wrap(ctx, 'Drop anything here (from your pack) and the altar will flash: amber for blessed, black for cursed. Or kneel.', W / 2 - 190, 206, 380, 14, { size: 11, kind: 'serif', color: '#d8d0b8' });
+      if (UI.button(ctx, W / 2 - 190, 270, 180, 30, 'Pray', { id: 'AltarPray' })) { g.overlay = null; g.pray(true); }
+      if (UI.button(ctx, W / 2 + 10, 270, 180, 30, 'Open pack', { id: 'AltarPack' })) g.overlay = 'inv';
+      if (UI.button(ctx, W / 2 - 60, 312, 120, 24, 'Leave', { id: 'AltarLeave' })) g.overlay = null;
+    } else if (g.overlay === 'inv') {
+      dim(ctx); x = 80; y = 34; G.panel(ctx, x, y, 800, 456, { gold: true }); G.title(ctx, 'PACK', x + 60, y + 22, 20);
+      Tx(ctx, 'Weight ' + Math.round(g.weight()) + ' / ' + d.cap + (d.burden ? '  (burdened)' : '') + '     Gold ' + p.gold + '     press a letter to select, Enter to use', x + 120, y + 16, { size: 9, color: d.burden ? '#ff8060' : '#8a8490' });
+      var list = g.invList(), row = 0, col = 0, last = null, sel = g.invSel && p.inv.indexOf(g.invSel) >= 0 ? g.invSel : (g.invSel = null);
+      for (i = 0; i < list.length; i++) {
+        var it = list[i], cls = D.ITEMS[it.k].cls; if (cls !== last) { if (row > 21) { row = 0; col++; } Tx(ctx, D.CLASS_N[cls], x + 16 + col * 270, y + 44 + row * 17, { size: 9, color: '#ffd878' }); row++; last = cls; }
+        if (row > 23) { row = 0; col++; }
+        var bx = x + 16 + col * 270, by = y + 42 + row * 17, eqd = g.slotOf(it);
+        if (UI.button(ctx, bx, by, 262, 16, '     ' + String.fromCharCode(97 + i) + ') ' + g.itemName(it), { id: 'inv' + i, align: 'left', size: 9, kind: 'sans', sel: it === sel, color: it.bknown && it.buc < 0 ? '#ff8060' : it.bknown && it.buc > 0 ? '#a0e0ff' : eqd ? '#ffe9a0' : '#d8d0b8' })) g.invSel = it;
+        ctx.drawImage(Art.icon(it, g.run), bx + 4, by + 2, 12, 12); row++;
+      }
+      if (!list.length) Tx(ctx, 'You carry nothing.', x + 20, y + 60, { size: 11, kind: 'serif', color: '#8a8490' });
+      var px = x + 566; G.panel(ctx, px, y + 40, 220, 404, { inset: true, dark: 0.45 });
+      if (sel) {
+        var sd = D.ITEMS[sel.k], known = g.isKnown(sel), vb = g.verb(sel);
+        var fsp = COY.floorSprite && COY.floorSprite(sel, g.run); if (fsp) { var fk = Math.min(40 / fsp.width, 38 / fsp.height); ctx.drawImage(fsp, px + 28 - fsp.width * fk / 2, y + 68 - fsp.height * fk / 2, fsp.width * fk, fsp.height * fk); } else ctx.drawImage(Art.icon(sel, g.run), px + 10, y + 50, 36, 36); G.wrap(ctx, g.itemName(sel), px + 54, y + 50, 156, 12, { size: 10, kind: 'serif', color: '#ffe9a0' });
+        var info = []; if (sd.dmg) info.push('Damage ' + sd.dmg[0] + '-' + sd.dmg[1] + ' ' + sd.dt + (sd.ranged ? ', needs ' + D.ITEMS[sd.ranged].n + 's' : ', reach ' + sd.reach)); if (sd.ac !== undefined) info.push('Armor ' + sd.ac + ' (' + sd.slot + ')'); if (sd.nut) info.push('Food value ' + sd.nut); info.push('Weight ' + sd.w + (sel.q > 1 ? ' each' : ''));
+        if (!known) info.push('You do not know what this is.'); else if (sd.sk) info.push('Teaches ' + D.SKILLS[sd.sk].n); if (!sel.bknown && sd.cls !== 'key' && sd.cls !== 'gem') info.push('Blessed or cursed? Unknown.'); if (sd.two) info.push('Two-handed');
+        for (i = 0; i < info.length; i++) Tx(ctx, info[i], px + 10, y + 96 + i * 13, { size: 9, color: '#a8a0b0' });
+        var by2 = y + 196;
+        if (vb && UI.button(ctx, px + 10, by2, 200, 26, vb, { id: 'InvUse', size: 12 })) { g.invUse(sel); return; }
+        if (UI.button(ctx, px + 10, by2 + 30, 98, 24, 'Drop', { id: 'InvDrop', size: 11 })) { g.drop(sel); g.invSel = null; return; }
+        if (UI.button(ctx, px + 112, by2 + 30, 98, 24, 'Throw', { id: 'InvThrow', size: 11 })) { if (g.throwItem(sel) !== false) { g.overlay = null; g.invSel = null; } return; }
+        if (sel.k === 'venom' && p.eq.weapon && UI.button(ctx, px + 10, by2 + 58, 200, 24, 'Coat my weapon', { id: 'InvDip', size: 11 })) { g.dip(sel); g.invSel = null; return; }
+        if (sd.cls === 'potion' && sel.k !== 'venom' && g.findItem('water') && g.findItem('water').buc > 0 && sel.k !== 'water') Tx(ctx, 'Drop cursed things on an altar; holy water lifts curses when drunk.', px + 10, by2 + 60, { size: 8, color: '#6a6470' });
+      } else Tx(ctx, 'Select something.', px + 10, y + 52, { size: 10, color: '#6a6470' });
+      Tx(ctx, 'WORN AND WIELDED', px + 10, y + 300, { size: 8, color: '#8a8490' });
+      g.SLOTS.forEach(function (s, si) { var e = p.eq[s]; Tx(ctx, s.replace(/\d/, ''), px + 10, y + 314 + si * 12, { size: 8, color: '#6a6470' }); Tx(ctx, e ? (g.itemName(e, true).length > 29 ? g.itemName(e, true).slice(0, 28) + '\u2026' : g.itemName(e, true)) : '\u2014', px + 58, y + 313 + si * 12, { size: 9, color: e ? (e.bknown && e.buc < 0 ? '#ff8060' : '#d8d0b8') : '#4a4450' }); });
+      Tx(ctx, 'Armor ' + d.ac, px + 210, y + 300, { size: 9, align: 'right', color: '#a0d0ff' });
+      if (UI.button(ctx, x + 690, y + 8, 96, 22, 'Close (I)', { id: 'ClosePack', size: 10 })) g.overlay = null;
+    } else if (g.overlay === 'char') {
+      dim(ctx); x = 40; y = 26; G.panel(ctx, x, y, 880, 476, { gold: true }); G.title(ctx, 'DISPOSITION', x + 110, y + 24, 20);
+      G.panel(ctx, x + 14, y + 44, 110, 130, { inset: true, fill: '#14101c' }); ctx.drawImage(COY.r3.frame(p.model, 'idle', 0, ((Date.now() / 600) | 0) % 8), 4, 0, 116, 132, x + 12, y + 46, 112, 127);
+      Tx(ctx, g.run.name, x + 132, y + 46, { size: 13, kind: 'serif', color: '#ffe9a0' }); Tx(ctx, g.leaf.cat.n + ' \u203a ' + g.leaf.group.n + ' \u203a ' + g.leaf.n, x + 132, y + 64, { size: 9, color: '#ff9070' });
+      Tx(ctx, g.leaf.perk, x + 132, y + 80, { size: 11, kind: 'serif', color: '#ffd878' }); G.wrap(ctx, g.leaf.d, x + 132, y + 96, 190, 11, { size: 8, color: '#a8a0b0' });
+      Tx(ctx, 'Luck ' + (p.luckV > 0 ? '+' : '') + p.luckV + '   Kills ' + g.run.kills, x + 132, y + 150, { size: 9, color: '#a8a0b0' });
+      Tx(ctx, 'POSITIVE ATTRIBUTES (mutable)', x + 16, y + 184, { size: 8, color: '#a0d0ff' });
+      D.ATTRS.forEach(function (a, ai) { var yy = y + 198 + ai * 13; Tx(ctx, a.n, x + 16, yy, { size: 9, color: '#d8d0b8' }); Tx(ctx, String(d.a[a.id]), x + 118, yy, { size: 10, kind: 'mono', align: 'right', color: '#ffe9a0' }); Tx(ctx, a.d, x + 128, yy + 1, { size: 8, color: '#6a6470' }); });
+      Tx(ctx, 'NEGATIVE ATTRIBUTES (immutable)', x + 16, y + 334, { size: 8, color: '#ff9070' });
+      D.NEGS.forEach(function (n, ni) { var v = p.neg[n.id], bad = n.kind ? false : v > 0; Tx(ctx, n.n, x + 16 + (ni % 2) * 160, y + 348 + (ni >> 1) * 13, { size: 9, color: '#d8d0b8' }); Tx(ctx, D.negLabel(n, v), x + 164 + (ni % 2) * 160, y + 348 + (ni >> 1) * 13, { size: 9, align: 'right', color: bad ? '#ff9070' : '#8a8490' }); });
+      Tx(ctx, 'ACHIEVEMENTS', x + 16, y + 420, { size: 8, color: '#ffd878' }); var ac = g.run.ach;
+      Tx(ctx, (ac.princess ? '[x]' : '[ ]') + ' Save the princess    ' + (ac.throne ? '[x]' : '[ ]') + ' Usurp the throne', x + 16, y + 432, { size: 9, kind: 'mono', color: '#c8c0a8' }); Tx(ctx, '[' + (ac.imprisoned && ac.freed >= ac.imprisoned ? 'x' : ' ') + '] Free all those imprisoned  (' + ac.freed + ' of ' + ac.imprisoned + ' found)', x + 16, y + 446, { size: 9, kind: 'mono', color: '#c8c0a8' });
+      Tx(ctx, 'KNOWLEDGE AND ACQUIRED SKILLS (raised by use)', x + 350, y + 14, { size: 8, color: '#80e0a0' });
+      var r2 = 0, c2 = 0;
+      D.SCHOOLS.forEach(function (sc) {
+        if (r2 + sc.skills.length + 1 > 27) { r2 = 0; c2++; }
+        var bx = x + 350 + c2 * 262, mineSc = sc.id === g.run.know; Tx(ctx, sc.n + (mineSc ? '  (your Knowledge)' : ''), bx, y + 30 + r2 * 15, { size: 10, kind: 'serif', color: mineSc ? '#ffd878' : '#c8a868' }); r2++;
+        sc.skills.forEach(function (sk) { var s = p.skills[sk.id], yy = y + 30 + r2 * 15; Tx(ctx, sk.n, bx + 8, yy, { size: 9, color: s.lv ? '#e8e0c8' : '#6a6470' }); for (var q = 0; q < 10; q++) { ctx.fillStyle = q < s.lv ? '#e8c040' : '#2a2630'; ctx.fillRect(bx + 130 + q * 9, yy + 2, 7, 7); } if (s.lv < 10) { ctx.fillStyle = '#4a7a4a'; ctx.fillRect(bx + 130, yy + 10, 88 * COY.clamp(s.xp / g.skillNeed(s.lv), 0, 1), 1); } if (UI.over(bx, yy - 1, 250, 15)) g.tip = sk.d; r2++; });
+      });
+      Tx(ctx, g.tip || 'Hover a skill to see what it does.', x + 350, y + 440, { size: 9, color: '#a0d0ff' }); g.tip = null;
+      Tx(ctx, 'Spells known: ' + (g.spells.map(function (s2) { return s2.n; }).join(', ') || 'none'), x + 350, y + 454, { size: 9, color: '#c090ff' });
+      if (UI.button(ctx, x + 770, y + 8, 96, 22, 'Close (K)', { id: 'CloseChar', size: 10 })) g.overlay = null;
+    } else if (g.overlay === 'map') {
+      dim(ctx); x = 30; y = 26; G.panel(ctx, x, y, 900, 476, { gold: true }); G.title(ctx, 'THE KINGDOM', W / 2, y + 22, 20);
+      var Wd = g.run.world, pos = {};
+      D.ACTS.forEach(function (ac2, ai) { var ax = x + 16 + ai * 147; Tx(ctx, ac2.roman + '. ' + ac2.n, ax, y + 42, { size: 11, kind: 'serif', color: '#ffd878' }); var rows = D.AREAS.filter(function (ar) { return ar.act === ac2.id; }); rows.sort(function (a2, b2) { var ma = D.MAIN.indexOf(a2.id), mb = D.MAIN.indexOf(b2.id); return (ma < 0 ? 99 + a2.idx : ma) - (mb < 0 ? 99 + b2.idx : mb); });
+        rows.forEach(function (ar, ri) { var yy = y + 60 + ri * 24, kn = Wd.known[ar.id], here = ar.id === g.area.area, been = Wd.visited.some(function (v) { return v.split('#')[0] === ar.id; }), side = D.MAIN.indexOf(ar.id) < 0; pos[ar.id] = [ax, yy];
+          G.panel(ctx, ax + (side ? 12 : 0), yy, 136 - (side ? 12 : 0), 21, { inset: !been, dark: kn ? 0.2 : 0.7 }); if (here) { ctx.strokeStyle = '#60ffd0'; ctx.lineWidth = 2; ctx.strokeRect(ax + (side ? 12 : 0) + 1, yy + 1, 134 - (side ? 12 : 0), 19); }
+          Tx(ctx, kn ? ar.n + (D.floorsOf(ar.id) > 1 ? '  \u00d7' + D.floorsOf(ar.id) : '') : '? ? ?', ax + (side ? 18 : 6), yy + 5, { size: 9, color: here ? '#60ffd0' : been ? '#e8e0c8' : kn ? '#a8a0b0' : '#4a4450' }); }); });
+      Tx(ctx, 'Lit: where you have walked.   Named: what you have heard of.   \u00d7N: levels deep.   Indented: off the main road.   Beyond VI: free land.', x + 16, y + 360, { size: 9, color: '#8a8490' });
+      Tx(ctx, g.depth() > 0 ? g.depth() + ' floors still lie between you and the surface.' : 'You are under the open sky.', x + 16, y + 380, { size: 10, color: '#a0d0ff' }); Tx(ctx, 'Teal: ways up and onward.  Blue: ways back down.  Violet: hidden ways between areas.  Amber: barred.', x + 16, y + 398, { size: 9, color: '#8a8490' });
+      if (UI.button(ctx, x + 790, y + 8, 96, 22, 'Close (M)', { id: 'CloseMap', size: 10 })) g.overlay = null;
+    }
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
