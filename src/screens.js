@@ -40,8 +40,9 @@
       T(ctx, '...in chains.', bx + 234, by + 33, { size: 10, kind: 'serif', align: 'center', color: '#d8d0b8' });
       if (Math.sin(t * 8) > 0) T(ctx, '>> ENLIST <<', bx + 400, by + 34, { size: 9, align: 'center', color: '#40ff60' });
       T(ctx, 'You are condemned soul no. ' + ('000000' + (482 + COY.records().length)).slice(-6), W / 2, 462, { size: 9, kind: 'mono', align: 'center', color: '#30c050' });
-      T(ctx, 'Best viewed at 800x600 by tallow candle', W / 2, 478, { size: 9, align: 'center', color: '#6a6470' });
-      if (t > 1 && Math.sin(t * 4) > -0.3) T(ctx, 'PRESS ANY KEY', W / 2, 506, { size: 14, kind: 'mono', align: 'center', color: '#40ff90' });
+      T(ctx, 'Best viewed at 800x600 by tallow candle', W / 2, 476, { size: 9, align: 'center', color: '#6a6470' });
+      T(ctx, 'Best played in Chrome, at a keyboard, with the sound on', W / 2, 490, { size: 9, align: 'center', color: '#8a8490' });
+      if (t > 1 && Math.sin(t * 4) > -0.3) T(ctx, 'PRESS ANY KEY', W / 2, 512, { size: 14, kind: 'mono', align: 'center', color: '#40ff90' });
       ctx.globalAlpha = 1;
     }
   };

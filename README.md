@@ -39,6 +39,11 @@ No dependencies, no asset files: open `index.html` in a browser.
   cancellation, create monster, make invisible, teleport away, polymorph, death, wishing, nothing.
 * **No levels, for now.** See `docs/LEVELING_NOTES.md`. The world hardens with the hours of the run instead.
 * **v0.9, The Door Was Never Locked.**
+  * The Design, Realized shows only what you have come across. Its Ascent, Encounters and Bestiary pages list a place
+    once you have set foot in it, a person once you have met them and a creature once you have seen or killed it; the
+    rest is there as a blur. This is kept in the browser between runs (`src/seen.js`).
+  * For the website: an icon (`favicon.ico` and friends), a description and share image for links, a `LICENSE` (all
+    rights reserved, Grant Nelson), and a line on the first card saying it is best played in Chrome.
   * Trades by crime. Each crime opens two to four of the eight trades (`D.KNOW_FOR` in `src/growth.js`) and the rest
     are greyed out on the creation screen: a wildling may take Melee, Ranged or Fishing and no sorcery; a witch Death
     Sorcery, Elemental Wizardry or Acuity. Changing the crime moves you off a trade it does not allow.

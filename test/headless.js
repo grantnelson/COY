@@ -333,6 +333,14 @@ function testDeep() {
   guard('menu art', () => { const b = R3.render(R3.model('human', { garb: 'rags', hair: 1 }, 1), 'hang', 0, 2); let px = 0; for (let i = 3; i < b.c.length; i += 4) if (b.c[i]) px++; ok(px > 400, 'a hanged figure should render (' + px + ')'); ok(typeof G.menuHill === 'function' && G.menuHill(ctx, 1) === true && !COY.menuArtError, 'the menu hill should build from the game\u2019s models' + (COY.menuArtError ? ': ' + String(COY.menuArtError.stack).split('\n').slice(0, 2).join(' | ') : '')); ['lectern', 'tombstone', 'deadman', 'wardmark'].forEach((id) => ok(R3.prop(id, 0, 0), 'no model for ' + id)); });
   notes.push('DEEP   the Name on seed "ledger" is ' + COY.history('ledger').name + '; ' + H1.total + ' pieces of history per world; ' + D.TEXTURES.floor.length + ' ground marks and ' + D.TEXTURES.wall.length + ' wall marks');
 }
+function testSeen() {
+  // what has been come across is written down as it is come across, and kept between runs
+  guard('discovery', () => { COY.forgetSeen(); ok(!COY.knows('area', 'cells') && COY.seenCount('foe') === 0, 'a new player has seen nothing'); g.calm = true; begin(mkCfg('seen', 'war_criminal', 'melee'), true); ok(COY.knows('area', 'cells') && !COY.knows('area', 'lab'), 'setting foot in the cells should write them in'); const p = g.p; g.foes.forEach((e) => { e.dead = true; });
+    const sp = g.spotNear(1.5, 3) || { x: p.x + 1, y: p.y }, rat = g.spawnFoe('rat', sp.x, sp.y, {}); ok(!COY.knows('foe', 'rat'), 'a rat is not known until seen'); g.look(); for (let i = 0; i < 30; i++) g.update(0.05); ok(COY.knows('foe', 'rat'), 'a rat in plain sight should be written in'); const far = g.spawnFoe('ghost', 3, 3, {}); far.x = 3; far.y = 3; for (let i = 0; i < 30; i++) g.update(0.05); ok(!COY.knows('foe', 'ghost'), 'something out of sight should not be'); g.kill(far); ok(COY.knows('foe', 'ghost'), 'but killing it counts');
+    const n = g.addNpc(D.NPCS[2].id, sp.x, sp.y, {}); g.look(); for (let i = 0; i < 30; i++) g.update(0.05); ok(COY.knows('npc', D.NPCS[2].id) && !COY.knows('npc', D.NPCS[3].id), 'meeting someone should write them in, and only them'); n.dead = true; rat.dead = true;
+    const kept = COY.store.get('coy_seen', {}); ok(kept.area && kept.area.cells && kept.foe && kept.foe.rat, 'it should be kept in the browser between runs'); g.enterFloor('lab#0', null); ok(COY.knows('area', 'lab'), 'and every new place as it is reached'); g.calm = false; });
+  notes.push('SEEN   places, people and creatures are written into The Design, Realized as they are met: ' + COY.seenCount('area') + ' places, ' + COY.seenCount('foe') + ' creatures, ' + COY.seenCount('npc') + ' people in this test');
+}
 function testLife() {
   Object.keys(D.ITEMS).forEach((k) => ok(isFinite(D.ITEMS[k].w), 'item ' + k + ' has no weight'));
   const all = allFloors(), R3 = COY.r3, seeds = QUICK ? ['l0', 'l1'] : ['l0', 'l1', 'l2', 'l3', 'l4'], lairK = {}, evK = {}, perK = {}; let nF = 0, nL = 0, nS = 0, nE = 0;
@@ -438,7 +446,11 @@ function clickAt(x, y, right) { const s = g.w2s(x, y); UI.mx = s[0]; UI.my = s[1
 function testFlow() {
   g.calm = true;   // a scripted walk through every input: nothing may come out of the dark or a lair to interrupt it
   COY.setState('boot'); frames(16); key('x'); state('title', 'one key leaves the studio card'); frames(20); key('enter'); state('title', 'the title takes no key'); frames(Math.ceil(D.TITLE_SECONDS * 30)); state('menu', 'title -> menu, by itself'); frames(30);
-  frames(2); click('The Design, Realized'); state('codex', 'menu -> codex'); for (let i = 0; i < 7; i++) { click('tab' + i); frames(2); } click('tab4'); click('area_hedge'); click('tab6'); click('foe7'); frames(2); click('Back'); state('menu', 'codex -> menu');
+  COY.forgetSeen(); frames(2); click('The Design, Realized'); state('codex', 'menu -> codex'); for (let i = 0; i < 7; i++) { click('tab' + i); frames(2); }
+  { const Cx = COY.states.codex, ids = Cx.ids; click('tab4'); frames(2); ok(D.AREAS.every((a) => lastRegs['area_' + a.id] && lastRegs['area_' + a.id].off) && !Cx.area, 'with nothing seen, every place on the Ascent page should be veiled'); click('tab6'); frames(2); ok(ids.every((k, i) => lastRegs['foe' + i].off), 'and every creature in the Bestiary');
+    COY.discover('area', 'hedge'); COY.discover('area', 'cells'); COY.discover('foe', ids[7]); COY.discover('npc', D.NPCS[0].id); click('tab4'); frames(2); ok(!lastRegs.area_hedge.off && !lastRegs.area_cells.off && lastRegs.area_lab.off, 'a place set foot in should be readable, and only that'); click('area_hedge'); frames(1); ok(Cx.area === 'hedge', 'a seen place can be chosen'); click('area_lab', { soft: true }); frames(1); ok(Cx.area === 'hedge', 'an unseen place cannot');
+    click('tab6'); frames(2); ok(!lastRegs.foe7.off && lastRegs.foe8.off && Cx.sel === 7, 'the Bestiary should open on something seen'); click('foe8', { soft: true }); frames(1); ok(Cx.sel === 7, 'an unseen creature cannot be chosen'); click('foe7'); click('tab5'); frames(2); ok(COY.seenCount('npc') === 1 && COY.seenCount('area') === 2 && COY.seenCount('foe') === 1, 'the tally of what is seen should be kept'); }
+  frames(2); click('Back'); state('menu', 'codex -> menu');
   for (const [label, st] of [['Hall of Records', 'records'], ['Settings', 'settings']]) { frames(2); click(label); state(st, 'menu -> ' + st); frames(2); click(st === 'settings' ? 'Done' : 'Back'); state('menu', st + ' -> menu'); }
   frames(2); click('Credits'); state('credits', 'menu -> credits'); frames(15); key('x'); state('menu', 'credits -> menu');
   frames(2); click('Begin a Sentence'); state('create', 'menu -> create'); frames(2);
@@ -587,7 +599,7 @@ function testBots() {
 }
 
 const T0 = Date.now(), tm = {};
-for (const [n, fn] of [['DOC', testDoc], ['BODY', testBody], ['GEAR', testGear], ['BIRTH', testBirth], ['JAIL', testJail], ['SOUND', testSound], ['LEAN', testLean], ['DEEP', testDeep], ['LIFE', testLife], ['WORLD', testWorlds], ['FLOW', testFlow], ['BOT', testBots]]) { g.calm = false; if (args.includes('--only') && args[args.indexOf('--only') + 1] !== n) continue; const t = Date.now(); guard(n, fn); tm[n] = Date.now() - t; }
+for (const [n, fn] of [['DOC', testDoc], ['BODY', testBody], ['GEAR', testGear], ['BIRTH', testBirth], ['JAIL', testJail], ['SOUND', testSound], ['LEAN', testLean], ['DEEP', testDeep], ['SEEN', testSeen], ['LIFE', testLife], ['WORLD', testWorlds], ['FLOW', testFlow], ['BOT', testBots]]) { g.calm = false; if (args.includes('--only') && args[args.indexOf('--only') + 1] !== n) continue; const t = Date.now(); guard(n, fn); tm[n] = Date.now() - t; }
 console.log('\nCRIMES OF YORE headless test  (' + ((Date.now() - T0) / 1000).toFixed(1) + 's, ' + checks + ' checks, ' + drawCalls + ' canvas calls)');
 notes.forEach((n) => console.log(n));
 if (tm.FLOW) console.log('FLOW   every screen, overlay, movement, ladder, hidden way, lock, item, spell, encounter, trap, cry, weather and chaos event exercised through real input (' + tm.FLOW + 'ms)');
