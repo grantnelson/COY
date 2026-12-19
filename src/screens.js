@@ -93,12 +93,13 @@
     enter: function (a) { this.t = this.t || 0; this.fadeIn = a && a.fade ? 0.8 : 0; this.fortune = D.FORTUNES[Math.floor(Math.random() * D.FORTUNES.length)]; A.wind(0.42); },
     update: function (dt) { this.t += dt; this.fadeIn = Math.max(0, (this.fadeIn || 0) - dt); if (A.roomMusic) A.roomMusic('menu'); },
     draw: function (ctx) {
-      var t = this.t, items = [['Begin a Sentence', 'create'], ['Hall of Records', 'records'], ['Game Design', 'codex'], ['Settings', 'settings'], ['Credits', 'credits']], i;
+      var t = this.t, items = [['Begin a Sentence', 'create'], ['Quickplay', '!quick'], ['Hall of Records', 'records'], ['Game Design', 'codex'], ['Settings', 'settings'], ['Credits', 'credits']], i;
       G.backdrop(ctx, t + 10); menuDark(ctx, t);
       G.title(ctx, D.TITLE, W / 2, 84, 60, '#fff2b0', '#d83a18'); menuBlood(ctx, t);
       T(ctx, D.TAGLINE, W / 2, 124, { size: 12, kind: 'serif', align: 'center', color: '#e8d8b0' });
       G.panel(ctx, W / 2 - 150, 160, 300, 250, { gold: true, dark: 0.2 });
-      for (i = 0; i < items.length; i++) if (UI.button(ctx, W / 2 - 125, 178 + i * 44, 250, 36, items[i][0], { size: 15, key: i === 0 ? 'enter' : null })) { COY.setState(items[i][1], { back: 'menu' }); return; }
+      for (i = 0; i < items.length; i++) if (UI.button(ctx, W / 2 - 125, 174 + i * 38, 250, 32, items[i][0], { size: 15, key: i === 0 ? 'enter' : null })) { if (items[i][1] === '!quick') COY.quickplay(); else COY.setState(items[i][1], { back: 'menu' }); return; }
+      if (UI.over(W / 2 - 125, 174 + 38, 250, 32)) T(ctx, 'Fate fills in the form: crime, knowledge, body, looks and name. Two extra bandages for your trouble.', W / 2, 414, { size: 9, align: 'center', color: '#ffd878' });
       G.panel(ctx, W / 2 - 300, 430, 600, 40, { dark: 0.5, inset: true });
       T(ctx, 'FORTUNE OF THE CONDEMNED', W / 2, 435, { size: 8, align: 'center', color: '#8a8490' });
       T(ctx, this.fortune, W / 2, 449, { size: 11, kind: 'serif', align: 'center', color: '#40ff90' });
@@ -164,24 +165,44 @@
   };
 
   // ------------------------------------------------------------ hall of records
+  function die(ctx, x, y, col) { ctx.fillStyle = col; ctx.fillRect(x, y, 9, 9); ctx.fillStyle = '#140c10'; [[2, 2], [6, 2], [4, 4], [2, 6], [6, 6]].forEach(function (q) { ctx.fillRect(x + q[0], y + q[1], 1.4, 1.4); }); }
   S.records = {
-    enter: function (a) { this.back = a.back || 'menu'; this.t = 0; },
-    update: function (dt) { this.t += dt; if (COY.pressed.escape) COY.setState(this.back); },
+    enter: function (a) { this.back = a.back || 'menu'; this.t = 0; this.sel = 0; },
+    update: function (dt) { this.t += dt; var n = Math.min(18, COY.records().length); if (COY.pressed.escape) COY.setState(this.back); if (COY.pressed.arrowdown) this.sel = Math.min(n - 1, this.sel + 1); if (COY.pressed.arrowup) this.sel = Math.max(0, this.sel - 1); },
     draw: function (ctx) {
       G.backdrop(ctx, this.t + 50); ctx.fillStyle = 'rgba(4,2,8,0.8)'; ctx.fillRect(0, 0, W, H);
-      G.title(ctx, 'HALL OF RECORDS', W / 2, 36, 30); var recs = COY.records(), i;
-      G.panel(ctx, 30, 66, 900, 400, { gold: true, dark: 0.3 });
-      var cols = [['', 44], ['NAME', 60], ['CRIME', 300], ['KNOWLEDGE', 420], ['LV', 560], ['REACHED', 596], ['FATE', 706]];
+      G.title(ctx, 'HALL OF RECORDS', W / 2, 36, 30); var recs = COY.records(), i, self = this;
+      G.panel(ctx, 30, 66, 668, 400, { gold: true, dark: 0.3 }); G.panel(ctx, 706, 66, 224, 400, { gold: true, dark: 0.3 });
+      var cols = [['NAME', 66], ['CRIME', 246], ['KNOWLEDGE', 350], ['LV', 458], ['REACHED', 484], ['FATE', 584]];
       cols.forEach(function (c) { T(ctx, c[0], c[1], 78, { size: 9, color: '#8a8490' }); });
-      if (!recs.length) T(ctx, 'The tally is empty. No one has yet been condemned.', W / 2, 240, { size: 13, kind: 'serif', align: 'center', color: '#8a8490' });
+      if (!recs.length) T(ctx, 'The tally is empty. No one has yet been condemned.', 364, 240, { size: 13, kind: 'serif', align: 'center', color: '#8a8490' });
       for (i = 0; i < recs.length && i < 18; i++) {
         var r = recs[i], y = 96 + i * 20, col = r.won ? '#ffd040' : '#d8d0b8';
-        T(ctx, r.won ? '★' : '†', 44, y, { size: 11, color: r.won ? '#ffd040' : '#a04040' });
-        T(ctx, String(r.name).slice(0, 30), 60, y, { size: 10, kind: 'serif', color: col }); T(ctx, r.sub || r.crime, 300, y, { size: 10, color: col }); T(ctx, r.know, 420, y, { size: 10, color: col });
-        T(ctx, String(r.lvl), 560, y, { size: 10, kind: 'mono', color: col }); T(ctx, r.stageName, 596, y, { size: 10, color: col }); T(ctx, String(r.cause).slice(0, 34), 706, y, { size: 9, color: r.won ? '#80e0a0' : '#ff9070' });
+        if (UI.over(36, y - 4, 656, 20) && (UI.mx !== this.lmx || UI.my !== this.lmy)) this.sel = i; if (UI.button(ctx, 36, y - 4, 656, 20, '', { id: 'rec' + i, bare: true })) this.sel = i;
+        ctx.fillStyle = i === this.sel ? 'rgba(214,170,70,0.16)' : '#120e18'; ctx.fillRect(36, y - 4, 656, 19); if (i === this.sel) { ctx.strokeStyle = '#d6aa46'; ctx.lineWidth = 1; ctx.strokeRect(36.5, y - 3.5, 655, 18); }
+        T(ctx, r.won ? '★' : '†', 42, y, { size: 11, color: r.won ? '#ffd040' : '#a04040' }); if (r.quick) die(ctx, 53, y + 1, '#d6aa46');
+        T(ctx, String(r.name).slice(0, 27), 66, y, { size: 10, kind: 'serif', color: col }); T(ctx, String(r.sub || r.crime).slice(0, 18), 246, y, { size: 10, color: col }); T(ctx, String(r.know).slice(0, 18), 350, y, { size: 10, color: col });
+        T(ctx, String(r.lvl), 458, y, { size: 10, kind: 'mono', color: col }); T(ctx, String(r.stageName).slice(0, 17), 484, y, { size: 10, color: col }); T(ctx, String(r.cause).replace(/^Killed by /, '').slice(0, 20), 584, y, { size: 9, color: r.won ? '#80e0a0' : '#ff9070' });
       }
+      // the one chosen, as they stood at the end
+      var s = recs[Math.min(this.sel, recs.length - 1)];
+      if (s) { var im = COY.portraitImg ? COY.portraitImg(s.pic) : null, px = 818, fy = 322;
+        ctx.fillStyle = '#0c0810'; ctx.fillRect(716, 76, 204, 256); var gr = ctx.createRadialGradient(px, 250, 10, px, 220, 150); gr.addColorStop(0, s.won ? 'rgba(120,96,30,0.5)' : 'rgba(96,24,20,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gr; ctx.fillRect(716, 76, 204, 256);
+        ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.ellipse(px, fy - 4, 46, 9, 0, 0, 6.2832); ctx.fill();
+        if (im) { var k = Math.min(232 / im.naturalHeight, 190 / im.naturalWidth), iw = im.naturalWidth * k, ih = im.naturalHeight * k; ctx.imageSmoothingEnabled = true; ctx.drawImage(im, px - iw / 2, fy - ih, iw, ih); }
+        else T(ctx, s.pic ? '...' : 'No likeness was taken.', px, 196, { size: 10, kind: 'serif', align: 'center', color: '#6a6470' });
+        ctx.strokeStyle = '#3a3440'; ctx.lineWidth = 1; ctx.strokeRect(716.5, 76.5, 203, 255);
+        if (s.quick) { die(ctx, 722, 82, '#d6aa46'); T(ctx, 'QUICKPLAY', 735, 83, { size: 8, color: '#d6aa46' }); }
+        T(ctx, String(s.name).slice(0, 30), px, 338, { size: 12, kind: 'serif', align: 'center', color: s.won ? '#ffd040' : '#f0e6c8' });
+        T(ctx, (s.sub || s.crime) + '  ·  ' + s.know, px, 355, { size: 9, align: 'center', color: '#a8a0b0' });
+        T(ctx, 'Level ' + s.lvl + '  ·  ' + s.stageName, px, 369, { size: 9, align: 'center', color: '#a8a0b0' });
+        G.wrap(ctx, String(s.cause), 718, 386, 200, 12, { size: 9, kind: 'serif', color: s.won ? '#80e0a0' : '#ff9070' });
+        T(ctx, (s.state && s.state.length ? 'At the end: ' + s.state.join(', ') : 'At the end: clothed and unchained'), 718, 424, { size: 8, color: '#8a8490' });
+        T(ctx, s.kills + ' slain  ·  ' + fmtTime(s.time || 0) + '  ·  seed ' + s.seed, 718, 437, { size: 8, color: '#8a8490' }); T(ctx, String(s.date || ''), 718, 450, { size: 8, color: '#6a6470' }); }
+      else T(ctx, 'No one yet.', 818, 240, { size: 11, kind: 'serif', align: 'center', color: '#6a6470' });
+      this.lmx = UI.mx; this.lmy = UI.my;
       if (UI.button(ctx, 30, 480, 120, 28, 'Back', {})) COY.setState(this.back);
-      T(ctx, '★ walked free     † sentence carried out', W - 30, 488, { size: 9, align: 'right', color: '#8a8490' });
+      T(ctx, '★ walked free     † sentence carried out', W - 30, 488, { size: 9, align: 'right', color: '#8a8490' }); T(ctx, 'quickplay', W - 250, 488, { size: 9, align: 'right', color: '#8a8490' }); die(ctx, W - 306, 488, '#d6aa46');
     }
   };
 

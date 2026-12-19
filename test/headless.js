@@ -24,7 +24,7 @@ function makeCtx(canvas) {
   const noop = () => { drawCalls++; };
   return new Proxy(base, { get: (t, p) => (p in t ? t[p] : noop), set: (t, p, v) => { t[p] = v; return true; } });
 }
-function makeCanvas() { const c = { width: 300, height: 150, style: {} }; let ctx = null; c.getContext = () => ctx || (ctx = makeCtx(c)); c.getBoundingClientRect = () => ({ left: 0, top: 0, width: 960, height: 540 }); c.addEventListener = () => {}; return c; }
+function makeCanvas() { const c = { width: 300, height: 150, style: {} }; c.toDataURL = (t) => 'data:' + (t || 'image/png') + ';base64,AAAA'; let ctx = null; c.getContext = () => ctx || (ctx = makeCtx(c)); c.getBoundingClientRect = () => ({ left: 0, top: 0, width: 960, height: 540 }); c.addEventListener = () => {}; return c; }
 globalThis.document = { createElement: () => makeCanvas(), getElementById: () => null, readyState: 'complete', addEventListener() {} };
 globalThis.COY_NO_AUTOSTART = true;
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), ORDER = [...html.matchAll(/src="src\/(\w+)\.js(?:\?[^"]*)?"/g)].map((m) => m[1]);
@@ -411,6 +411,32 @@ function testWits() {
   g.kill(gob); ok(g.F.items.some((q) => q.it === sw), 'what a creature carried should fall when it dies');
   const rat = g.spawnFoe('rat', sp.x - 5, sp.y + 2, {}); rat.aware = 0; const bread = g.mkItem('bread', {}); g.dropAt(bread, rat.x + 0.3, rat.y); for (let i = 0; i < 60; i++) { COY.keys['.'] = true; step(false, 0.05); } COY.keys['.'] = false; ok(g.F.items.some((q) => q.it === bread), 'a rat has no use for things and should leave them');
 }
+function testQuick() {
+  // quickplay: fate fills in the form
+  const seen = { leaf: {}, know: {}, gender: {}, style: {} };
+  for (let i = 0; i < 400; i++) { const c = COY.quickCfg(i * 7919 + 1); seen.leaf[c.crime] = 1; seen.know[c.know] = 1; seen.gender[c.neg.gender] = 1; seen.style[c.look.style] = 1;
+    ok(c.quick === true && !!D.crimeLeaf(c.crime) && D.knowFor(c.crime).includes(c.know), 'quickplay dealt a knowledge its crime does not allow: ' + c.crime + '/' + c.know);
+    ok(c.neg.age >= 18 && c.neg.age <= 78, 'quickplay age out of range'); ok(D.NEGS.some((q) => !q.kind && c.neg[q.id] > 0), 'quickplay bodies carry an affliction too');
+    if (D.TIED[c.crime]) ok(c.neg[D.TIED[c.crime]] >= D.tieMin(c.crime), 'quickplay must keep the crime\u2019s mark');
+    let sp = 0; for (const k in c.spent) sp += c.spent[k]; ok(sp === D.SPEND, 'quickplay should place all three points'); ok(c.name && c.name.length > 3 && /^\d{6}$/.test(c.seed), 'quickplay needs a name and a seed'); if (c.neg.gender === 1) ok(!c.look.beard, 'no beards on women'); }
+  ok(Object.keys(seen.leaf).length === D.CRIME_LEAVES.length, 'quickplay should be able to deal every crime (' + Object.keys(seen.leaf).length + ')'); ok(Object.keys(seen.know).length === D.SCHOOLS.length && Object.keys(seen.gender).length === 2 && Object.keys(seen.style).length === COY.r3.STYLES.length, 'quickplay should deal every knowledge, both sexes and every hairstyle');
+  ok(JSON.stringify(COY.quickCfg(5)) === JSON.stringify(COY.quickCfg(5)) && JSON.stringify(COY.quickCfg(5)) !== JSON.stringify(COY.quickCfg(6)), 'quickplay follows its seed');
+  // from the menu: one click, and you are in the cell with two more bandages than the same prisoner made by hand
+  COY.store.set('coy_records', []); COY.setState('menu'); frames(2); click('Quickplay'); state('play', 'Quickplay should start the run at once'); ok(g.run.quick === true && g.run.cfg.quick, 'the run should know it is a quickplay');
+  const cfg = JSON.parse(JSON.stringify(g.run.cfg)), nb = (q) => q.inv.filter((it) => it.k === 'bandage').reduce((a, it) => a + (it.q || 1), 0), quickB = nb(g.p), lockQ = (g.F.jail && g.F.jail.locker ? g.F.jail.locker.items || [] : []).filter((it) => it.k === 'bandage').length;
+  ok(quickB === 2, 'a quickplay run should start with exactly two bandages in the pack (' + quickB + ')'); frames(3);
+  // the record: marked, with a likeness and the state at the end
+  g.p.ball = true; g.p.manacled = true; const body = g.p.eq.body; if (body) g.unequip ? g.unequip(body) : (g.p.eq.body = null); g.p.eq.body = null; step(); ok(g.p.model.P.shackle === 1, 'irons should show on the figure');
+  const por0 = COY.portrait; let asked = 0; COY.portrait = () => { asked++; return 'data:image/png;base64,AAAA'; };   // the stub canvas has no pixels; the real picture is checked in Chrome
+  g.die('Killed by a test'); let r = COY.records()[0]; ok(r && r.quick === 1, 'a quickplay death should be marked in the Hall of Records'); ok(typeof r.pic === 'string' && /^data:image\//.test(r.pic), 'the record should carry a likeness'); ok(r.state && r.state.includes('stripped') && r.state.includes('manacled') && r.state.includes('ball and chain'), 'the record should say how they stood at the end: ' + JSON.stringify(r.state));
+  delete cfg.quick; begin(cfg, false, true); ok(!g.run.quick && nb(g.p) === quickB - 2, 'the same prisoner made by hand should have two bandages fewer (' + nb(g.p) + ' vs ' + quickB + ')'); g.die('Killed by another test'); r = COY.records()[0]; ok(!r.quick && typeof r.pic === 'string', 'a hand-made prisoner is not marked, and still has a likeness'); ok(asked === 2, 'one likeness per record'); COY.portrait = por0; ok(!r.state || !r.state.includes('manacled') || g.p.manacled, 'state belongs to its own record');
+  // thirty records with likenesses must fit in the browser's store with room to spare (real sizes are measured in Chrome: see the notes)
+  ok(D.PORTRAIT_H <= 320, 'likenesses should stay small');
+  COY.setState('menu'); frames(2); click('Hall of Records'); state('records', 'menu -> records'); frames(2); ok(lastRegs.rec0 && lastRegs.rec1, 'the Hall should list both'); click('rec1'); frames(2); ok(COY.states.records.sel === 1, 'clicking a record selects it'); key('escape'); state('menu', 'records -> menu');
+  // a chosen beard reaches the run
+  { const C = COY.states.create; C.enter(); C.body.neg.gender = 0; C.look.beard = 3; ok(C.cfg().look.beard === 3, 'the beard chosen at creation was being dropped'); C.look.beard = 0; }
+  COY.store.set('coy_records', []);
+}
 function testSeen() {
   // what has been come across is written down as it is come across, and kept between runs
   guard('discovery', () => { COY.forgetSeen(); ok(!COY.knows('area', 'cells') && COY.seenCount('foe') === 0, 'a new player has seen nothing'); g.calm = true; begin(mkCfg('seen', 'war_criminal', 'melee'), true); ok(COY.knows('area', 'cells') && !COY.knows('area', 'lab'), 'setting foot in the cells should write them in'); const p = g.p; g.foes.forEach((e) => { e.dead = true; });
@@ -677,7 +703,7 @@ function testBots() {
 }
 
 const T0 = Date.now(), tm = {};
-for (const [n, fn] of [['DOC', testDoc], ['BODY', testBody], ['GEAR', testGear], ['BIRTH', testBirth], ['JAIL', testJail], ['SOUND', testSound], ['LEAN', testLean], ['DEEP', testDeep], ['SEEN', testSeen], ['GROW', testGrowth], ['WITS', testWits], ['LIFE', testLife], ['WORLD', testWorlds], ['FLOW', testFlow], ['BOT', testBots]]) { g.calm = false; if (args.includes('--only') && args[args.indexOf('--only') + 1] !== n) continue; const t = Date.now(); guard(n, fn); tm[n] = Date.now() - t; }
+for (const [n, fn] of [['DOC', testDoc], ['BODY', testBody], ['GEAR', testGear], ['BIRTH', testBirth], ['JAIL', testJail], ['SOUND', testSound], ['LEAN', testLean], ['DEEP', testDeep], ['SEEN', testSeen], ['QUICK', testQuick], ['GROW', testGrowth], ['WITS', testWits], ['LIFE', testLife], ['WORLD', testWorlds], ['FLOW', testFlow], ['BOT', testBots]]) { g.calm = false; if (args.includes('--only') && args[args.indexOf('--only') + 1] !== n) continue; const t = Date.now(); guard(n, fn); tm[n] = Date.now() - t; }
 console.log('\nCRIMES OF YORE headless test  (' + ((Date.now() - T0) / 1000).toFixed(1) + 's, ' + checks + ' checks, ' + drawCalls + ' canvas calls)');
 notes.forEach((n) => console.log(n));
 if (tm.FLOW) console.log('FLOW   every screen, overlay, movement, ladder, hidden way, lock, item, spell, encounter, trap, cry, weather and chaos event exercised through real input (' + tm.FLOW + 'ms)');

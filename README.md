@@ -37,6 +37,11 @@ No dependencies, no asset files: open `index.html` in a browser.
 * **Wands.** 24 kinds with charges, after the old roguelikes: striking, magic missile, fire, cold, lightning, sleep,
   slow, speed, opening, locking, digging, light, probing, secret door detection, enlightenment, undead turning,
   cancellation, create monster, make invisible, teleport away, polymorph, death, wishing, nothing.
+* **v0.11, Likenesses of the Dead.** Quickplay on the menu (`src/quick.js`, `COY.quickCfg`): everything random, straight
+  into the cell, two extra bandages, a die in the Hall of Records. Each record keeps a portrait of the prisoner at the
+  end (`COY.portrait`): the hero's own model rendered once at a larger size, cropped, and stored as a WebP data URL of
+  about 6 KB, so thirty records take about 200 KB of the browser's 5 MB. The record also notes stripped, manacled, ball
+  and chain. Irons show on the figure in play. A beard chosen at creation now reaches the run.
 * **v0.10.2.** Walking is 15% faster (`D.WALK_BOOST`); sneaking divides it back out and is unchanged. Nobody is born
   clean: every body rolls at least one minor affliction. Ten crimes carry a tied affliction (`D.TIED` in `src/data.js`),
   never below minor (the Idiot never below Dull, `D.TIED_MIN`), marked CRIME on the creation screen and enforced at the
@@ -213,6 +218,7 @@ workflow, with `all` or a version. Try it locally with `DRY=1 WHICH=all node too
     node test/headless.js --only SOUND  (a theme for every room and person, long forms, the effect bank, toughness)
     node test/headless.js --only LEAN   (two books, bare kits, hair and beards, no gate, key and irons)
     node test/headless.js --only DEEP   (history, the nine pages, the Name, the ward, bones, visitors, textures, menu art)
+    node test/headless.js --only QUICK  (quickplay deals every crime legally, two bandages, the record's mark, likeness and state)
     node test/headless.js --only GROW   (experience, kill credit, fading, level 30, the tree and its rules, deeper creatures, arrows)
     node test/headless.js --only WITS   (who has wits, wand odds, a kobold zapping, a goblin taking a sword, drops)
     node test/headless.js --only LIFE   (lairs, spawners, keepers, theft, thirst, rot, venom, every peril)
