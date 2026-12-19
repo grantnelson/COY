@@ -52,7 +52,8 @@
     if (UI.button(ctx, 876, 2, 36, 18, 'MAP', { size: 9, id: 'MAP' })) g.overlay = 'map';
     if (UI.button(ctx, 914, 2, 42, 18, 'MENU', { size: 9, id: 'MENU' })) g.overlay = 'pause';
     // message line(s), NetHack style
-    var ly = 28; for (i = Math.max(0, g.msgs.length - 5); i < g.msgs.length; i++) { var m = g.msgs[i]; if (m.t <= 0) continue; ctx.globalAlpha = Math.min(1, m.t); Tx(ctx, m.s + (m.n > 1 ? '  (x' + m.n + ')' : ''), 10, ly, { size: 11, color: m.c }); ly += 14; } ctx.globalAlpha = 1;
+    var logW = (!g.overlay && !g.dialog && !g.shop && COY.settings.automap !== false ? W - 176 : W) - 26;   // wrap short of the corner map, so nothing runs under it or off the edge
+    var ly = 28; for (i = Math.max(0, g.msgs.length - 5); i < g.msgs.length; i++) { var m = g.msgs[i]; if (m.t <= 0) continue; ctx.globalAlpha = Math.min(1, m.t); ly += G.wrap(ctx, m.s + (m.n > 1 ? '  (x' + m.n + ')' : ''), 10, ly, logW, 14, { size: 11, color: m.c }); } ctx.globalAlpha = 1;
     // bottom panel
     G.panel(ctx, 0, HY, W, H - HY, {});
     G.panel(ctx, 6, HY + 5, 82, 82, { inset: true, fill: '#14101c' });
@@ -76,7 +77,7 @@
     // area map and spell bar
     mini(ctx, 650, HY + 8, 302, 46); if (!g.overlay && !g.dialog && !g.shop && COY.settings.automap !== false) { ctx.globalAlpha = 0.82; mini(ctx, W - 176, 28, 170, 118); ctx.globalAlpha = 1; }
     for (i = 0; i < g.spells.length && i < 9; i++) { var sp = g.spells[i], off = sp.hp ? p.hp <= sp.hp : p.fp < sp.fp; if (UI.button(ctx, 648 + i * 34, HY + 62, 32, 24, '', { id: 'spell' + i, off: off })) g.cast(i); Tx(ctx, String(i + 1), 651 + i * 34, HY + 63, { size: 7, color: '#e8d890' }); Tx(ctx, sp.n.charAt(0), 664 + i * 34, HY + 66, { size: 14, kind: 'title', align: 'center', color: off ? '#555' : sp.col }); if (UI.over(648 + i * 34, HY + 62, 32, 24)) { G.panel(ctx, 648, HY - 44, 304, 40, { dark: 0.4, gold: true }); Tx(ctx, sp.n + '  (' + (sp.hp ? sp.hp + ' health' : sp.fp + ' Focus') + ')', 656, HY - 38, { size: 11, kind: 'serif', color: '#ffe9a0' }); Tx(ctx, sp.d, 656, HY - 22, { size: 9, color: '#c8c0a8' }); } }
-    if (!g.spells.length) Tx(ctx, 'Space attack \u00b7 E use \u00b7 G take \u00b7 X search \u00b7 Z wait \u00b7 J ledger · L talents \u00b7 Shift sneak', 650, HY + 70, { size: 9, color: '#8a8490' });
+    if (!g.spells.length) { Tx(ctx, 'Space attack \u00b7 E use \u00b7 G take \u00b7 X search \u00b7 Z wait', 650, HY + 62, { size: 9, color: '#8a8490' }); Tx(ctx, 'J ledger \u00b7 L talents \u00b7 Shift sneak \u00b7 H help', 650, HY + 76, { size: 9, color: '#8a8490' }); }
     if (COY.settings.hints && g.run.time < 20 && !g.overlay && g.area.id === 'cells#0') Tx(ctx, 'Click or WASD to walk  \u00b7  click a foe or Space to attack  \u00b7  click yourself to speak  \u00b7  wheel to zoom  \u00b7  E interact  \u00b7  G pick up  \u00b7  I pack  \u00b7  X search  \u00b7  Z wait  \u00b7  H help', W / 2, HY - 16, { size: 10, align: 'center', color: '#e8e0c0' });
   };
 
