@@ -90,16 +90,23 @@
   }
   function menuBlood(ctx, t) { var r = COY.RNG(31), i; for (i = 0; i < 16; i++) { var x = W / 2 - 250 + i * 33 + r() * 16, len = (6 + r() * 44) * Math.min(1, t / (3 + r() * 6)), w = 1.5 + r() * 2; ctx.fillStyle = 'rgba(132,10,14,0.92)'; ctx.fillRect(x, 104, w, len); ctx.beginPath(); ctx.arc(x + w / 2, 104 + len, w * 0.9, 0, 6.2832); ctx.fill(); } }
   S.menu = {
-    enter: function (a) { this.t = this.t || 0; this.fadeIn = a && a.fade ? 0.8 : 0; this.fortune = D.FORTUNES[Math.floor(Math.random() * D.FORTUNES.length)]; A.wind(0.42); },
+    enter: function (a) { this.t = this.t || 0; this.abandon = null; this.notice = null; this.fadeIn = a && a.fade ? 0.8 : 0; this.fortune = D.FORTUNES[Math.floor(Math.random() * D.FORTUNES.length)]; A.wind(0.42); },
     update: function (dt) { this.t += dt; this.fadeIn = Math.max(0, (this.fadeIn || 0) - dt); if (A.roomMusic) A.roomMusic('menu'); },
     draw: function (ctx) {
-      var t = this.t, items = [['Begin a Sentence', 'create'], ['Quickplay', '!quick'], ['Hall of Records', 'records'], ['Game Design', 'codex'], ['Settings', 'settings'], ['Credits', 'credits']], i;
+      var t = this.t, items = [['Begin a Sentence', 'create'], ['Quickplay', '!quick'], ['Hall of Records', 'records'], ['Game Design', 'codex'], ['Settings', 'settings'], ['Credits', 'credits']], i, sv = COY.save ? COY.save.exists() : null, self = this;
+      if (sv) items.unshift(['Continue', '!continue']); var stepY = items.length > 6 ? 34 : 38, bh = items.length > 6 ? 29 : 32;
       G.backdrop(ctx, t + 10); menuDark(ctx, t);
       G.title(ctx, D.TITLE, W / 2, 84, 60, '#fff2b0', '#d83a18'); menuBlood(ctx, t);
       T(ctx, D.TAGLINE, W / 2, 124, { size: 12, kind: 'serif', align: 'center', color: '#e8d8b0' });
       G.panel(ctx, W / 2 - 150, 160, 300, 250, { gold: true, dark: 0.2 });
-      for (i = 0; i < items.length; i++) if (UI.button(ctx, W / 2 - 125, 174 + i * 38, 250, 32, items[i][0], { size: 15, key: i === 0 ? 'enter' : null })) { if (items[i][1] === '!quick') COY.quickplay(); else COY.setState(items[i][1], { back: 'menu' }); return; }
-      if (UI.over(W / 2 - 125, 174 + 38, 250, 32)) T(ctx, 'Fate fills in the form: crime, knowledge, body, looks and name. Two extra bandages for your trouble.', W / 2, 414, { size: 9, align: 'center', color: '#ffd878' });
+      var hint = sv ? 'Suspended: ' + sv.name + '  \u00b7  level ' + sv.lvl + ' ' + sv.crime + '  \u00b7  ' + sv.area + ' (depth ' + sv.depth + ')' : null, hintCol = '#a8a0b0';
+      for (i = 0; i < items.length; i++) { var id = items[i][1], by = 170 + i * stepY, fresh = id === 'create' || id === '!quick', armed = sv && fresh && this.abandon === id, label = armed ? 'Abandon ' + String(sv.name).split(' ')[0] + '? Click again' : items[i][0];
+        if (UI.over(W / 2 - 125, by, 250, bh)) { if (id === '!quick') { hint = 'Fate fills in the form: crime, knowledge, body, looks and name. Two extra bandages for your trouble.'; hintCol = '#ffd878'; } if (id === '!continue') { hint = 'Take up ' + sv.name + ' where you left off. The save is read once and then it is gone.'; hintCol = '#ffd878'; } if (sv && fresh) { hint = 'Starting a new sentence abandons ' + sv.name + ' for good.'; hintCol = '#ff9070'; } } else if (armed) this.abandon = null;
+        if (UI.button(ctx, W / 2 - 125, by, 250, bh, label, { id: items[i][0], size: armed ? 12 : 15, color: armed ? '#ff9070' : id === '!continue' ? '#ffd878' : undefined, key: i === 0 ? 'enter' : null })) {
+          if (sv && fresh && !armed) { this.abandon = id; return; } this.abandon = null;
+          if (id === '!continue') { var res = COY.save.resume(); if (!res.ok) this.notice = res.why; return; }
+          if (id === '!quick') COY.quickplay(); else COY.setState(id, { back: 'menu' }); return; } }
+      if (this.notice) { hint = this.notice; hintCol = '#ff9070'; } if (hint) T(ctx, hint, W / 2, 414, { size: 9, align: 'center', color: hintCol });
       G.panel(ctx, W / 2 - 300, 430, 600, 40, { dark: 0.5, inset: true });
       T(ctx, 'FORTUNE OF THE CONDEMNED', W / 2, 435, { size: 8, align: 'center', color: '#8a8490' });
       T(ctx, this.fortune, W / 2, 449, { size: 11, kind: 'serif', align: 'center', color: '#40ff90' });

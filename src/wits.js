@@ -29,6 +29,7 @@
   var kill0 = g.kill; g.kill = function (e) { var r = kill0.apply(g, arguments); if (e && e.pack && e.pack.length && !e.gone) { e.pack.forEach(function (it) { g.dropAt(it, e.x, e.y); }); e.pack = []; } return r; };
   // stooping for things
   var up0 = g.update, acc = 0;
+  (COY.saveHooks = COY.saveHooks || {}).wits = { get: function () { return acc; }, set: function (v) { acc = v || 0; } };
   g.update = function (dt) { var r = up0.apply(g, arguments), F = g.F, p = g.p; if (!F || !p || !g.run || g.run.over || !g.running) return r; acc += dt || 0; var tick = acc >= 0.25; if (tick) acc = 0;
     g.foes.forEach(function (e) { if (e.dead || e.tame || e.st.sleep || e.st.stun || !g.smart(e.def0 || e.def) || (e.pack && e.pack.length >= 3)) return; var dp = g.dist(e, p), best = null, bd = 6;
       if (e.loot0 === undefined) e.loot0 = 1;

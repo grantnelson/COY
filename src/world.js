@@ -213,6 +213,7 @@
 
   D.ENC_ODDS = { common: 0.629, rare: 0.36, extra: 0.01, miraculous: 0.001 };   // extra rare one in a hundred, miraculous one in a thousand; rare as it was; common takes the rest
   COY.rollEncounter = function (rng) { var r = rng(), tier = r < D.ENC_ODDS.common ? 'common' : r < D.ENC_ODDS.common + D.ENC_ODDS.rare ? 'rare' : r < 1 - D.ENC_ODDS.miraculous ? 'extra' : 'miraculous'; return rng.pick(D.NPCS.filter(function (n) { return n.rar === tier; })).id; };
+  COY.Floor = Floor;
   COY.World = function (run) { this.run = run; this.floors = {}; this.unlocked = {}; this.visited = []; this.known = {}; };
   COY.World.prototype.get = function (fid) { var f = this.floors[fid]; if (!f) { f = this.floors[fid] = COY.genFloor(this.run, fid); this.visited.push(fid); this.known[fid.split('#')[0]] = true; } return f; };
   COY.mainFloors = function () { var out = []; D.MAIN.forEach(function (a) { for (var i = 0; i < D.floorsOf(a); i++) out.push(a + '#' + i); }); return out; };

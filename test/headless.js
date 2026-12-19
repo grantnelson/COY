@@ -200,7 +200,7 @@ function testBirth() {
   { const C = COY.states.create; C.enter(); C.leaf = 'mental_handicap'; C.cat = D.CRIMES.findIndex((c) => c.id === 'idiot'); C.know = D.SCHOOLS.findIndex((q) => q.id === D.knowFor('mental_handicap')[0]); D.NEGS.forEach((q) => { if (!q.kind) C.body.neg[q.id] = 0; });
     ok(C.cfg().neg.moronic >= 2, 'the creation screen should make the Idiot at least Dull'); C.leaf = 'spy_snitch'; C.cat = 0; C.know = 0; ok(!(C.cfg().neg.moronic >= 1), 'changing crime should lift the tie'); }
   // walking is quicker; sneaking is not
-  { begin(mkCfg('walk', 'spy_snitch', 'rogue')); g.calm = true; const p = g.p, F = g.F; let s = null; for (let t = 0; t < 4000 && !s; t++) { const x = 3 + Math.random() * (F.n - 6), y = 3 + Math.random() * (F.n - 6); let free = true; for (let d = 0; d <= 8; d += 0.5) if (!F.free(x + d, y, 0.45) || !F.free(x - d, y, 0.45)) free = false; if (free) s = { x, y }; }
+  { begin(mkCfg('walk', 'spy_snitch', 'rogue')); g.calm = true; const p = g.p, F = g.F; let s = null; for (let t = 0; t < 30000 && !s; t++) { const x = 3 + Math.random() * (F.n - 6), y = 3 + Math.random() * (F.n - 6); let free = true; for (let d = -1; d <= 4.5 && free; d += 0.25) for (const [ox, oy] of [[0, 0], [0.5, 0.5], [-0.5, -0.5]]) if (!F.free(x + d * 0.7071 + ox, y - d * 0.7071 + oy, 0.45) || !F.free(x - d * 0.7071 + ox, y + d * 0.7071 + oy, 0.45)) { free = false; break; } if (free) s = { x, y }; } g.foes.forEach((e) => { e.dead = true; e.gone = true; }); g.foes.length = 0;   // the key moves you diagonally across the tiles, so the room must be open all round
     ok(!!s, 'test needs an open stretch of floor');
     const walk = (sneak) => { put(s); p.st = {}; p.ball = null; const x0 = p.x; COY.keys.shift = sneak; COY.keys.d = true; for (let i = 0; i < 16; i++) step(false, 0.05); COY.keys.d = false; for (let i = 0; i < 3; i++) step(false, 0.05); COY.keys.shift = false; return Math.abs(p.x - x0); };
     const B = D.WALK_BOOST; D.WALK_BOOST = 1; g.recalc(); const w0 = walk(false), s0 = walk(true); D.WALK_BOOST = B; g.recalc(); const w1 = walk(false), s1 = walk(true);
@@ -474,6 +474,70 @@ function testWear() {
   // the smith offers to mend it
   ok(/Mend what fire and venom/.test(SRC) && /Mend my burnt and corroded/.test(SRC), 'both smiths should offer mending');
 }
+// two states, compared part by part: order of keys and sharing of cached pictures do not matter, everything else does
+function stateDiff(a, b, path, seen, out) { out = out || []; seen = seen || new Set(); path = path || ''; if (out.length > 10 || a === b) return out; const ta = typeof a, tb = typeof b;
+  if (ta !== tb || a === null || b === null || ta !== 'object') { if (ta === 'function' && tb === 'function') return out; if (ta === 'number' && tb === 'number' && isNaN(a) && isNaN(b)) return out; out.push(path + ': ' + String(a).slice(0, 50) + ' vs ' + String(b).slice(0, 50)); return out; }
+  if (seen.has(a)) return out; seen.add(a); if (ArrayBuffer.isView(a)) { if (a.length !== b.length) { out.push(path + ' length'); return out; } for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) { out.push(path + '[' + i + ']: ' + a[i] + ' vs ' + b[i]); return out; } return out; }
+  if (a.cache && a.rig) return stateDiff(a.P, b.P, path + '.P', seen, out); if (typeof a.getContext === 'function') return out;
+  const keys = (o) => Object.keys(o).filter((k) => o[k] !== undefined && typeof o[k] !== 'function' && k !== 'tex' && k !== 'cried'),   // 'cried' is whether a creature's cry was heard, which is rationed by the wall clock, not the game's
+  ka = keys(a), kb = keys(b), extra = ka.filter((k) => !kb.includes(k)).concat(kb.filter((k) => !ka.includes(k)).map((k) => '+' + k)); if (extra.length) out.push(path + ' keys differ: ' + extra.slice(0, 8).join(','));
+  for (const k of ka) if (kb.includes(k)) stateDiff(a[k], b[k], path + '.' + k, seen, out); return out; }
+function testSave() {
+  const S = COY.save, rand0 = Math.random, seedRandom = (n) => { const r = COY.RNG(n); Math.random = () => r(); };
+  // the packer, on its own
+  { const shared = { v: 1 }, cyc = { name: 'loop' }; cyc.self = cyc; const rng = COY.RNG(77); rng(); rng(); const wand = Object.create(D.FOES.kobold); wand.ai = 'ranged';
+    const o = { a: shared, b: shared, cyc, def: D.FOES.rat, fn: D.NPCS[0].talk || D.FOES.rat, arr: [1, 'two', null, undefined, shared], u8: new Uint8Array([0, 0, 0, 7, 7, 255]), i16: new Int16Array([-1, 300, -32768]), f32: new Float32Array([1.5, -2.25]), inf: Infinity, ninf: -Infinity, nan: NaN, rng, wand, model: COY.r3.model('quad', D.FOES.rat.P, 1), closure: () => 1, deep: { x: { y: { z: [shared] } } } };
+    const back = S.unpack(JSON.parse(JSON.stringify(S.pack(o))));
+    ok(back.a === back.b && back.arr[4] === back.a && back.deep.x.y.z[0] === back.a && back.a !== shared && back.a.v === 1, 'what was one object must come back as one object'); ok(back.cyc.self === back.cyc, 'a loop must come back as a loop');
+    ok(back.def === D.FOES.rat, 'the game\u2019s own data must come back as the very same object, not a copy'); ok(Object.getPrototypeOf(back.wand) === D.FOES.kobold && back.wand.ai === 'ranged' && back.wand.n === D.FOES.kobold.n && !Object.prototype.hasOwnProperty.call(back.wand, 'n'), 'an object built on a creature\u2019s sheet must come back built on it');
+    ok(back.u8 instanceof Uint8Array && Array.from(back.u8).join() === '0,0,0,7,7,255' && back.i16 instanceof Int16Array && Array.from(back.i16).join() === '-1,300,-32768' && back.f32[1] === -2.25, 'typed arrays must come back whole');
+    ok(back.inf === Infinity && back.ninf === -Infinity && isNaN(back.nan) && back.arr[2] === null && back.arr[3] === undefined && back.arr.length === 5, 'odd numbers and holes must survive'); ok(back.rng() === rng() && back.rng.int(1, 9) === rng.int(1, 9), 'a random generator must carry on from where it was');
+    ok(back.model.rig === 'quad' && back.model.P === D.FOES.rat.P && back.model.cache && Object.keys(back.model.cache).length === 0, 'a model comes back as its recipe, pictures to be redrawn'); ok(back.closure === undefined && S.dropped.length === 1 && /closure/.test(S.dropped[0]), 'a loose function cannot be saved, and the packer must say so: ' + S.dropped.join()); }
+  // the squeezer
+  { const r = COY.RNG(5), big = Array.from({ length: 400000 }, () => String.fromCharCode(32 + r.int(0, 94))).join('');
+    for (const t of ['', 'a', 'abababab', 'caf\u00e9 \u2019quoted\u2019 \u4e2d\u6587 \ud83d\ude00', JSON.stringify(D.FOES), big]) { const z = S.squeeze(t); ok(S.unsqueeze(z) === t, 'squeeze must give back exactly what went in (' + t.length + ' chars)'); for (let i = 0; i < z.length; i++) { const c = z.charCodeAt(i); if (c < 32 || c > 32800) { fail('squeeze made a character a browser store may mangle: ' + c); break; } } }
+    ok(S.squeeze(JSON.stringify(D.FOES)).length < JSON.stringify(D.FOES).length / 3, 'squeeze should shrink the game\u2019s kind of text several times over'); }
+  // a run, saved and read back, is the same run
+  const allowed = (d) => d.every((w) => w === '.p.act.fn');
+  const play = (o, n) => { for (let i = 0; i < n && !g.run.over; i++) { botStep(o); step(false, 0.05); } };
+  for (const [seed, crime, know, mins, more, god] of QUICK ? [['s1', 'witch', 'death', 2, 300, true]] : [['s1', 'witch', 'death', 3, 600, true], ['s2', 'war_criminal', 'melee', 6, 1500, true], ['s3', 'animal_abuser', 'fishing', 0.4, 300, false], ['s4', 'spy_snitch', 'rogue', 5, 900, true]]) {
+    begin(mkCfg(seed, crime, know), god); const t0 = Date.now(); seedRandom(1); const bo = {}; while (g.run.time < mins * 60 && !g.run.over && Date.now() - t0 < 30000) play(bo, 50);
+    if (g.run.over) { notes.push('SAVE   ' + seed + ' died before the save point; skipped'); continue; }
+    g.p.act = null; g.p.path = null; const saved = S.text(), nf = Object.keys(g.run.world.floors).length; ok(allowed(S.dropped), seed + ': things that could not be saved: ' + S.dropped.slice(0, 6).join(', '));
+    seedRandom(2); COY.keys = {}; COY.pressed = {}; play({}, more); const A = S.unpack(JSON.parse(S.text()).data), endA = [g.run.time, g.run.over, g.depth(), g.p.hp];
+    S.restoreText(saved); COY.setState('play'); g.god = !!god; ok(S.text() === saved, seed + ': a save read back and saved again must be the same save, to the letter');
+    ok(g.F === g.run.world.floors[g.F.id] && g.foes === g.F.foesLive && g.p.inv.every((it) => D.ITEMS[it.k]) && g.SLOTS.every((sl) => !g.p.eq[sl] || g.p.inv.includes(g.p.eq[sl])), seed + ': what you wear must still be the things in your pack');
+    seedRandom(2); COY.keys = {}; COY.pressed = {}; play({}, more); const B = S.unpack(JSON.parse(S.text()).data), d = stateDiff(A, B);
+    ok(d.length === 0, seed + ' (' + crime + '): played on for ' + more + ' steps, the resumed run must match the run that never stopped. Differences: ' + d.slice(0, 5).join(' | '));
+    if (!d.length) notes.push('SAVE   ' + seed + ' ' + crime + ': saved at ' + mins + ' min with ' + nf + ' floors (' + Math.round(saved.length / 1024) + ' KB, ' + Math.round(S.squeeze(saved).length / 1024) + ' K chars squeezed); resumed and played ' + more + ' more steps to depth ' + endA[2] + ': identical to the run that never stopped'); }
+  Math.random = rand0;
+  // what must survive, named
+  begin(mkCfg('keep', 'witch', 'death')); g.calm = true; const p = g.p; for (let i = 0; i < 5; i++) g.levelUp(true); g.talentUp('vigor'); g.talentUp('meditation'); const tp = p.tp, wandK = Object.keys(D.ITEMS).find((k) => D.ITEMS[k].cls === 'wand'), potK = Object.keys(D.ITEMS).find((k) => D.ITEMS[k].cls === 'potion');
+  const wd = g.mkItem(wandK, {}); wd.charges = 3; g.give(wd, true); g.identify(wd); const lea = g.mkItem('leather', { buc: 0 }); g.give(lea, true); g.equip(lea); lea.burnt = 2; lea.corr = 1; g.recalc();
+  const kob = g.spawnFoe('kobold', p.x + 3, p.y, { noWand: 1 }), kw = g.mkItem('w_missile', {}); kw.charges = 4; g.giveFoe(kob, kw); g.giveFoe(kob, g.mkItem('bread', {})); kob.hp = 7.5; g.status(kob, 'poison', 9, 2);
+  const pet = g.addPet ? g.addPet('cat', p.x + 1, p.y) : null; g.run.lore && (g.run.lore.pages[2] = 1); p.gold = 321; p.nut = 444; g.run.time = 777; g.log('A line for the history.'); const look0 = g.itemName(g.mkItem(potK, {})), seen0 = Array.from(g.F.seen).reduce((a, v) => a + v, 0), npc0 = g.npcs.length, ac0 = p.d.ac, hp0 = p.d.maxHp, rngState = g.rng.state(), rngNext = COY.RNG(0).setState(rngState)(), allies0 = g.allies.map((a) => a.id).sort().join();
+  const txt = S.text(); begin(mkCfg('other', 'spy_snitch', 'melee')); S.restoreText(txt); COY.setState('play'); ok(g.rng.state() === rngState && COY.RNG(0).setState(g.rng.state())() === rngNext, 'the run\u2019s dice must carry on from where they were'); const q = g.p, k2 = g.foes.find((e) => e.id === 'kobold' && e.pack);
+  ok(q !== p && q.lvl === 6 && q.talents.vigor === 1 && q.talents.meditation === 1 && q.tp === tp && q.gold === 321 && q.nut === 444 && g.run.time === 777, 'level, talents, gold, hunger and the clock must survive');
+  ok(q.d.maxHp === hp0 && q.d.ac === ac0 && g.leaf.id === 'witch' && g.school.id === 'death', 'the hero\u2019s numbers and crime must survive');
+  { const w2 = q.inv.find((it) => it.k === wandK), l2 = q.eq.body; ok(w2 && w2.charges === 3 && g.run.known[wandK] && l2 && l2.k === 'leather' && l2.burnt === 2 && l2.corr === 1 && /charred/.test(g.itemName(l2)), 'wand charges, what is identified and armour wear must survive'); ok(g.itemName(g.mkItem(potK, {})) === look0, 'an unidentified potion must look the same after loading'); }
+  ok(k2 && k2.hp === 7.5 && k2.st.poison && k2.wand && k2.wand.charges === 4 && k2.pack.length === 2 && k2.def.ai === 'ranged' && Object.getPrototypeOf(k2.def) === D.FOES.kobold && k2.def0 === D.FOES.kobold, 'a wounded, poisoned kobold with a wand must come back wounded, poisoned and armed');
+  if (pet) ok(g.allies.map((a) => a.id).sort().join() === allies0 && g.allies.some((a) => a.id === 'cat' && a.tame) && g.allies.every((a) => a.model && a.def === D.FOES[a.id]), 'your animals must come back (' + allies0 + ' vs ' + g.allies.map((a) => a.id).join() + ')'); ok(g.npcs.length === npc0 && Array.from(g.F.seen).reduce((a, v) => a + v, 0) === seen0, 'the people on the floor and the map you have uncovered must survive');
+  if (g.run.lore) ok(g.run.lore.pages[2] === 1 && g.run.hist && g.run.hist.name, 'the lore you have gathered must survive'); ok(g.history.some((m) => /A line for the history/.test(m.s || m)), 'the message history must survive');
+  frames(3); ok(!COY.lastError, 'drawing a loaded run threw: ' + (COY.lastError && COY.lastError.stack));
+  // one slot, read once
+  S.erase(); COY.setState('menu'); frames(2); ok(!lastRegs['Continue'], 'no Continue without a save'); COY.setState('play'); frames(1);
+  key('escape'); frames(2); ok(g.overlay === 'pause' && lastRegs['Save and Quit'], 'the pause menu should offer Save and Quit'); click('Save and Quit'); state('menu', 'Save and Quit should return to the menu'); ok(!!S.exists() && S.exists().name === g.run.name && S.last.why === 'quit', 'the save should be in the slot');
+  frames(2); ok(!!lastRegs['Continue'], 'the menu should offer Continue'); ok(S.last.chars < 400000, 'a one-floor save should be small (' + S.last.chars + ' chars)');
+  click('Begin a Sentence'); state('menu', 'starting anew with a save in the slot should ask first'); frames(2); click('Continue'); state('play', 'Continue should resume the run'); ok(!S.exists(), 'the save must be gone once it is read'); ok(g.p.lvl === 6 && g.p.gold === 321, 'Continue should bring back the same prisoner');
+  COY.setState('menu'); frames(2); ok(!lastRegs['Continue'], 'there is no going back to a save that was read');
+  // closing the tab suspends; dying and starting anew erase
+  COY.setState('play'); S.auto(); ok(!!S.exists() && S.last.why === 'closed', 'closing the tab mid-run should suspend it'); g.die('Killed by a test'); ok(!S.exists(), 'dying must erase the save');
+  begin(mkCfg('n1', 'spy_snitch', 'melee')); S.write('quit'); ok(!!S.exists(), 'test could not save'); COY.setState('menu'); frames(2); click('Quickplay'); state('menu', 'Quickplay with a save in the slot should ask first'); ok(!!S.exists(), 'asking is not abandoning'); frames(2); click('Quickplay'); state('play', 'the second click starts the new run'); ok(!S.exists() && g.run.quick, 'a new run abandons the suspended one');
+  // a save from another format, or a damaged one, is refused and removed, and the game says so
+  { S.write('quit'); const raw = COY.saveRaw.get(S.KEY); COY.saveRaw.put(S.KEY, '999|' + raw.slice(raw.indexOf('|') + 1)); let r = S.load(); ok(!r.ok && /older version/.test(r.why) && !S.exists(), 'a save from another format should be refused: ' + r.why);
+    S.write('quit'); COY.saveRaw.put(S.KEY, raw.slice(0, raw.length >> 1)); const run0 = g.run; r = S.load(); ok(!r.ok && /could not be read/.test(r.why) && !S.exists(), 'a damaged save should be refused: ' + r.why); }
+  S.erase(); COY.store.set('coy_records', []);
+}
 function testSeen() {
   // what has been come across is written down as it is come across, and kept between runs
   guard('discovery', () => { COY.forgetSeen(); ok(!COY.knows('area', 'cells') && COY.seenCount('foe') === 0, 'a new player has seen nothing'); g.calm = true; begin(mkCfg('seen', 'war_criminal', 'melee'), true); ok(COY.knows('area', 'cells') && !COY.knows('area', 'lab'), 'setting foot in the cells should write them in'); const p = g.p; g.foes.forEach((e) => { e.dead = true; });
@@ -740,7 +804,7 @@ function testBots() {
 }
 
 const T0 = Date.now(), tm = {};
-for (const [n, fn] of [['DOC', testDoc], ['BODY', testBody], ['GEAR', testGear], ['BIRTH', testBirth], ['JAIL', testJail], ['SOUND', testSound], ['LEAN', testLean], ['DEEP', testDeep], ['SEEN', testSeen], ['WEAR', testWear], ['QUICK', testQuick], ['GROW', testGrowth], ['WITS', testWits], ['LIFE', testLife], ['WORLD', testWorlds], ['FLOW', testFlow], ['BOT', testBots]]) { g.calm = false; if (args.includes('--only') && args[args.indexOf('--only') + 1] !== n) continue; const t = Date.now(); guard(n, fn); tm[n] = Date.now() - t; }
+for (const [n, fn] of [['DOC', testDoc], ['BODY', testBody], ['GEAR', testGear], ['BIRTH', testBirth], ['JAIL', testJail], ['SOUND', testSound], ['LEAN', testLean], ['DEEP', testDeep], ['SEEN', testSeen], ['SAVE', testSave], ['WEAR', testWear], ['QUICK', testQuick], ['GROW', testGrowth], ['WITS', testWits], ['LIFE', testLife], ['WORLD', testWorlds], ['FLOW', testFlow], ['BOT', testBots]]) { g.calm = false; if (args.includes('--only') && args[args.indexOf('--only') + 1] !== n) continue; const t = Date.now(); guard(n, fn); tm[n] = Date.now() - t; }
 console.log('\nCRIMES OF YORE headless test  (' + ((Date.now() - T0) / 1000).toFixed(1) + 's, ' + checks + ' checks, ' + drawCalls + ' canvas calls)');
 notes.forEach((n) => console.log(n));
 if (tm.FLOW) console.log('FLOW   every screen, overlay, movement, ladder, hidden way, lock, item, spell, encounter, trap, cry, weather and chaos event exercised through real input (' + tm.FLOW + 'ms)');

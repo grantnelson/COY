@@ -125,13 +125,14 @@
       return;
     }
     if (g.overlay === 'pause') {
-      dim(ctx); G.panel(ctx, W / 2 - 150, 110, 300, 300, { gold: true }); G.title(ctx, 'TIME HOLDS', W / 2, 142, 26);
-      if (UI.button(ctx, W / 2 - 110, 176, 220, 32, 'Resume', {})) g.overlay = null;
-      if (UI.button(ctx, W / 2 - 110, 214, 220, 32, 'Settings', {})) COY.setState('settings', { back: 'play' });
-      if (UI.button(ctx, W / 2 - 110, 252, 220, 32, 'How to Play', {})) g.overlay = 'help';
-      if (UI.button(ctx, W / 2 - 110, 290, 220, 32, 'Message History', {})) g.overlay = 'log';
-      if (UI.button(ctx, W / 2 - 110, 328, 220, 32, 'Abandon Run', { color: '#ff9070' })) { g.overlay = null; g.die('Gave up and sat down to wait for the axe'); }
-      Tx(ctx, 'Seed ' + g.run.seed + '   \u00b7   ' + g.DIFF[g.run.diff], W / 2, 374, { size: 10, kind: 'mono', align: 'center', color: '#8a8490' }); Tx(ctx, 'Perma-death. There is no save.', W / 2, 390, { size: 9, align: 'center', color: '#8a8490' });
+      dim(ctx); G.panel(ctx, W / 2 - 150, 96, 300, 348, { gold: true }); G.title(ctx, 'TIME HOLDS', W / 2, 128, 26);
+      if (UI.button(ctx, W / 2 - 110, 162, 220, 32, 'Resume', {})) g.overlay = null;
+      if (UI.button(ctx, W / 2 - 110, 200, 220, 32, 'Settings', {})) COY.setState('settings', { back: 'play' });
+      if (UI.button(ctx, W / 2 - 110, 238, 220, 32, 'How to Play', {})) g.overlay = 'help';
+      if (UI.button(ctx, W / 2 - 110, 276, 220, 32, 'Message History', {})) g.overlay = 'log';
+      if (COY.save && UI.button(ctx, W / 2 - 110, 314, 220, 32, 'Save and Quit', { color: '#ffd878', off: !COY.save.canSave() })) { if (!COY.save.saveAndQuit()) g.log('The sentence could not be suspended: ' + (COY.save.error ? COY.save.error.message : 'unknown reason') + ' You may play on.', '#ff9060'); return; }
+      if (UI.button(ctx, W / 2 - 110, 352, 220, 32, 'Abandon Run', { color: '#ff9070' })) { g.overlay = null; g.die('Gave up and sat down to wait for the axe'); }
+      Tx(ctx, 'Seed ' + g.run.seed + '   \u00b7   ' + g.DIFF[g.run.diff], W / 2, 398, { size: 10, kind: 'mono', align: 'center', color: '#8a8490' }); Tx(ctx, 'Perma-death. One save: read once, then gone.', W / 2, 414, { size: 9, align: 'center', color: '#8a8490' });
     } else if (g.overlay === 'log') {
       dim(ctx); G.panel(ctx, 140, 50, 680, 420, { gold: true }); G.title(ctx, 'WHAT HAS HAPPENED', W / 2, 76, 22);
       var hsx = g.history.slice(-26); for (i = 0; i < hsx.length; i++) Tx(ctx, hsx[i].slice(0, 108), 160, 98 + i * 13, { size: 9, color: '#c8c0a8' });

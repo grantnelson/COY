@@ -128,6 +128,7 @@
   var ap0 = g.addPet; g.addPet = function () { var a = ap0.apply(g, arguments); if (a && g.p && g.p.talents) petBoost(); return a; };
   var st1 = g.start; g.start = function () { var r = st1.apply(g, arguments), p = g.p; if (p) { p.talents = p.talents || {}; p.tp = p.tp || 0; p.xpAll = 0; g.recalc(); p.hp = p.d.maxHp; p.fp = p.d.maxFp; } return r; };
   var up0 = g.update, dweT = 0, senseT = 0;
+  (COY.saveHooks = COY.saveHooks || {}).talents = { get: function () { return [dweT, senseT]; }, set: function (v) { dweT = v ? v[0] : 0; senseT = v ? v[1] : 0; } };
   g.update = function (dt) { var p = g.p; if (!p || !p.talents || !g.F || !g.run || g.run.over) return up0.apply(g, arguments);
     var n0 = p.nut, w0 = p.water, f0 = p.fp, h0 = p.hp, rest = g.restT > 0, r = up0.apply(g, arguments), ga = pick('gastronomy', [0, 0.12, 0.25, 0.4]);
     if (ga) { if (p.nut < n0) p.nut += (n0 - p.nut) * ga; if (w0 !== undefined && p.water < w0) p.water += (w0 - p.water) * ga; }

@@ -37,6 +37,20 @@ No dependencies, no asset files: open `index.html` in a browser.
 * **Wands.** 24 kinds with charges, after the old roguelikes: striking, magic missile, fire, cold, lightning, sleep,
   slow, speed, opening, locking, digging, light, probing, secret door detection, enlightenment, undead turning,
   cancellation, create monster, make invisible, teleport away, polymorph, death, wishing, nothing.
+* **v0.13, A Stay of Execution.** Save and Quit (`src/save.js`). One slot in the browser's store (`coy_save`, with a small
+  `coy_save_meta` for the menu), erased when it is read, when you die, and when a new run starts. Closing or hiding the
+  tab mid-run writes it (`pagehide`, `beforeunload`, `visibilitychange`); coming back to the tab erases that copy.
+  * The whole run is written generically: `COY.save.pack` walks everything reachable from `g.run`, `g.p` and a few lists
+    on `g`. Shared objects stay shared; anything that is part of `COY.data` is written as a reference by name (arrays of
+    things with ids by id, so adding content does not shift them); typed arrays are run-length packed; `Floor` and
+    `World` get their prototypes back; models and pictures are rebuilt; random generators keep their state.
+  * The text is squeezed (LZW, 15 bits to a character): one floor is about 15 thousand characters, the whole main road
+    (117 floors) 1.75 million of the roughly 5 million a browser allows, written in about a second and read in a third.
+  * **For later features.** State kept on `g.run`, `g.p`, a floor or a creature is saved with no further work. A plain
+    function stored there is not saved: keep data, or point at a function in `COY.data`. A module with its own
+    variables adds `(COY.saveHooks = COY.saveHooks || {}).name = { get, set }`. A new class goes in `CLASSES` in
+    `save.js`. Bump `COY.save.FORMAT` when an old save can no longer be understood. `COY.save.last.dropped` lists
+    anything a save could not write; the tests fail if it is not empty.
 * **v0.12, Burnt and Corroded.** Fire and poison wear armour, after NetHack's erosion (`src/wear.js`, numbers in
   `D.WEAR`). A fire touch (fire damage taken, catching fire, 2 s of burning, a brazier walked into) burns one worn piece
   20% of the time; a poison touch (poisoned, venom, poison damage) corrodes one 6% of the time; a sludge's acid 12% per
@@ -227,6 +241,7 @@ workflow, with `all` or a version. Try it locally with `DRY=1 WHICH=all node too
     node test/headless.js --only SOUND  (a theme for every room and person, long forms, the effect bank, toughness)
     node test/headless.js --only LEAN   (two books, bare kits, hair and beards, no gate, key and irons)
     node test/headless.js --only DEEP   (history, the nine pages, the Name, the ward, bones, visitors, textures, menu art)
+    node test/headless.js --only SAVE   (the packer, the squeezer, save/load lossless, resumed runs match unbroken ones, the slot's rules)
     node test/headless.js --only WEAR   (words, armour cost and cap, odds by material, sources, rings, braziers, mending)
     node test/headless.js --only QUICK  (quickplay deals every crime legally, two bandages, the record's mark, likeness and state)
     node test/headless.js --only GROW   (experience, kill credit, fading, level 30, the tree and its rules, deeper creatures, arrows)

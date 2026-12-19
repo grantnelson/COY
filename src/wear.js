@@ -44,6 +44,7 @@
   var st0 = g.start; g.start = function () { lastF = -9; lastP = -9; burnAcc = 0; propT = 0; return st0.apply(g, arguments); };
   // being alight keeps eating at it; and a fire you walk into burns
   var up0 = g.update, burnAcc = 0, propT = 0;
+  (COY.saveHooks = COY.saveHooks || {}).wear = { get: function () { return [lastF, lastP, burnAcc, propT]; }, set: function (v) { v = v || [-9, -9, 0, 0]; lastF = v[0]; lastP = v[1]; burnAcc = v[2]; propT = v[3]; } };
   g.update = function (dt) { var r = up0.apply(g, arguments), p = g.p, F = g.F; if (!p || !F || !g.run || g.run.over || !g.running) return r; dt = dt || 0;
     if (p.st.burn) { burnAcc += dt; if (burnAcc >= 2) { burnAcc = 0; g.fireTouch(W.burning); } } else burnAcc = 0;
     propT -= dt; if (propT <= 0 && !g.ghost && !p.st.levit) { var K = COY.keys || {}, pushing = !p.path && (K.w || K.a || K.s || K.d || K.arrowup || K.arrowdown || K.arrowleft || K.arrowright);   // only your own steering: a clicked walk stops short of a fire and steps round one

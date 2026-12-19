@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   var COY = root.COY = {};
-  COY.VERSION = 'v0.12 "Burnt and Corroded"';
+  COY.VERSION = 'v0.13 "A Stay of Execution"';
   COY.W = 960; COY.H = 540;      // logical resolution (scaled to window)
   COY.TW = 32; COY.TH = 24;      // tile size on screen (y squashed = fake 3/4 view)
   COY.VIEW_CY = 222;             // screen y the hero is centered on (HUD sits below)
@@ -26,6 +26,7 @@
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
+    f.isRng = true; f.state = function () { return a; }; f.setState = function (s) { a = s | 0; return f; };   // so a run can be saved and resumed mid-stream
     f.int = function (lo, hi) { return lo + Math.floor(f() * (hi - lo + 1)); };
     f.range = function (lo, hi) { return lo + f() * (hi - lo); };
     f.pick = function (arr) { return arr[Math.floor(f() * arr.length)]; };
