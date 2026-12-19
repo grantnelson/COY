@@ -19,7 +19,6 @@ Generated from the game data by `node tools/design_map.js`. Every heading and bu
 | Generative map with the same thematic layout | world.js: fixed graph of acts/areas, every area generated from the seed |
 | XYZ axis travel directions | world.js: X along a floor, Y by ladders and stairs, Z through doors into back chambers |
 | 3D art | raster.js: every sprite is a lit, shaded solid rasterised to pixels |
-| 2D Side-Scroller | render.js: side view, camera follows the hero |
 | Roguelike Perma-death | game.js: death ends the run; bones of the dead return in later runs |
 | Infinite time | game.js: the world only advances while the hero acts |
 | Single player | yes |
@@ -362,7 +361,7 @@ The last miles. Beyond the outer wall lies free land.
 
 Any of these can appear in any area. The tier is rolled first (odds below), then one encounter inside it.
 
-### Common Encounters (50% of encounters)
+### Common Encounters (62.9% of encounters)
 
 * **Trader**: Coin first. Then we talk.
 * **Traveler**: Long road. Longer for you, by the look of that brand.
@@ -382,7 +381,7 @@ Any of these can appear in any area. The tier is rolled first (odds below), then
 * **Bandit**: This stretch has a toll. I am the toll.
 * **Victim**: They took everything. I cannot stand.
 
-### Extra Rare Encounters (11.5% of encounters)
+### Extra Rare Encounters (1% of encounters)
 
 * **Big Chief**: You fight well for a soft thing. Fight me, or pay me.
 * **Mapmaker**: I drew this place before it was built.
@@ -391,7 +390,7 @@ Any of these can appear in any area. The tier is rolled first (odds below), then
 * **Stalker**: You only see it because it lets you. It has been behind you for some time.
 * **Satanic Demon**: It offers you a contract. The ink is warm.
 
-### Miraculous Encounters (2.5% of encounters)
+### Miraculous Encounters (0.1% of encounters)
 
 * **Pleasure Succubus**: She asks nothing but an hour of your company. Nothing has ever been so obviously a trap.
 * **Legendary Fisherman**: Caught this one in a puddle. Luck is everywhere, friend.
@@ -416,4 +415,4 @@ Any of these can appear in any area. The tier is rolled first (odds below), then
 
 ## Bestiary
 
-gaol rat, jailer, flayed thrall, torturer, prisoner’s ghost, lab automaton, escaped specimen, glowing sludge, mimic, royal hound, halberdier, court sorcerer, gilded sentinel, royal guard, the Castellan, the Overseer, the Imperator Majesty, man-at-arms, arbalist, siege drone, drill sergeant, war dog, the Marshal of Iron, cave bat, goblin, goblin shaman, giant spider, cave lurker, cave worm, troll, skeleton, dwarf, dwarven rivet-gun, the Deep Mother, the Goblin King, cutpurse, sellsword, town watchman, street dog, rad-smuggler, tax collector, shopkeeper, the Guildmaster of Coin, border wolf, tusker, bear, outrider, border ranger, highwayman, inquisitor, hedge shade, scarecrow, snow wolf, yeti, frost wraith, palace guard, the Moat Serpent, the Lord Executioner, the Demon, the Stalker, cat, tame rat, mongrel, freed prisoner, fellow criminal, risen bones, pale strider, warg, Koko the Ape, high elf, dark elf, wood elf, frost elf, faun, minotaur, orc, orc brute, orc shaman, dwarf forgemaster, gnome, gnome tinker, legionary, velite, centurion, giant, kobold, kobold slinger, skeleton archer, bone knight, zombie, bloated dead, lich, troglodyte, cro-magnon, bone-caller, drake, dragon, slime, king slime, ochre ooze, gelatinous cube, wraith, vampire, vampire bride, trader, baker, blacksmith, priest, enchantress, alchemist.
+gaol rat, jailer, flayed thrall, torturer, prisoner’s ghost, lab automaton, escaped specimen, glowing sludge, mimic, royal hound, halberdier, court sorcerer, gilded sentinel, royal guard, the Castellan, the Overseer, the Imperator Majesty, man-at-arms, arbalist, siege drone, drill sergeant, war dog, the Marshal of Iron, cave bat, goblin, goblin shaman, giant spider, cave lurker, cave worm, troll, skeleton, dwarf, dwarven rivet-gun, the Deep Mother, the Goblin King, cutpurse, sellsword, town watchman, street dog, rad-smuggler, tax collector, shopkeeper, the Guildmaster of Coin, border wolf, tusker, bear, outrider, border ranger, highwayman, inquisitor, hedge shade, scarecrow, snow wolf, yeti, frost wraith, palace guard, the Moat Serpent, the Lord Executioner, the Demon, the Stalker, cat, tame rat, mongrel, freed prisoner, fellow criminal, risen bones, pale strider, warg, Koko the Ape, high elf, dark elf, wood elf, frost elf, faun, minotaur, orc, orc brute, orc shaman, dwarf forgemaster, gnome, gnome tinker, legionary, velite, centurion, giant, kobold, kobold slinger, skeleton archer, bone knight, zombie, bloated dead, lich, troglodyte, cro-magnon, bone-caller, drake, dragon, slime, king slime, ochre ooze, gelatinous cube, wraith, vampire, vampire bride, trader, baker, blacksmith, priest, enchantress, alchemist, succubus, incubus.

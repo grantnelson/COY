@@ -51,7 +51,7 @@
     var p = g.p = { isHero: true, n: run.name, x: 0, y: 0, ang: 0.8, r: 0.3, hp: 1, fp: 1, nut: 900, lvl: 1, xp: 0, attrs: {}, neg: {}, skills: {}, inv: [], eq: {}, gold: 0, st: {}, luckV: 0, prayT: 300, hpMul: 1, hpBonus: 0,
       act: null, path: null, mount: null, imbue: null, sneak: false, d: {}, exer: {}, anim: 0, flashT: 0, cold: 0, exert: 0, lastPotion: 0, sin: 0, dot: 0, moving: false };
     g.SLOTS.forEach(function (s) { p.eq[s] = null; });
-    var k; for (k in cfg.attrs) p.attrs[k] = cfg.attrs[k]; for (k in cfg.neg) p.neg[k] = cfg.neg[k];
+    var k; for (k in cfg.attrs) p.attrs[k] = cfg.attrs[k]; for (k in cfg.neg) p.neg[k] = cfg.neg[k]; if (D.TIED && D.TIED[cfg.crime] && !(p.neg[D.TIED[cfg.crime]] >= D.tieMin(cfg.crime))) p.neg[D.TIED[cfg.crime]] = D.tieMin(cfg.crime);   // the crime's own mark
     [g.leaf.cat.mods, g.leaf.mods].forEach(function (m) { for (var q in m) p.attrs[q] = clamp(p.attrs[q] + m[q], 1, 14); });
     if (g.flag('atheist')) p.attrs.fth = 0;
     D.SKILL_LIST.forEach(function (s) { p.skills[s.id] = { lv: 0, xp: 0 }; });
@@ -95,7 +95,7 @@
     d.maxHp = Math.max(8, Math.round((46 + a.end * 6 + p.lvl * 6 + p.hpBonus) * p.hpMul * (1 - n.cancer * 0.08) * (n.age > 60 ? 0.95 : 1) * (g.flag('plutonium') ? 0.9 : 1)));
     d.maxFp = Math.round(16 + a.int * 3 + a.div * 2 + p.lvl * 2 + focus);
     wt = g.weight(); d.cap = 26 + a.str * 5; d.burden = wt > d.cap ? (wt > d.cap * 1.4 ? 2 : 1) : 0;
-    d.speed = D.WALK * (0.75 + a.spd * 0.05) * (n.age > 60 ? 0.92 : 1) * (d.burden ? (d.burden > 1 ? 0.5 : 0.75) : 1) * (p.ball ? 0.7 : 1);
+    d.speed = D.WALK * D.WALK_BOOST * (0.75 + a.spd * 0.05) * (n.age > 60 ? 0.92 : 1) * (d.burden ? (d.burden > 1 ? 0.5 : 0.75) : 1) * (p.ball ? 0.7 : 1);
     d.aspd = (0.85 + a.spd * 0.03);
     d.stealth = clamp(g.skill('skulking') * 0.05 + stealth + (g.wearing('r_stealth') ? 0.3 : 0) - noisy * 0.08, -0.3, 0.8);
     d.noise = clamp(1 - g.skill('silence') * 0.07 + noisy * 0.15 - (g.wearing('r_stealth') ? 0.3 : 0), 0.2, 1.6);

@@ -93,7 +93,7 @@
     enter: function (a) { this.t = this.t || 0; this.fadeIn = a && a.fade ? 0.8 : 0; this.fortune = D.FORTUNES[Math.floor(Math.random() * D.FORTUNES.length)]; A.wind(0.42); },
     update: function (dt) { this.t += dt; this.fadeIn = Math.max(0, (this.fadeIn || 0) - dt); if (A.roomMusic) A.roomMusic('menu'); },
     draw: function (ctx) {
-      var t = this.t, items = [['Begin a Sentence', 'create'], ['Hall of Records', 'records'], ['The Design, Realized', 'codex'], ['Settings', 'settings'], ['Credits', 'credits']], i;
+      var t = this.t, items = [['Begin a Sentence', 'create'], ['Hall of Records', 'records'], ['Game Design', 'codex'], ['Settings', 'settings'], ['Credits', 'credits']], i;
       G.backdrop(ctx, t + 10); menuDark(ctx, t);
       G.title(ctx, D.TITLE, W / 2, 84, 60, '#fff2b0', '#d83a18'); menuBlood(ctx, t);
       T(ctx, D.TAGLINE, W / 2, 124, { size: 12, kind: 'serif', align: 'center', color: '#e8d8b0' });

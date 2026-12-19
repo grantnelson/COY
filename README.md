@@ -37,6 +37,10 @@ No dependencies, no asset files: open `index.html` in a browser.
 * **Wands.** 24 kinds with charges, after the old roguelikes: striking, magic missile, fire, cold, lightning, sleep,
   slow, speed, opening, locking, digging, light, probing, secret door detection, enlightenment, undead turning,
   cancellation, create monster, make invisible, teleport away, polymorph, death, wishing, nothing.
+* **v0.10.2.** Walking is 15% faster (`D.WALK_BOOST`); sneaking divides it back out and is unchanged. Nobody is born
+  clean: every body rolls at least one minor affliction. Ten crimes carry a tied affliction (`D.TIED` in `src/data.js`),
+  never below minor (the Idiot never below Dull, `D.TIED_MIN`), marked CRIME on the creation screen and enforced at the
+  start of the run. The Design, Realized is now Game Design, and 2D Side-Scroller is out of the key concepts.
 * **v0.10, What You Have Become.** Levels are back, after WazHack.
   * **Experience.** 15 experience takes you to level 2, and each level after costs more (15 x level^1.8). The cap is 30.
     A creature is worth more the higher its level: a gaol rat gives 3, a jailer 6, a gnome 25, a kobold 31. You earn
@@ -71,7 +75,7 @@ No dependencies, no asset files: open `index.html` in a browser.
   * Tested at five stages of the road with a fighter, a caster and an archer, each with talents spent and gear for
     that depth. At every level one foe is a fair fight, two are dangerous, and three can kill you, level 30 included.
 * **v0.9, The Door Was Never Locked.**
-  * The Design, Realized shows only what you have come across. Its Ascent, Encounters and Bestiary pages list a place
+  * Game Design (then called The Design, Realized) shows only what you have come across. Its Ascent, Encounters and Bestiary pages list a place
     once you have set foot in it, a person once you have met them and a creature once you have seen or killed it; the
     rest is there as a blur. This is kept in the browser between runs (`src/seen.js`). Each blurred entry is blurred
     once and kept as a picture, so the pages cost no more to draw than the others.

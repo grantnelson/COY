@@ -1,5 +1,5 @@
 /* CRIMES OF YORE — screens2.js: Character creation (every option reshapes the generated body, live)
-   and "The Design, Realized": a browsable mirror of the design doc, section by section. */
+   and "Game Design": a browsable mirror of the design doc, section by section. */
 (function (root) {
   'use strict';
   var COY = root.COY, D = COY.data, G = COY.gfx, R = COY.raster, Art = COY.art, UI = COY.ui, g = COY.game, T = G.text, S = COY.states, W = COY.W, H = COY.H;
@@ -11,7 +11,7 @@
       this.seed = String(this.rng.int(100000, 999999)); this.focus = null; this.t = 0; this.model = null; this.key = ''; this.spent = this.spent || {}; if (COY.audio.roomMusic) COY.audio.roomMusic(null); COY.audio.wind(0.1);
     },
     legal: function () { var ok = D.knowFor(this.leaf), i; if (ok.indexOf(D.SCHOOLS[this.know].id) < 0) for (i = 0; i < D.SCHOOLS.length; i++) if (D.SCHOOLS[i].id === ok[0]) { this.know = i; break; } },   // a crime change may leave a trade that crime does not allow: move to the first it does
-    cfg: function () { if (!this.rng) this.enter(); this.legal(); var b = this.body, at = D.classBase(this.leaf, D.SCHOOLS[this.know].id), k; for (k in this.spent) at[k] += this.spent[k]; return { seed: this.seed, name: this.name || 'Nameless', crime: this.leaf, know: D.SCHOOLS[this.know].id, attrs: at, spent: JSON.parse(JSON.stringify(this.spent)), neg: JSON.parse(JSON.stringify(b.neg)), look: { skin: this.look.skin, hair: this.look.hair, style: this.look.style || 0 }, diff: this.diff }; },
+    cfg: function () { if (!this.rng) this.enter(); this.legal(); var b = this.body, at = D.classBase(this.leaf, D.SCHOOLS[this.know].id), k; for (k in this.spent) at[k] += this.spent[k]; return { seed: this.seed, name: this.name || 'Nameless', crime: this.leaf, know: D.SCHOOLS[this.know].id, attrs: at, spent: JSON.parse(JSON.stringify(this.spent)), neg: D.withTie(b.neg, this.leaf), look: { skin: this.look.skin, hair: this.look.hair, style: this.look.style || 0 }, diff: this.diff }; },
     update: function (dt) {
       this.t += dt; if (COY.audio.jailAmb) COY.audio.jailAmb(D.sevOf(this.leaf));   // what you can hear from where they are keeping you
       if (this.focus) { var v = this[this.focus]; if (COY.typed) v = (v + COY.typed).slice(0, this.focus === 'name' ? 28 : 12); if (COY.pressed.backspace) v = v.slice(0, -1); this[this.focus] = v; if (COY.pressed.enter || COY.pressed.escape) { this.focus = null; COY.pressed.enter = COY.pressed.escape = false; } }
@@ -100,11 +100,12 @@
       });
       T(ctx, 'Yours to place: ' + left + ' of ' + D.SPEND, 944, 52, { size: 9, align: 'right', color: left > 0 ? '#80e0a0' : '#8a8490' });
       T(ctx, 'NEGATIVE ATTRIBUTES  (afflictions are dealt, never chosen)', 644, 250, { size: 8, color: '#ff9070' });
+      var eff = D.withTie(b.neg, this.leaf), tied = D.TIED[this.leaf], leafN = D.crimeLeaf(this.leaf).n, leafId = this.leaf;
       D.NEGS.forEach(function (n, ni) {
-        var xx = 642 + (ni % 2) * 154, yy = 262 + (ni >> 1) * 21, v = b.neg[n.id], bad = !n.kind && v > 0;
+        var xx = 642 + (ni % 2) * 154, yy = 262 + (ni >> 1) * 21, v = n.kind ? b.neg[n.id] : eff[n.id], bad = !n.kind && v > 0, isTied = tied === n.id;
         if (n.kind) { if (UI.button(ctx, xx, yy, 151, 19, n.n + ': ' + D.negLabel(n, v), { id: 'neg_' + n.id, size: 9, kind: 'sans', align: 'left', color: '#c8c0a8' })) { if (n.kind === 'age') b.neg.age = b.neg.age >= 78 ? 18 : b.neg.age + 6; else b.neg.gender = 1 - v; } }
-        else { ctx.fillStyle = v >= 2 ? 'rgba(110,20,16,0.55)' : bad ? 'rgba(80,34,20,0.45)' : 'rgba(18,14,24,0.5)'; ctx.fillRect(xx, yy, 151, 19); ctx.strokeStyle = v >= 2 ? '#a03828' : bad ? '#70402c' : '#26222e'; ctx.lineWidth = 1; ctx.strokeRect(xx + 0.5, yy + 0.5, 150, 18); T(ctx, n.n + ': ' + D.negLabel(n, v), xx + 7, yy + 5, { size: 9, kind: 'sans', color: v >= 2 ? '#ff6a58' : bad ? '#ffa080' : '#5e5868' }); }
-        if (UI.over(xx, yy, 151, 19)) tip = n.n + ': ' + n.d + '  Shows as: ' + n.look.toLowerCase() + '.' + (n.kind ? '' : '  You do not choose this. Reroll the flesh to be born again.');
+        else { ctx.fillStyle = v >= 2 ? 'rgba(110,20,16,0.55)' : bad ? 'rgba(80,34,20,0.45)' : 'rgba(18,14,24,0.5)'; ctx.fillRect(xx, yy, 151, 19); ctx.strokeStyle = v >= 2 ? '#a03828' : bad ? '#70402c' : '#26222e'; ctx.lineWidth = 1; ctx.strokeRect(xx + 0.5, yy + 0.5, 150, 18); T(ctx, n.n + ': ' + D.negLabel(n, v), xx + 7, yy + 5, { size: 9, kind: 'sans', color: v >= 2 ? '#ff6a58' : bad ? '#ffa080' : '#5e5868' }); if (isTied) T(ctx, 'CRIME', xx + 146, yy + 6, { size: 7, align: 'right', color: '#d6aa46' }); }
+        if (UI.over(xx, yy, 151, 19)) tip = n.n + ': ' + n.d + '  Shows as: ' + n.look.toLowerCase() + '.' + (n.kind ? '' : isTied ? '  Tied to your crime: every ' + leafN + ' is at least ' + n.lv[D.tieMin(leafId)] + '. ' + D.TIED_WHY[leafId] : '  You do not choose this. Reroll the flesh to be born again.');
       });
       var man = !b.neg.gender, ST = COY.r3.STYLES, BD = COY.r3.BEARDS, rw = man ? 74 : 99;
       if (UI.button(ctx, 796, 346, 151, 19, 'Hairstyle: ' + ST[this.look.style || 0], { id: 'Style', size: 9, kind: 'sans', align: 'left', color: '#ffe9a0' })) this.look.style = ((this.look.style || 0) + 1) % ST.length;
@@ -134,7 +135,7 @@
     update: function (dt) { this.t += dt; if (COY.pressed.escape) COY.setState(this.back); },
     draw: function (ctx) {
       var i, self = this, x, y; G.backdrop(ctx, this.t + 70); ctx.fillStyle = 'rgba(4,2,8,0.82)'; ctx.fillRect(0, 0, W, H);
-      G.title(ctx, 'THE DESIGN, REALIZED', W / 2, 28, 24);
+      G.title(ctx, 'GAME DESIGN', W / 2, 28, 24);
       ['Overview', 'Crimes', 'Knowledge', 'Body', 'Ascent', 'Encounters', 'Bestiary'].forEach(function (n, ti) { if (UI.button(ctx, 20 + ti * 132, 50, 128, 24, n, { sel: self.tab === ti, id: 'tab' + ti, size: 11 })) { self.tab = ti; self.sel = 0; } });
       G.panel(ctx, 20, 80, 920, 404, { gold: true, dark: 0.3 });
       if (this.tab === 0) {

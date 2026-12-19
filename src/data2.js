@@ -10,6 +10,7 @@
   // whole main route is a two-hour walk), lv = floors, dir = which way the path climbs.
   D.LEN_SCALE = 1.0;
   D.WALK = 3.0;                 // nominal walking speed, tiles per second
+  D.WALK_BOOST = 1.15;          // v0.10.2: walking is 15% quicker; sneaking divides it back out and stays as it was
   D.ACTS = [
     { id: 'dungeon', n: 'Dungeon', roman: 'I', d: 'A god forbidden gaol deep beneath the royal keep.' },
     { id: 'keep', n: 'Keep', roman: 'II', d: 'Gilded halls where the Imperator Majesty holds court.' },

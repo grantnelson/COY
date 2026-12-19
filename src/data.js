@@ -26,7 +26,6 @@
     ['Generative map with the same thematic layout', 'world.js: fixed graph of acts/areas, every area generated from the seed'],
     ['XYZ axis travel directions', 'world.js: X along a floor, Y by ladders and stairs, Z through doors into back chambers'],
     ['3D art', 'raster.js: every sprite is a lit, shaded solid rasterised to pixels'],
-    ['2D Side-Scroller', 'render.js: side view, camera follows the hero'],
     ['Roguelike Perma-death', 'game.js: death ends the run; bones of the dead return in later runs'],
     ['Infinite time', 'game.js: the world only advances while the hero acts'],
     ['Single player', 'yes'],
@@ -169,6 +168,15 @@
     { id: 'moronic', n: 'Moronic', d: 'Skills come slowly; scrolls are misread.', look: 'Slack jaw, low brow', lv: ['Sharp', 'Slow', 'Dull', 'Vacant'] },
     { id: 'imbued', n: 'Imbued', d: 'Raw magic lives in your flesh: surges, misfires, and things notice you.', look: 'Glowing veins and runes', lv: ['Mundane', 'Touched', 'Charged', 'Overflowing'] }
   ];
+  // Some crimes come with their mark. The tied affliction is never below minor; the roll may still make it worse.
+  D.TIED = { mental_handicap: 'moronic', drunkard: 'shaky', drug_addict: 'insanity', substance_addict: 'heart', polonium: 'cancer', plutonium: 'cancer',
+    blood_magician: 'imbued', witch: 'imbued', soul_stealer: 'insanity', war_criminal: 'insanity' };
+  D.TIED_WHY = { mental_handicap: 'The court found your wits wanting, and so they are.', drunkard: 'The drink has left its tremor in your hands.', drug_addict: 'What you took took something back.',
+    substance_addict: 'Your heart has carried too much of what you sold yourself.', polonium: 'You handled what glows. It is in you now.', plutonium: 'You handled what glows. It is in you now.',
+    blood_magician: 'The blood rites left their magic in your veins.', witch: 'The craft lives in your flesh.', soul_stealer: 'The souls you took still talk.', war_criminal: 'What you did in the war will not leave you.' };
+  D.TIED_MIN = { mental_handicap: 2 };   // the Idiot is at least Dull, and may be Vacant; every other tie is at least minor
+  D.tieMin = function (leaf) { return D.TIED_MIN[leaf] || 1; };
+  D.withTie = function (neg, leaf) { var o = JSON.parse(JSON.stringify(neg)), t = D.TIED[leaf], m = D.tieMin(leaf); if (t && !(o[t] >= m)) o[t] = m; return o; };
   D.negLabel = function (n, v) { if (n.kind === 'age') return v + ' years'; if (n.kind === 'gender') return n.vals[v]; return n.lv[v]; };
 
   COY.rollBody = function (rng) {
@@ -176,10 +184,10 @@
     D.ATTRS.forEach(function (a) { attrs[a.id] = 3; });
     while (pool-- > 0) { var a = rng.pick(D.ATTRS).id; if (attrs[a] < 9) attrs[a]++; }
     neg.age = rng.int(18, 78); neg.gender = rng.int(0, 1);
-    // Afflictions are dealt, never chosen. One birth in ten is clean; most carry a single minor mark; a few are wretched.
+    // Afflictions are dealt, never chosen. Nobody is born clean (v0.10.2): most carry a single minor mark; a few are wretched.
     var ids = [], minor = 0, grave = 0, r = rng(); for (i = 2; i < D.NEGS.length; i++) { ids.push(D.NEGS[i].id); neg[D.NEGS[i].id] = 0; }
     for (i = ids.length - 1; i > 0; i--) { var j = rng.int(0, i), t = ids[i]; ids[i] = ids[j]; ids[j] = t; }
-    if (r < 0.10) minor = 0; else if (r < 0.60) minor = 1; else if (r < 0.80) minor = 2; else if (r < 0.89) grave = 1; else if (r < 0.94) { grave = 1; minor = 1; } else if (r < 0.975) { grave = 2; minor = rng() < 0.4 ? 1 : 0; } else { grave = 3; minor = rng() < 0.3 ? 1 : 0; }
+    if (r < 0.60) minor = 1; else if (r < 0.80) minor = 2; else if (r < 0.89) grave = 1; else if (r < 0.94) { grave = 1; minor = 1; } else if (r < 0.975) { grave = 2; minor = rng() < 0.4 ? 1 : 0; } else { grave = 3; minor = rng() < 0.3 ? 1 : 0; }
     for (i = 0; i < grave; i++) neg[ids[i]] = rng() < 0.72 ? 2 : 3; for (i = grave; i < grave + minor; i++) neg[ids[i]] = 1;
     return { attrs: attrs, neg: neg };
   };

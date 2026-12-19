@@ -1,4 +1,4 @@
-/* Crimes of Yore: what this player has actually come across, kept between runs. The Design, Realized used to list every area, encounter and creature;
+/* Crimes of Yore: what this player has actually come across, kept between runs. Game Design used to list every area, encounter and creature;
    now its Ascent, Encounters and Bestiary pages show only what has been seen in play, and the rest is there as a blur. */
 (function (root) {
   'use strict';

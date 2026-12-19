@@ -180,7 +180,7 @@
   function eqLit(p) { return p.eq.offhand && p.eq.offhand.lit; }
 
   g.walk = function (v, dt) {
-    var p = g.p, d = p.d, F = g.F, w = D.WEATHER[g.weather()], sp = (p.mount ? p.mount.def.spd * 0.85 : d.speed) * (p.sneak ? 0.5 : 1) * (p.st.haste ? 1 + p.st.haste.v : 1) * (p.st.slow ? 0.6 : 1) * (1 - 0.35 * p.cold) * (1 - (F.def.out ? (w.slow || 0) : 0)), i;
+    var p = g.p, d = p.d, F = g.F, w = D.WEATHER[g.weather()], sp = (p.mount ? p.mount.def.spd * 0.85 : d.speed) * (p.sneak ? 0.5 / (p.mount ? 1 : D.WALK_BOOST) : 1) * (p.st.haste ? 1 + p.st.haste.v : 1) * (p.st.slow ? 0.6 : 1) * (1 - 0.35 * p.cold) * (1 - (F.def.out ? (w.slow || 0) : 0)), i;
     if (F.inWater(p.x, p.y) && !p.st.levit) sp *= p.mount ? 0.8 : 0.55;
     p.ang = Math.atan2(v.y, v.x); var ox = p.x, oy = p.y, st = sp * dt, nx = p.x + v.x * st, ny = p.y + v.y * st;
     for (i = 0; i < g.foes.length && !g.ghost; i++) { var e = g.foes[i]; if (e.dead || e.tame || (!g.hostile(e) && !e.st.sleep && !/neutral/.test(e.def.tags))) continue; var rr = 0.34 + e.r, ex = nx - e.x, ey = ny - e.y; if (ex * ex + ey * ey < rr * rr && (ox - e.x) * (ox - e.x) + (oy - e.y) * (oy - e.y) >= ex * ex + ey * ey) { st = 0; break; } }
