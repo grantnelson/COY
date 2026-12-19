@@ -137,8 +137,8 @@ No dependencies, no asset files: open `index.html` in a browser.
     half the Focus it did.
 * **The gaoler's locker.** You wake with your clothes and your weapon. Everything else you own (shield, torch, food,
   water, potions, scrolls, gold, the books of your trade) is in a locker right outside your cell. E opens it.
-* **Fights are a struggle.** The creature sheets were written for a hero who gained levels, and there are none now.
-  So the weak are raised a great deal (a gaol rat has 3.6 times its sheet health and hits 3 times as hard) and the
+* **Fights are a struggle.** (Written before v0.10 brought levels back; the numbers below were the first-floor
+  measurements then.) The weak are raised a great deal (a gaol rat has 3.6 times its sheet health and hits 3 times as hard) and the
   strong hardly at all (a level 30 creature: 1.3 times and 1.0). Your blows land less often and skills take more than
   twice as long to grow. Spells do half what they did, cost 60% more Focus (or blood), take 40% longer to cast, and
   Focus comes back at half the rate: a full bar is about one gaoler. Measured on the first level (simulated duels, hero standing his ground): a warrior
@@ -171,12 +171,19 @@ No dependencies, no asset files: open `index.html` in a browser.
   and a shisha. Goods lie in the open. Reach for one and you are warned; take it and the keeper comes for you.
   Keepers have 1,600 health and hit for 48 to 86. Kill one and everything in the room is yours.
 * **The dark fills up.** Stay on a floor and things begin to come out of the unlit places behind you, faster the
-  longer you stay. Creatures grow with your level and with the length of the run; each level costs steeply more.
+  longer you stay. Creatures grow the further along the road they stand and, a little, with the hours of the run.
 * **Hunger, thirst and rot.** A waterskin, wells, fountains and open water (which may be foul). Food goes stale and
   then rotten. Raw meat may sicken you; hold it over a fire (E) to cook it. Magic gear drops unidentified.
 * **Rare places.** Fountains (drink: healing, luck, sight, a nymph, or worse), paired teleport stones, a boulder on a
   wedge with its pressure plate in plain sight (it kills), deep water that drowns anyone in heavy gear, lava, webs,
   flame vents, spider venom that stacks until treated, fairy rings, and a sword in a stone for the strong.
+
+## Patch notes
+
+One file per version in `patchnotes/` (`v0.10.md`, `v0.10.1.md`...), written for players. Pushing a new file there
+posts it to the Discord channel (`.github/workflows/patchnotes.yml`, `tools/post_patchnotes.js`, secret
+`DISCORD_WEBHOOK`). To post the whole history, or to post one version again: Actions > Patch notes to Discord > Run
+workflow, with `all` or a version. Try it locally with `DRY=1 WHICH=all node tools/post_patchnotes.js`.
 
 ## Controls
 

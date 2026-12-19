@@ -1,0 +1,34 @@
+# Posts patch notes to Discord.
+# - Automatically: when a push to main adds a new file in patchnotes/, that note is posted.
+# - By hand: Actions tab > "Patch notes to Discord" > Run workflow. Type "all" to post the whole history
+#   (oldest first; do this once), or a version such as v0.10 to post (or re-post) just that one.
+# Needs a repository secret DISCORD_WEBHOOK holding the channel's webhook URL.
+name: Patch notes to Discord
+on:
+  push:
+    branches: [main]
+    paths: ['patchnotes/**']
+  workflow_dispatch:
+    inputs:
+      which:
+        description: 'Which notes: "all" for the whole history, or one version such as v0.10'
+        required: true
+        default: all
+concurrency: patchnotes
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Post to Discord
+        run: node tools/post_patchnotes.js
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          WHICH: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.which || 'new' }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
