@@ -37,6 +37,15 @@ No dependencies, no asset files: open `index.html` in a browser.
 * **Wands.** 24 kinds with charges, after the old roguelikes: striking, magic missile, fire, cold, lightning, sleep,
   slow, speed, opening, locking, digging, light, probing, secret door detection, enlightenment, undead turning,
   cancellation, create monster, make invisible, teleport away, polymorph, death, wishing, nothing.
+* **v0.13.1, a fairer first hour.** The line in `src/talents.js` that sets `D.FOE_HP = [1.3, 1.5, 5]` and
+  `D.FOE_DMG = [1.0, 1.2, 4]` had been swallowed by a trailing comment since v0.10, so `survival.js`'s harsher
+  `[1.3, 2.3, 5]` / `[1.0, 2.0, 4]` stayed in force: a first-level creature had 3.6 times its sheet health and 3 times
+  its bite, where 2.8 and 2.2 were meant. Restored (a test now pins it). Also `D.HIT_BASE` 0.74 to 0.80; dagger, club,
+  staff and skull staff +1/+1; `D.ROD_WEAPON` (a rod in hand is 2-4, reach 1.7, not a fist); the multi-enemy
+  beginnings weighted 0.57 (`D.HARD_BREAKS`, about 1 start in 15); the far two zombies of The Dead Get Up start unaware.
+  Measured with real starting kits at level 1: before, a dagger needed 25 to 30 swings for a jailer and lost 3 fights in
+  5; after, 17 to 21 swings and all won at 36 to 42% health lost. Floors 4 to 35 at levels 3 to 12: one foe costs 10 to
+  40% of your health, two cost 60 to 95%.
 * **v0.13, A Stay of Execution.** Save and Quit (`src/save.js`). One slot in the browser's store (`coy_save`, with a small
   `coy_save_meta` for the menu), erased when it is read, when you die, and when a new run starts. Closing or hiding the
   tab mid-run writes it (`pagehide`, `beforeunload`, `visibilitychange`); coming back to the tab erases that copy.
@@ -241,6 +250,7 @@ workflow, with `all` or a version. Try it locally with `DRY=1 WHICH=all node too
     node test/headless.js --only SOUND  (a theme for every room and person, long forms, the effect bank, toughness)
     node test/headless.js --only LEAN   (two books, bare kits, hair and beards, no gate, key and irons)
     node test/headless.js --only DEEP   (history, the nine pages, the Name, the ward, bones, visitors, textures, menu art)
+    node test/headless.js --only START  (the softened numbers are in force, starter weapons, every class beats a lone gaoler, cruel beginnings 1 in 15)
     node test/headless.js --only SAVE   (the packer, the squeezer, save/load lossless, resumed runs match unbroken ones, the slot's rules)
     node test/headless.js --only WEAR   (words, armour cost and cap, odds by material, sources, rings, braziers, mending)
     node test/headless.js --only QUICK  (quickplay deals every crime legally, two bandages, the record's mark, likeness and state)

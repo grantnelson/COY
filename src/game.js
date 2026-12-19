@@ -135,7 +135,9 @@
   // ------------------------------------------------------------------ actions: everything costs time
   g.act = function (name, dur, fn, at) { var p = g.p; if (p.act || g.run.over) return false; p.act = { n: name, t: 0, T: Math.max(0.05, dur * (p.st.haste ? 0.7 : 1) * (p.st.slow ? 1.4 : 1)), fn: fn, at: at === undefined ? 1 : at, done: false }; p.path = null; return true; };
 
-  g.weaponDef = function () { var w = g.p.eq.weapon, d = w ? D.ITEMS[w.k] : null; if (!d || d.cls !== 'weapon') return { dmg: d ? [1, 3] : [1, 3], dt: 'blunt', reach: 1.0, t: 0.4, fist: true }; return d; };
+  D.HIT_BASE = 0.80;   // the chance a blow lands on a wary foe before skill and armour (was 0.74)
+  D.ROD_WEAPON = { dmg: [2, 4], dt: 'blunt', reach: 1.7, t: 0.45, n: 'fishing rod', rod: true };   // a fishing rod is a poor weapon, but a long one, and better than a fist
+  g.weaponDef = function () { var w = g.p.eq.weapon, d = w ? D.ITEMS[w.k] : null; if (d && d.cls !== 'weapon' && (w.k === 'rod' || w.k === 'legendrod')) return D.ROD_WEAPON; if (!d || d.cls !== 'weapon') return { dmg: d ? [1, 3] : [1, 3], dt: 'blunt', reach: 1.0, t: 0.4, fist: true }; return d; };
   g.dist = function (a, b) { var dx = a.x - b.x, dy = a.y - b.y; return Math.sqrt(dx * dx + dy * dy); };
   g.angTo = function (a, b) { return Math.atan2(b.y - a.y, b.x - a.x); };
   g.move = function (e, dx, dy, r) { var F = g.F, m = false; r = r || 0.3; if (dx && F.free(e.x + dx, e.y, r)) { e.x += dx; m = true; } if (dy && F.free(e.x, e.y + dy, r)) { e.y += dy; m = true; } return m; };
@@ -170,7 +172,7 @@
   };
 
   g.strike = function (e, wd, w, mul, reach) {
-    var p = g.p, unaware = e.aware < 2 || e.st.sleep, a = p.d.a, hitC = unaware ? 1 : clamp(0.74 + (a.acu - 5) * 0.02 + p.lvl * 0.004 - e.def.ac * 0.015 - (p.st.blind ? 0.35 : 0), 0.3, 0.98);
+    var p = g.p, unaware = e.aware < 2 || e.st.sleep, a = p.d.a, hitC = unaware ? 1 : clamp(D.HIT_BASE + (a.acu - 5) * 0.02 + p.lvl * 0.004 - e.def.ac * 0.015 - (p.st.blind ? 0.35 : 0), 0.3, 0.98);
     if (g.rng() > hitC) { g.text(e, 'miss', '#a0a0a0'); return; }
     var dmg = g.rng.int(wd.dmg[0], wd.dmg[1]) + (w ? w.ench || 0 : 0) + (a.str - 5) * 0.6 * (p.neg.age < 20 ? 0.9 : 1) + p.lvl * 0.35 + (p.whet ? 2 : 0), o = { crit: false }, sk = wd.dt === 'blunt' ? 'bonecrack' : wd.dt === 'pierce' ? 'stabbing' : 'cleave';
     dmg *= 1 + g.skill(sk) * (sk === 'cleave' ? 0.03 : 0.06); if (sk !== 'cleave') g.train(sk, 2);

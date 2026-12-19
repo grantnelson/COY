@@ -13,7 +13,8 @@
   D.XP_FULL = 12; D.XP_GONE = 60;              // a kind of creature is worth full experience for the first 12, then less, and nothing from the 60th
   // Now that the hero grows, the road must grow faster. Every creature is stronger the further along the road it stands, whatever its sheet says,
   // and the weakest are no longer raised as far as they were when there were no levels at all.
-  D.TIER_HP = 0.085; D.TIER_DMG = [0.04, 0.001]; D.THREAT = [0.009, 1.0];   // hp per tier; bite per tier and per tier squared; the hours harden the world by this much a minute, up to this much D.FOE_HP = [1.3, 1.5, 5]; D.FOE_DMG = [1.0, 1.2, 4];
+  D.TIER_HP = 0.085; D.TIER_DMG = [0.04, 0.001]; D.THREAT = [0.009, 1.0];   // hp per tier; bite per tier and per tier squared; the hours harden the world by this much a minute, up to this much
+  D.FOE_HP = [1.3, 1.5, 5]; D.FOE_DMG = [1.0, 1.2, 4];   // (v0.13.1: this line had been swallowed by the comment above since v0.10, so the weakest creatures were never softened)
   D.xpNeed = function (lv) { return Math.round(D.XP_BASE * Math.pow(lv, D.XP_POW)); };
   D.xpOf = function (def) { return Math.max(1, Math.round((1 + Math.pow(def.lv || 1, 1.5) * 1.6) * (def.boss ? 6 : 1))); };
   D.xpFade = function (n) { return n <= D.XP_FULL ? 1 : Math.max(0, 1 - (n - D.XP_FULL) / (D.XP_GONE - D.XP_FULL)); };

@@ -92,17 +92,17 @@
   D.ITEMS = {};
   function I(id, cls, n, o) { o = o || {}; o.id = id; o.cls = cls; o.n = n; if (o.p === undefined) o.p = 10; if (o.w === undefined) o.w = 1; if (o.cost === undefined) o.cost = 10; D.ITEMS[id] = o; }
   // weapons: dmg [lo,hi], dt blunt|pierce|slash, reach tiles, t swing seconds
-  I('club', 'weapon', 'club', { dmg: [2, 6], dt: 'blunt', reach: 1.2, t: 0.55, w: 3, cost: 4, p: 12 });
+  I('club', 'weapon', 'club', { dmg: [3, 7], dt: 'blunt', reach: 1.2, t: 0.55, w: 3, cost: 4, p: 12 });
   I('mace', 'weapon', 'mace', { dmg: [3, 9], dt: 'blunt', reach: 1.2, t: 0.6, w: 4, cost: 30, tier: 3 });
   I('warhammer', 'weapon', 'war hammer', { dmg: [6, 14], dt: 'blunt', reach: 1.4, t: 0.85, w: 7, cost: 70, two: 1, tier: 8, p: 5 });
-  I('dagger', 'weapon', 'dagger', { dmg: [2, 5], dt: 'pierce', reach: 1.0, t: 0.34, w: 1, cost: 12, p: 12, thrown: 1 });
+  I('dagger', 'weapon', 'dagger', { dmg: [3, 6], dt: 'pierce', reach: 1.0, t: 0.34, w: 1, cost: 12, p: 12, thrown: 1 });
   I('shortsword', 'weapon', 'short sword', { dmg: [3, 8], dt: 'pierce', reach: 1.2, t: 0.45, w: 2, cost: 30, tier: 2 });
   I('spear', 'weapon', 'spear', { dmg: [3, 9], dt: 'pierce', reach: 2.1, t: 0.62, w: 3, cost: 25, tier: 2, thrown: 1 });
   I('longsword', 'weapon', 'long sword', { dmg: [4, 11], dt: 'slash', reach: 1.5, t: 0.56, w: 3, cost: 60, tier: 5 });
   I('axe', 'weapon', 'axe', { dmg: [5, 12], dt: 'slash', reach: 1.3, t: 0.66, w: 4, cost: 45, tier: 4 });
   I('greataxe', 'weapon', 'great axe', { dmg: [8, 17], dt: 'slash', reach: 1.6, t: 0.9, w: 8, cost: 110, two: 1, tier: 12, p: 4 });
-  I('staff', 'weapon', 'quarterstaff', { dmg: [2, 6], dt: 'blunt', reach: 1.7, t: 0.55, w: 3, cost: 10, two: 1, spell: 0.15 });
-  I('skullstaff', 'weapon', 'skull staff', { dmg: [2, 6], dt: 'blunt', reach: 1.6, t: 0.58, w: 3, cost: 80, two: 1, spell: 0.3, p: 2, tier: 6 });
+  I('staff', 'weapon', 'quarterstaff', { dmg: [3, 7], dt: 'blunt', reach: 1.7, t: 0.55, w: 3, cost: 10, two: 1, spell: 0.15 });
+  I('skullstaff', 'weapon', 'skull staff', { dmg: [3, 7], dt: 'blunt', reach: 1.6, t: 0.58, w: 3, cost: 80, two: 1, spell: 0.3, p: 2, tier: 6 });
   I('bow', 'weapon', 'bow', { dmg: [3, 9], dt: 'pierce', ranged: 'arrow', t: 0.7, w: 2, cost: 45, two: 1, tier: 2 });
   I('crossbow', 'weapon', 'crossbow', { dmg: [5, 13], dt: 'pierce', ranged: 'bolt', t: 1.05, w: 5, cost: 80, two: 1, tier: 8, p: 6 });
   I('sling', 'weapon', 'sling', { dmg: [2, 6], dt: 'blunt', ranged: 'stone', t: 0.6, w: 1, cost: 8 });
