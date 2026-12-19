@@ -177,7 +177,7 @@
     var cc = p.d.crit + (g.flag('beasthate') && /beast/.test(e.def.tags) ? 0.1 : 0);
     if (g.rng() < cc) { dmg *= p.d.critMul; o.crit = true; g.train('massivecrit', 5); g.train('critchance', 2); }
     if (unaware) { dmg *= 2 + g.skill('stalking') * 0.35 + (g.flag('assassin') ? 0.75 : 0); g.train('stalking', 12); g.text(e, 'BACKSTAB', '#c0a0ff', true); }
-    o.pierce = g.skill('m_pierce') * 0.08; if (e.def.ac > 2) g.train('m_pierce', 1.5);
+    o.melee = 1; o.pierce = g.skill('m_pierce') * 0.08; if (e.def.ac > 2) g.train('m_pierce', 1.5);
     if (g.dist(e, p) > reach * 0.75) g.train('reach', 2);
     if (wd.dt === 'blunt' && g.rng() < 0.04 + g.skill('bonecrack') * 0.03) o.stun = 1.2;
     if (wd.dt === 'pierce' && g.rng() < 0.05 + g.skill('stabbing') * 0.04) o.bleed = 2 + g.skill('stabbing') * 0.6;
@@ -420,11 +420,11 @@
   g.updateProjs = function (dt) {
     var p = g.p, F = g.F, ps = g.projs, w = g.run.clim.wind, out = g.area.def.out, i, j;
     for (i = ps.length - 1; i >= 0; i--) {
-      var b = ps[i]; b.life -= dt; if (out && b.ranged) { b.vx += Math.cos(w.a) * w.gust * 3 * dt; b.vy += Math.sin(w.a) * w.gust * 3 * dt; } b.x += b.vx * dt; b.y += b.vy * dt; var dead = b.life <= 0 || F.opaque(Math.floor(b.x), Math.floor(b.y));
+      var b = ps[i], ox = b.x, oy = b.y; b.life -= dt; if (out && b.ranged) { b.vx += Math.cos(w.a) * w.gust * 3 * dt; b.vy += Math.sin(w.a) * w.gust * 3 * dt; } b.x += b.vx * dt; b.y += b.vy * dt; var dead = b.life <= 0 || F.opaque(Math.floor(b.x), Math.floor(b.y));
       if (!dead && b.side === 'p') {
-        for (j = 0; j < g.foes.length; j++) { var e = g.foes[j]; if (e.dead || e.tame || (b.hitL && b.hitL.indexOf(e) >= 0)) continue; var ex = e.x - b.x, ey = e.y - b.y, er = 0.5 + (e.def.big ? 0.5 : 0); if (ex * ex + ey * ey < er * er) {
+        for (j = 0; j < g.foes.length; j++) { var e = g.foes[j]; if (e.dead || e.tame || (b.hitL && b.hitL.indexOf(e) >= 0)) continue; var sx = b.x - ox, sy = b.y - oy, sl = sx * sx + sy * sy, st = sl > 0 ? Math.max(0, Math.min(1, ((e.x - ox) * sx + (e.y - oy) * sy) / sl)) : 1, ex = e.x - (ox + sx * st), ey = e.y - (oy + sy * st), er = 0.5 + (e.def.big ? 0.5 : 0); if (ex * ex + ey * ey < er * er) {   // swept: a quick arrow must not pass through a foe between two frames
           if (b.boom) { dead = true; break; }
-          var o = { pierce: b.ranged ? g.skill('r_pierce') * 0.08 : 0, burn: b.burn, slow: b.slow, magic: b.magic }; if (b.ranged && e.def.ac > 2) g.train('r_pierce', 1.5);
+          var o = { pierce: b.ranged ? g.skill('r_pierce') * 0.08 : 0, burn: b.burn, slow: b.slow, magic: b.magic, shot: 1 }; if (b.ranged && e.def.ac > 2) g.train('r_pierce', 1.5);
           var un = e.aware < 2 || e.st.sleep, dm = b.dmg * (un ? 1.5 + g.skill('stalking') * 0.2 : 1); if (b.ranged && g.rng() < g.p.d.crit) { dm *= g.p.d.critMul; o.crit = true; }
           if (b.potion) { g.potionHit(e, b.potion); b.potion = null; dead = true; break; }
           g.hit(e, dm, b.dt, o); (b.hitL = b.hitL || []).push(e); if (b.ranged && b.hitL.length > 1) g.train('penetration', 6);

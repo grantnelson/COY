@@ -37,7 +37,39 @@ No dependencies, no asset files: open `index.html` in a browser.
 * **Wands.** 24 kinds with charges, after the old roguelikes: striking, magic missile, fire, cold, lightning, sleep,
   slow, speed, opening, locking, digging, light, probing, secret door detection, enlightenment, undead turning,
   cancellation, create monster, make invisible, teleport away, polymorph, death, wishing, nothing.
-* **No levels, for now.** See `docs/LEVELING_NOTES.md`. The world hardens with the hours of the run instead.
+* **v0.10, What You Have Become.** Levels are back, after WazHack.
+  * **Experience.** 15 experience takes you to level 2, and each level after costs more (15 x level^1.8). The cap is 30.
+    A creature is worth more the higher its level: a gaol rat gives 3, a jailer 6, a gnome 25, a kobold 31. You earn
+    experience only for a killing blow of your own, by weapon, spell, wand or trap. A kill by your animal teaches you
+    nothing. A kind of creature is worth full experience for the first 12 you kill, then less with each, and nothing
+    from the 60th; the log tells you when a kind is spent. On the main road a careful player ends somewhere in the
+    middle to high twenties.
+  * **Less to start with.** Health begins at 55% and Focus at 60% of what they were. Each level adds a little of
+    both and gives one talent point.
+  * **The talent tree (L).** 32 talents of three ranks in four boughs: the Body, the Arm, the Wit and the Art. Not every
+    life can learn every talent. Which ones are open depends on your knowledge, and your crime can open a few more
+    (an assassin gets Acrobatics and Marksmanship whatever they studied) or close some (a wildling never learns
+    Wizardry, Literacy or Wandcraft; an animal abuser never masters beasts; an atheist is never inspired). Each life sees
+    12 to 22 of the 32; the rest show on the tree in chains. A talent needs the one above it in its bough (a barred
+    one is passed over). None may take its second or third rank until some other talent stands at the rank below,
+    so you spread before you deepen. 29 points never fill a tree.
+  * Talents: First Aid, Gastronomy, Acrobatics, Nightmare (more harm taken, more experience), Vigor, Courage (Focus
+    soaks wounds when you are low), Fury, Hardiness, Weapon Precision, Mighty Blows, Cleave, Weapon Knowledge,
+    Marksmanship, Quick Hands, Shield Parry, Battle Magery, Commerce, Literacy, Mycology, Larceny, Burglary, Dungeon
+    Sense, Beast Mastery, Inspiration, Wizardry, Spellcraft, Magic Precision, Blood Rite, Meditation, Wandcraft,
+    Dweomery, Scribing.
+  * **The road grows with you.** Every creature is stronger the further along the road it stands (about 8.5% more
+    health and 4% more bite per stage of the road, a little more deep down). The hours of a run still harden it,
+    though less than before. Spells and shots grow with your level; a blade grows with the blade.
+  * **Creatures with wits.** Men, goblins, kobolds, orcs, elves, dwarves, gnomes, legionaries and cavemen pick up what
+    lies on the floor, carry up to three things, fight harder with a better weapon, and drop it all when they die.
+    About one kobold in seven (one in five goblin shamans, one in thirty-three of the others) carries an attack
+    wand with 2 to 5 charges: magic missile, striking, fire, cold, lightning, sleep or slowness. It keeps its distance
+    and zaps until the wand is empty, then closes in. Seeing a wand used tells you what it is, and the spent wand is
+    yours when the creature dies. There are no wands on the floor you wake on.
+  * Fixed: a quick arrow could pass straight through a foe standing next to you without hitting it.
+  * Tested at five stages of the road with a fighter, a caster and an archer, each with talents spent and gear for
+    that depth. At every level one foe is a fair fight, two are dangerous, and three can kill you, level 30 included.
 * **v0.9, The Door Was Never Locked.**
   * The Design, Realized shows only what you have come across. Its Ascent, Encounters and Bestiary pages list a place
     once you have set foot in it, a person once you have met them and a creature once you have seen or killed it; the
@@ -156,6 +188,7 @@ No dependencies, no asset files: open `index.html` in a browser.
 | Mouse wheel | Zoom |
 | E | Interact: ladders, doors, levers, chests, people |
 | G, I, K, M, H | Pick up, pack, skills, map, help |
+| L, J | Talent tree, ledger |
 | 1-9, T, F | Spells, weapon imbue, throw |
 | X, Z, R, P, Q | Search, wait, rest, pray, speak |
 | Shift | Sneak |
@@ -169,6 +202,8 @@ No dependencies, no asset files: open `index.html` in a browser.
     node test/headless.js --only SOUND  (a theme for every room and person, long forms, the effect bank, toughness)
     node test/headless.js --only LEAN   (two books, bare kits, hair and beards, no gate, key and irons)
     node test/headless.js --only DEEP   (history, the nine pages, the Name, the ward, bones, visitors, textures, menu art)
+    node test/headless.js --only GROW   (experience, kill credit, fading, level 30, the tree and its rules, deeper creatures, arrows)
+    node test/headless.js --only WITS   (who has wits, wand odds, a kobold zapping, a goblin taking a sword, drops)
     node test/headless.js --only LIFE   (lairs, spawners, keepers, theft, thirst, rot, venom, every peril)
     node test/headless.js --only FLOW
 
@@ -178,7 +213,7 @@ if any ladder, lever, key or hidden trapdoor cannot be reached, or if the road i
 ## Files
 
 `src/r3.js` 3D renderer · `src/mesh.js`, `src/mesh2.js` character meshes, painted textures, heads, weapons · `src/races.js` races, beasts, slimes, afflictions · `src/world.js` level generation · `src/game.js`, `src/game2.js` rules ·
-`src/jail.js` severity, the cell, thirty beginnings, irons, lore and cipher, cruel furniture · `src/growth.js` books, scrolls, wands, no levels ·
+`src/jail.js` severity, the cell, thirty beginnings, irons, lore and cipher, cruel furniture · `src/growth.js` books, scrolls, wands · `src/talents.js` levels and the talent tree · `src/wits.js` creatures that pick things up and use wands ·
 `src/itemart.js` models for things on the floor · `src/lore.js` history, ledger, ward, bones, visitors · `src/textures.js` ground and wall marks · `src/menuart.js` the menu's hill ·
 `src/music.js` composed long-form music and all themes · `src/sounds.js` effects and where they are heard ·
 `src/scenery.js` lathed and painted models for lairs, furniture and rare places · `src/lairs.js` lairs, spawners, keepers' rooms, room music, wraiths and vampires · `src/survival.js` thirst, rot, scaling, shadow spawns, perils ·

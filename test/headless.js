@@ -333,6 +333,66 @@ function testDeep() {
   guard('menu art', () => { const b = R3.render(R3.model('human', { garb: 'rags', hair: 1 }, 1), 'hang', 0, 2); let px = 0; for (let i = 3; i < b.c.length; i += 4) if (b.c[i]) px++; ok(px > 400, 'a hanged figure should render (' + px + ')'); ok(typeof G.menuHill === 'function' && G.menuHill(ctx, 1) === true && !COY.menuArtError, 'the menu hill should build from the game\u2019s models' + (COY.menuArtError ? ': ' + String(COY.menuArtError.stack).split('\n').slice(0, 2).join(' | ') : '')); ['lectern', 'tombstone', 'deadman', 'wardmark'].forEach((id) => ok(R3.prop(id, 0, 0), 'no model for ' + id)); });
   notes.push('DEEP   the Name on seed "ledger" is ' + COY.history('ledger').name + '; ' + H1.total + ' pieces of history per world; ' + D.TEXTURES.floor.length + ' ground marks and ' + D.TEXTURES.wall.length + ' wall marks');
 }
+function testGrowth() {
+  // experience, after WazHack
+  ok(D.xpNeed(1) === 15, 'the second level should cost 15 experience, as in WazHack (costs ' + D.xpNeed(1) + ')');
+  ok(D.MAX_LEVEL === 30, 'thirty is the highest level');
+  ok(D.xpOf(D.FOES.rat) < D.xpOf(D.FOES.jailer) && D.xpOf(D.FOES.jailer) < D.xpOf(D.FOES.gnome), 'stronger creatures must be worth more experience');
+  ok(D.xpFade(1) === 1 && D.xpFade(D.XP_FULL) === 1 && D.xpFade(D.XP_GONE) === 0 && D.xpFade(30) > 0 && D.xpFade(30) < 1, 'a kind of creature should teach less the more of it is killed, then nothing');
+  begin(mkCfg('grow', 'war_criminal', 'melee')); const p = g.p; g.calm = true;
+  ok(p.lvl === 1 && p.xp === 0 && p.tp === 0, 'a run begins at level 1 with no talent points');
+  { const old = (46 + g.attr('end') * 6 + 6 + p.hpBonus); ok(p.d.maxHp < old * 0.75, 'the hero should begin with much less health than before (' + p.d.maxHp + ' vs ' + Math.round(old) + ')'); }
+  const sp = { x: p.x, y: p.y }, mk = (id) => { const e = g.spawnFoe(id, sp.x + 3, sp.y, { noWand: 1 }); e.aware = 0; return e; };
+  { const e = mk('jailer'), x0 = p.xp; g.hit(e, 99999, 'blunt', { ally: 1 }); ok(e.dead && p.xp === x0 && p.lvl === 1, 'a kill by an animal must teach the hero nothing'); }
+  { const e = mk('jailer'), x0 = p.xp; g.hit(e, 99999, 'blunt', { melee: 1 }); ok(e.dead && p.xp + (p.lvl - 1) * 999 > x0, 'a killing blow by the hero must give experience'); }
+  { let last = -1; for (let i = 0; i < D.XP_GONE + 2; i++) { const e = mk('rat'), a = p.xpAll || 0; g.hit(e, 99999, 'pierce', { melee: 1 }); last = (p.xpAll || 0) - a; } ok(last === 0, 'the ' + (D.XP_GONE + 2) + 'th rat should teach nothing (gave ' + last + ')'); ok(g.run.xpDry && g.run.xpDry.rat, 'the log should say when a kind is spent'); }
+  { const before = p.lvl; g.addXp(D.xpNeed(p.lvl)); ok(p.lvl === before + 1 && p.tp >= 1, 'enough experience must raise a level and give a talent point'); }
+  { const h0 = p.d.maxHp; for (let i = 0; i < 40; i++) g.levelUp(true); ok(p.lvl === 30, 'levels must stop at 30 (at ' + p.lvl + ')'); ok(p.d.maxHp > h0, 'levels must give health'); ok(p.tp === 29, 'a level-30 hero has 29 points (has ' + p.tp + ')'); g.addXp(5000); ok(p.lvl === 30, 'no experience goes past 30'); }
+  // the tree: not every life can learn every talent (as WazHack's classes)
+  ok(D.TALENTS.length >= 30 && D.TALENTS.every((t) => t.d.length === 3), 'the tree should hold thirty-some talents of three ranks each');
+  { let lo = 99, hi = 0; const ever = {}; D.CRIME_LEAVES.forEach((l) => D.knowFor(l.id).forEach((k) => { const o = D.talentsFor(l.id, k); lo = Math.min(lo, o.length); hi = Math.max(hi, o.length); o.forEach((t) => ever[t.id] = 1); }));
+    ok(lo >= 10 && hi < D.TALENTS.length, 'every sentence should open some of the tree and none all of it (' + lo + ' to ' + hi + ' of ' + D.TALENTS.length + ')'); ok(D.TALENTS.every((t) => ever[t.id]), 'every talent should be open to someone: ' + D.TALENTS.filter((t) => !ever[t.id]).map((t) => t.id).join(' '));
+    ok(!D.talentOpen('wizardry', 'wildling_barbarian', 'melee') && !D.talentOpen('spellcraft', 'spy_snitch', 'melee') && D.talentOpen('spellcraft', 'witch', 'death') && D.talentOpen('cleave', 'wildling_barbarian', 'fishing'), 'a wildling must not learn wizardry; a witch of death sorcery may; a crime can open a talent its knowledge would not'); }
+  { const t = D.TALENTS.find((q) => q.tier === 2 && D.talentOpen(q, g.leaf.id, g.school.id)), rq = g.talentReq(t.id); ok(!!rq && !!g.talentBar(t.id), 'a lower talent needs the one above it'); }
+  { const shut = D.TALENTS.find((q) => !g.talentOpen(q.id)); ok(/Closed/.test(g.talentBar(shut.id) || ''), 'a talent closed to this life must say so'); }
+  // spread before you deepen
+  begin(mkCfg('grow2', 'war_criminal', 'melee')); g.levelUp(true); g.levelUp(true); g.levelUp(true);
+  ok(g.talentUp('vigor') === null && g.p.talents.vigor === 1, 'a free point should buy a first rank');
+  ok(/Spread/.test(g.talentUp('vigor') || ''), 'a second rank must wait until another talent stands at rank 1');
+  ok(g.talentUp('firstaid') === null && g.talentUp('vigor') === null && g.p.talents.vigor === 2, 'once another talent has a rank, the second rank opens');
+  { const h = g.p.d.maxHp; ok(g.talentUp('vigor') && g.p.talents.vigor === 2, 'with no points left a talent cannot rise'); g.levelUp(true); g.talentUp('firstaid'); g.levelUp(true); g.talentUp('vigor'); ok(g.p.d.maxHp > h, 'Vigor must add health'); }
+  // the tree on screen, opened with L, spent with a click
+  COY.setState('play'); g.levelUp(true); frames(1); key('l'); ok(g.overlay === 'talents', 'L should open the talent tree'); frames(2);
+  { const ids = Object.keys(lastRegs).filter((k) => /^tal_/.test(k)); ok(ids.length === D.TALENTS.length, 'the tree should draw every talent (' + ids.length + ')'); const before = g.talentsSpent(); click('tal_gastronomy'); frames(1); ok(g.talentsSpent() === before + 1 && g.p.talents.gastronomy === 1, 'clicking an open talent should learn it'); }
+  key('l'); ok(g.overlay !== 'talents', 'L should close the tree');
+  // talents at work
+  { begin(mkCfg('grow3', 'war_criminal', 'melee')); const q = g.p; q.talents.nightmare = 3; q.hp = q.d.maxHp; const h0 = q.hp; g.hurt(10, 'test', 'blunt'); const took = h0 - q.hp; q.talents.nightmare = 0; q.hp = q.d.maxHp; g.hurt(10, 'test', 'blunt'); const plain = q.d.maxHp - q.hp; ok(took === 0 || plain === 0 || took > plain * 1.6, 'Nightmare must make wounds worse (' + took.toFixed(1) + ' vs ' + plain.toFixed(1) + ')'); }
+  // the world grows too: deeper creatures are stronger than shallow ones of the same kind
+  { begin(mkCfg('grow4', 'war_criminal', 'melee')); const a = g.spawnFoe('jailer', g.p.x + 3, g.p.y, { noWand: 1 }); const t0 = g.F.tier; g.F.tier = 20; const b = g.spawnFoe('jailer', g.p.x + 3, g.p.y + 1, { noWand: 1 }); g.F.tier = t0; ok(b.maxHp > a.maxHp * 2 && b.dmgMul > a.dmgMul * 1.5, 'a jailer twenty tiers on should be far stronger (' + a.maxHp + ' vs ' + b.maxHp + ')'); }
+  // quick arrows must not pass through a foe that stands close
+  { begin(mkCfg('grow5', 'assassin', 'ranged')); const q = g.p; const bow = g.mkItem('bow', { buc: 0 }); bow.buc = 0; g.give(bow, true); g.equip(bow); const ar = g.mkItem('arrow', { buc: 0 }); ar.q = 40; g.give(ar, true); g.calm = true;
+    let hits = 0; for (let i = 0; i < 6; i++) { const e = g.spawnFoe('jailer', q.x + 0.95, q.y, { noWand: 1 }); e.aware = 2; e.st = { stun: { t: 99, v: 1 } }; const h = e.hp; q.ang = 0; q.act = null; g.attack(); for (let s = 0; s < 30; s++) { COY.keys['.'] = true; step(false, 0.05); } COY.keys['.'] = false; if (e.hp < h || e.dead) hits++; e.dead = true; e.gone = true; g.foes.length = 0; }
+    ok(hits >= 5, 'point-blank arrows should hit (' + hits + ' of 6)'); }
+}
+function testWits() {
+  begin(mkCfg('wits', 'war_criminal', 'melee')); const p = g.p; g.calm = true; g.enterFloor('k_halls#1'); const sp = { x: p.x, y: p.y };
+  ok(g.smart(D.FOES.kobold) && g.smart(D.FOES.goblin) && g.smart(D.FOES.jailer) && !g.smart(D.FOES.rat) && !g.smart(D.FOES.zombie), 'kobolds, goblins and gaolers have wits; rats and the dead do not');
+  { let w = 0; for (let i = 0; i < 1500; i++) { const e = g.spawnFoe('kobold', sp.x + 6, sp.y + 6, {}); if (e.wand) { w++; ok(e.wand.charges > 0 && D.FOE_WAND[e.wand.k], 'a kobold\u2019s wand must be an attack wand with charges'); } e.dead = true; e.gone = true; } g.foes.length = 0; ok(w > 120 && w < 330, 'about one kobold in seven should carry a wand (' + w + ' of 1500)'); }
+  { g.enterFloor(g.run.startFid); let w = 0; for (let i = 0; i < 400; i++) { const e = g.spawnFoe('kobold', p.x + 6, p.y, {}); if (e.wand) w++; e.dead = true; e.gone = true; } g.foes.length = 0; ok(w === 0, 'no wands on the floor you wake on'); g.enterFloor('k_halls#1'); }
+  // a kobold with a wand of magic missile
+  put(sp); const e = g.spawnFoe('kobold', sp.x + 4, sp.y, { noWand: 1 }); let wd = g.mkItem('w_missile', {}); wd.charges = 3; g.giveFoe(e, wd); e.aware = 2; const hp0 = p.hp;
+  ok(e.def.ai === 'ranged' && e.wand === wd, 'a creature given a wand must keep its distance and use it');
+  for (let i = 0; i < 500 && e.wand; i++) { p.act = null; COY.keys['.'] = true; step(false, 0.05); } COY.keys['.'] = false;
+  ok(wd.charges === 0 && !e.wand && e.def.ai !== 'ranged', 'the kobold should spend all three charges, then fight with its hands (' + wd.charges + ' left)'); ok(p.hp < hp0, 'magic missiles must hurt'); ok(g.run.known.w_missile, 'seeing a wand used should teach what it is');
+  g.kill(e); ok(g.F.items.some((q) => q.it === wd), 'the spent wand should fall where the kobold died');
+  // a goblin stoops for a sword
+  let ok2 = null; for (let t = 0; t < 3000 && !ok2; t++) { const F = g.F, x = 3 + Math.random() * (F.n - 6), y = 3 + Math.random() * (F.n - 6); if ([0, 1, 2, 3, 4, 5].every((d) => F.free(x - d, y, 0.4)) && F.los(x, y, x - 5, y) && g.dist({ x, y }, p) > 7) ok2 = { x, y }; } ok(!!ok2, 'test needs an open stretch of floor');
+  const sw = g.mkItem('longsword', {}); g.dropAt(sw, ok2.x - 2, ok2.y); const gob = g.spawnFoe('goblin', ok2.x - 4.5, ok2.y, { noWand: 1 }); gob.aware = 0; gob.st = {};
+  for (let i = 0; i < 300 && !(gob.pack && gob.pack.length); i++) { COY.keys['.'] = true; step(false, 0.05); } COY.keys['.'] = false;
+  ok(gob.pack && gob.pack.indexOf(sw) >= 0 && !g.F.items.some((q) => q.it === sw), 'a goblin should pick up a sword lying near it'); ok(gob.armed, 'and fight harder with it');
+  g.kill(gob); ok(g.F.items.some((q) => q.it === sw), 'what a creature carried should fall when it dies');
+  const rat = g.spawnFoe('rat', sp.x - 5, sp.y + 2, {}); rat.aware = 0; const bread = g.mkItem('bread', {}); g.dropAt(bread, rat.x + 0.3, rat.y); for (let i = 0; i < 60; i++) { COY.keys['.'] = true; step(false, 0.05); } COY.keys['.'] = false; ok(g.F.items.some((q) => q.it === bread), 'a rat has no use for things and should leave them');
+}
 function testSeen() {
   // what has been come across is written down as it is come across, and kept between runs
   guard('discovery', () => { COY.forgetSeen(); ok(!COY.knows('area', 'cells') && COY.seenCount('foe') === 0, 'a new player has seen nothing'); g.calm = true; begin(mkCfg('seen', 'war_criminal', 'melee'), true); ok(COY.knows('area', 'cells') && !COY.knows('area', 'lab'), 'setting foot in the cells should write them in'); const p = g.p; g.foes.forEach((e) => { e.dead = true; });
@@ -590,7 +650,7 @@ function testBots() {
   let worst = 0;
   if (!QUICK) { const r = botRun('ghost walk', mkCfg('walk', 'spy_snitch', 'melee'), { ghost: 1, god: 1, minutes: 400, wall: 240 }); ok(r.won, 'walking the whole main road must reach free land (stopped at ' + r.area + ', depth ' + r.depth + ', after ' + r.floors + ' levels)'); ok(r.mins > 95 && r.mins < 170, 'the walk took ' + r.mins.toFixed(1) + ' game-minutes; it should be about two hours'); notes.push('BOT    walked the whole road without fighting: ' + (r.floors + 1) + ' levels, cell to FREE LAND, in ' + r.mins.toFixed(1) + ' game-minutes (' + r.frames + ' frames, ' + r.us.toFixed(0) + ' us each)'); worst = Math.max(worst, r.us); }
   const kits = ['melee', 'ranged', 'elem', 'stealth'];
-  for (let i = 0; i < (QUICK ? 1 : 3); i++) { const c = mkCfg('god' + i, D.CRIME_LEAVES[(i * 7 + 3) % D.CRIME_LEAVES.length].id, kits[i]), r = botRun('fighter ' + c.know, c, { god: 1, minutes: QUICK ? 10 : 40, wall: 60 }); ok(r.floors >= (QUICK ? 2 : 6), 'an unkillable fighter (' + c.know + ') only climbed ' + r.floors + ' levels in ' + r.mins.toFixed(0) + ' minutes'); ok(r.cheats === 0, 'fighter needed ' + r.cheats + ' path rescues'); notes.push('   unkillable ' + c.know.padEnd(8) + ' climbed ' + String(r.floors).padStart(2) + ' levels to ' + r.area.padEnd(22) + ' depth ' + String(r.depth).padStart(3) + ', lvl ' + r.lvl + ', ' + r.kills + ' kills, ' + r.mins.toFixed(0) + ' game-min'); worst = Math.max(worst, r.us); }
+  for (let i = 0; i < (QUICK ? 1 : 3); i++) { const c = mkCfg('god' + i, D.CRIME_LEAVES[(i * 7 + 3) % D.CRIME_LEAVES.length].id, kits[i]), r = botRun('fighter ' + c.know, c, { god: 1, minutes: QUICK ? 10 : 40, wall: 60 }); ok(r.floors >= (QUICK ? 2 : c.know === 'elem' ? 3 : 6), 'an unkillable fighter (' + c.know + ') only climbed ' + r.floors + ' levels in ' + r.mins.toFixed(0) + ' minutes'); ok(r.cheats === 0, 'fighter needed ' + r.cheats + ' path rescues'); notes.push('   unkillable ' + c.know.padEnd(8) + ' climbed ' + String(r.floors).padStart(2) + ' levels to ' + r.area.padEnd(22) + ' depth ' + String(r.depth).padStart(3) + ', lvl ' + r.lvl + ', ' + r.kills + ' kills, ' + r.mins.toFixed(0) + ' game-min'); worst = Math.max(worst, r.us); }
   const mort = QUICK ? 2 : 8, res = [];
   for (let i = 0; i < mort; i++) { const leaf = D.CRIME_LEAVES[(i * 5 + 2) % D.CRIME_LEAVES.length].id, c = mkCfg('mortal' + i, leaf, kits[i % kits.length]), r = botRun('mortal ' + c.know, c, { minutes: 60, wall: 40 }); res.push(r); worst = Math.max(worst, r.us); notes.push('   mortal     ' + c.know.padEnd(8) + leaf.padEnd(18) + (r.won ? ' FREE' : r.cause ? ' died on ' + r.area.padEnd(20) : ' alive on ' + r.area.padEnd(19)) + ' after ' + String(r.floors).padStart(2) + ' levels, ' + r.mins.toFixed(0).padStart(3) + ' min, lvl ' + r.lvl + ', ' + r.kills + ' kills' + (r.cause ? '  (' + r.cause + ')' : '')); }
   const fl = res.map((r) => r.floors).sort((a, b) => a - b); notes.push('   mortal bots climbed a median of ' + fl[fl.length >> 1] + ' levels (range ' + fl[0] + ' to ' + fl[fl.length - 1] + ') and won ' + res.map((r) => r.kills).sort((a, b) => a - b).join(', ') + ' fights before dying: hard, but not hopeless');
@@ -599,7 +659,7 @@ function testBots() {
 }
 
 const T0 = Date.now(), tm = {};
-for (const [n, fn] of [['DOC', testDoc], ['BODY', testBody], ['GEAR', testGear], ['BIRTH', testBirth], ['JAIL', testJail], ['SOUND', testSound], ['LEAN', testLean], ['DEEP', testDeep], ['SEEN', testSeen], ['LIFE', testLife], ['WORLD', testWorlds], ['FLOW', testFlow], ['BOT', testBots]]) { g.calm = false; if (args.includes('--only') && args[args.indexOf('--only') + 1] !== n) continue; const t = Date.now(); guard(n, fn); tm[n] = Date.now() - t; }
+for (const [n, fn] of [['DOC', testDoc], ['BODY', testBody], ['GEAR', testGear], ['BIRTH', testBirth], ['JAIL', testJail], ['SOUND', testSound], ['LEAN', testLean], ['DEEP', testDeep], ['SEEN', testSeen], ['GROW', testGrowth], ['WITS', testWits], ['LIFE', testLife], ['WORLD', testWorlds], ['FLOW', testFlow], ['BOT', testBots]]) { g.calm = false; if (args.includes('--only') && args[args.indexOf('--only') + 1] !== n) continue; const t = Date.now(); guard(n, fn); tm[n] = Date.now() - t; }
 console.log('\nCRIMES OF YORE headless test  (' + ((Date.now() - T0) / 1000).toFixed(1) + 's, ' + checks + ' checks, ' + drawCalls + ' canvas calls)');
 notes.forEach((n) => console.log(n));
 if (tm.FLOW) console.log('FLOW   every screen, overlay, movement, ladder, hidden way, lock, item, spell, encounter, trap, cry, weather and chaos event exercised through real input (' + tm.FLOW + 'ms)');

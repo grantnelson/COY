@@ -371,8 +371,8 @@
       var lv = g.skill(sp.sk), pw = p.d.spell + lv * 2.2 * (D.SPELL_POWER || 1), n = p.neg.imbued, r = g.rng(), free = false, ts, e, k;
       g.train(sp.sk, 8);
       if (n && r < n * 0.05) { free = true; pw *= 1.5; g.text(p, 'SURGE', '#c080ff', true); }
-      else if (n && r < n * 0.09) { g.log('The magic in your flesh twists the spell!', '#c080ff'); g.wild(); if (sp.hp) p.hp -= sp.hp; else p.fp -= sp.fp; return; }
-      if (!free) { if (sp.hp) { p.hp -= sp.hp; } else p.fp -= sp.fp; }
+      else if (n && r < n * 0.09) { g.log('The magic in your flesh twists the spell!', '#c080ff'); g.wild(); if (sp.hp) p.hp -= sp.hp * (g.bloodMul ? g.bloodMul() : 1); else p.fp -= sp.fp; return; }
+      if (!free) { if (sp.hp) { p.hp -= sp.hp * (g.bloodMul ? g.bloodMul() : 1); } else p.fp -= sp.fp; }
       if (g.flag('witch') && sp.sk === 'dark') pw *= 1.15;
       g.exercise('int', 0.2); g.noise(6); A.sfx(sp.sk === 'electric' ? 'zap' : sp.sk === 'water' ? 'frost' : 'cast');
       var ca = Math.cos(p.ang), sa = Math.sin(p.ang), bolt = function (o) { var v = o.v || 12; o.x = p.x + ca * 0.6; o.y = p.y + sa * 0.6; o.vx = ca * v; o.vy = sa * v; o.side = 'p'; o.life = 1.3; o.magic = 1; o.glow = 1; g.projs.push(o); };
