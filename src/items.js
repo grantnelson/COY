@@ -51,6 +51,7 @@
     else n = g.run.app[it.k].n;
     if (it.q > 1) { s = it.q + ' '; n = n.replace(/^(potion|scroll|loaf|piece)\b/, '$1s').replace(/^(\w+ )(potion|gem)$/, '$1$2s'); if (!/s\b/.test(n.split(' ')[0]) && !/(potions|scrolls|gems)/.test(n)) n += 's'; }
     if (it.bknown && cls !== 'key' && cls !== 'gem' && cls !== 'ammo' && cls !== 'food') s += (it.buc > 0 ? 'blessed ' : it.buc < 0 ? 'cursed ' : 'uncursed ');
+    if ((it.burnt || it.corr) && g.wearWords) s += g.wearWords(it);   // damage shows on the thing itself, known or not
     if (it.id && (cls === 'weapon' || cls === 'armor' || it.ench)) s += (it.ench >= 0 ? '+' : '') + it.ench + ' ';
     n = s + n;
     if (it.id && cls === 'wand') n += ' (' + it.charges + ')';
@@ -160,7 +161,8 @@
     switch (k) {
       case 'identify': if (b > 0 || g.rng() < 0.2) { g.identifyAll(); g.log('Everything in your pack is known to you.', '#a0d0ff'); } else { var un = p.inv.filter(function (x) { return !x.id || !g.isKnown(x); }); for (i = 0; i < (b < 0 ? 1 : 2) && un.length; i++) { var x = un.splice(g.rng.int(0, un.length - 1), 1)[0]; g.identify(x); g.log('It is ' + g.itemName(x) + '.', '#a0d0ff'); } } break;
       case 'enchwep': e = p.eq.weapon; if (!e) { g.log('Your hands twitch.'); break; } e.ench += b < 0 ? -1 : (b > 0 ? 2 : 1); if (b >= 0 && e.buc < 0) e.buc = 0; g.log('Your ' + g.itemName(e, true) + ' glows ' + (b < 0 ? 'black' : 'blue') + '.', '#a0d0ff'); break;
-      case 'encharm': var ws = ['body', 'head', 'cloak', 'hands', 'feet', 'offhand'].map(function (s) { return p.eq[s]; }).filter(function (x) { return x && D.ITEMS[x.k].cls === 'armor'; }); if (!ws.length) { g.log('Your skin glows, then fades.'); break; } e = g.rng.pick(ws); e.ench += b < 0 ? -1 : (b > 0 ? 2 : 1); if (b >= 0 && e.buc < 0) e.buc = 0; g.log('Your ' + g.itemName(e, true) + ' glows ' + (b < 0 ? 'black' : 'silver') + '.', '#a0d0ff'); break;
+      case 'encharm': var ws = ['body', 'head', 'cloak', 'hands', 'feet', 'offhand'].map(function (s) { return p.eq[s]; }).filter(function (x) { return x && D.ITEMS[x.k].cls === 'armor'; }); if (!ws.length) { g.log('Your skin glows, then fades.'); break; } if (b >= 0 && g.wearOf) { var hurtW = ws.filter(function (x) { return g.wearOf(x) > 0; }); if (hurtW.length) ws = hurtW; }   // the scroll goes first to what is damaged
+        e = g.rng.pick(ws); e.ench += b < 0 ? -1 : (b > 0 ? 2 : 1); if (b >= 0 && e.buc < 0) e.buc = 0; var mended = b >= 0 && g.mendOne ? g.mendOne(e) : 0; g.log('Your ' + g.itemName(e, true) + ' glows ' + (b < 0 ? 'black' : 'silver') + (mended ? ', and is whole again.' : '.'), '#a0d0ff'); break;
       case 'uncurse': i = g.uncurse(b > 0); g.log(i ? 'You feel as though someone is helping you.' : 'You feel as though you need help less than you thought.', '#a0d0ff'); break;
       case 'teleport': g.teleportHero(); break;
       case 'mapping': g.mapArea(); g.log('A map coalesces in your mind.', '#a0d0ff'); break;

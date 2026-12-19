@@ -89,7 +89,7 @@
     if (eq.ring1 && eq.ring1.k === 'r_might') a.str += eq.ring1.ench; if (eq.ring2 && eq.ring2.k === 'r_might') a.str += eq.ring2.ench;
     if (p.st.might) a.str += 3; if (p.nut < 50) a.str -= 2;
     for (k in a) a[k] = Math.max(0, a[k]); d.a = a;
-    g.SLOTS.forEach(function (s) { var it = eq[s]; if (!it) return; var df = D.ITEMS[it.k]; if (df.cls === 'armor') { ac += df.ac + (it.ench || 0); warm += df.warm || 0; noisy += df.noisy || 0; stealth += df.stealth || 0; focus += df.focus || 0; } if (it.k === 'r_prot') ac += it.ench; });
+    g.SLOTS.forEach(function (s) { var it = eq[s]; if (!it) return; var df = D.ITEMS[it.k]; if (df.cls === 'armor') { ac += df.ac + (it.ench || 0) - (g.wearLoss ? g.wearLoss(it) : 0); warm += df.warm || 0; noisy += df.noisy || 0; stealth += df.stealth || 0; focus += df.focus || 0; } if (it.k === 'r_prot') ac += it.ench; });
     if (p.st.stone) ac += 5;
     d.ac = ac; d.warm = warm; d.noisy = noisy;
     d.maxHp = Math.max(8, Math.round((46 + a.end * 6 + p.lvl * 6 + p.hpBonus) * p.hpMul * (1 - n.cancer * 0.08) * (n.age > 60 ? 0.95 : 1) * (g.flag('plutonium') ? 0.9 : 1)));
@@ -369,7 +369,7 @@
       case 'bleed': if (g.rng() < 0.35) g.status(p, 'bleed', 8, 1 + g.area.tier * 0.15); break;
       case 'drain': p.fp = Math.max(0, p.fp - 3); break;
       case 'poison': if (g.rng() < 0.4) g.status(p, 'poison', 8, 1 + g.area.tier * 0.2); break;
-      case 'corrode': var b = p.eq.body; if (b && g.rng() < 0.2 && b.ench > -3) { b.ench--; g.recalc(); g.log('Your ' + g.itemName(b, true) + ' corrodes!', '#ff9060'); } break;
+      case 'corrode': if (g.erode) g.erode('corr', false, true); else { var b = p.eq.body; if (b && g.rng() < 0.2 && b.ench > -3) { b.ench--; g.recalc(); g.log('Your ' + g.itemName(b, true) + ' corrodes!', '#ff9060'); } } break;   // acid eats whatever it lands on, metal or not
       case 'hold': if (g.rng() < 0.4) { g.status(p, 'held', 2.2); g.log('You are held fast!', '#ff9060'); } break;
       case 'stealgold': if (p.gold > 0) { var st = Math.min(p.gold, 10 + g.rng.int(0, 20 + g.area.tier * 4)); p.gold -= st; e.thief = true; g.status(e, 'fear', 7); g.log('The ' + def.n + ' takes ' + st + ' gold and runs!', '#ff9060'); e.carries = null; e.loot = st; } break;
       case 'chill': p.cold = Math.min(1, p.cold + 0.15); g.status(p, 'slow', 3); break;

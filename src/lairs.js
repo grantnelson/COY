@@ -78,6 +78,7 @@
     smith: function (n) { var p = g.p, w = p.eq.weapon, bd = p.eq.body, small = p.inv.filter(function (it) { return it.size; })[0];
       return [svc('Sharpen my weapon (+1)', 90 + (w ? (w.ench || 0) * 60 : 0), w && (w.ench || 0) < 5, function () { w.ench = (w.ench || 0) + 1; return 'She will bite deeper now.'; }),
         svc('Reinforce my armour (+1)', 90 + (bd ? (bd.ench || 0) * 60 : 0), bd && (bd.ench || 0) < 5, function () { bd.ench = (bd.ench || 0) + 1; return 'It will turn one more blade than it did.'; }),
+        svc('Mend what fire and venom have done to my armour', g.mendCost ? g.mendCost() : 0, !!(g.mendCost && g.mendCost() > 0), function () { g.mendAll(); return 'Scoured, patched and oiled. Keep out of the fire.'; }),
         svc('Refit ' + (small ? g.itemName(small) : 'ill-sized gear') + ' to my frame', 140, !!small, function () { delete small.size; delete small.sizeN; return 'Cut down, let out, riveted. It is yours now.'; })]; },
     priest: function (n) { var p = g.p, cursed = p.inv.filter(function (it) { return it.buc < 0; }), worn = g.SLOTS.map(function (s) { return p.eq[s]; }).filter(function (it) { return it && it.buc <= 0; })[0];
       return [svc('Lift the curses I carry', 80, cursed.length > 0, function () { cursed.forEach(function (it) { it.buc = 0; it.bknown = true; }); return 'Go, and carry less.'; }),

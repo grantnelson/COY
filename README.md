@@ -37,6 +37,15 @@ No dependencies, no asset files: open `index.html` in a browser.
 * **Wands.** 24 kinds with charges, after the old roguelikes: striking, magic missile, fire, cold, lightning, sleep,
   slow, speed, opening, locking, digging, light, probing, secret door detection, enlightenment, undead turning,
   cancellation, create monster, make invisible, teleport away, polymorph, death, wishing, nothing.
+* **v0.12, Burnt and Corroded.** Fire and poison wear armour, after NetHack's erosion (`src/wear.js`, numbers in
+  `D.WEAR`). A fire touch (fire damage taken, catching fire, 2 s of burning, a brazier walked into) burns one worn piece
+  20% of the time; a poison touch (poisoned, venom, poison damage) corrodes one 6% of the time; a sludge's acid 12% per
+  hit. Metal resists fire (x0.3), cloth and leather resist poison (x0.4), blessed resists half, the hazard suit is
+  proof, `r_fire` and `a_poison` protect the gear as well as the body. Three steps each (`it.burnt`, `it.corr`), one
+  armour point a step and never more than the piece gives; past that a 10% chance of -1 enchantment, floor -3. At most
+  one touch of each kind per second. Fire damage sets you alight 35% of the time. Smiths mend for 35 gold a step; a
+  scroll of enchant armour mends the piece it lands on and prefers a damaged one. The old `corrode` attack (20% for -1
+  enchantment on the body) now uses this. Measured with a hero healed every step: 0.4 to 0.8 steps per 100 hits taken.
 * **v0.11, Likenesses of the Dead.** Quickplay on the menu (`src/quick.js`, `COY.quickCfg`): everything random, straight
   into the cell, two extra bandages, a die in the Hall of Records. Each record keeps a portrait of the prisoner at the
   end (`COY.portrait`): the hero's own model rendered once at a larger size, cropped, and stored as a WebP data URL of
@@ -218,6 +227,7 @@ workflow, with `all` or a version. Try it locally with `DRY=1 WHICH=all node too
     node test/headless.js --only SOUND  (a theme for every room and person, long forms, the effect bank, toughness)
     node test/headless.js --only LEAN   (two books, bare kits, hair and beards, no gate, key and irons)
     node test/headless.js --only DEEP   (history, the nine pages, the Name, the ward, bones, visitors, textures, menu art)
+    node test/headless.js --only WEAR   (words, armour cost and cap, odds by material, sources, rings, braziers, mending)
     node test/headless.js --only QUICK  (quickplay deals every crime legally, two bandages, the record's mark, likeness and state)
     node test/headless.js --only GROW   (experience, kill credit, fading, level 30, the tree and its rules, deeper creatures, arrows)
     node test/headless.js --only WITS   (who has wits, wand odds, a kobold zapping, a goblin taking a sword, drops)

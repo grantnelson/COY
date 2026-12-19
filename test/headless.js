@@ -437,6 +437,43 @@ function testQuick() {
   { const C = COY.states.create; C.enter(); C.body.neg.gender = 0; C.look.beard = 3; ok(C.cfg().look.beard === 3, 'the beard chosen at creation was being dropped'); C.look.beard = 0; }
   COY.store.set('coy_records', []);
 }
+function testWear() {
+  const W = D.WEAR, dress = (ks) => { const p = g.p; ['offhand', 'body', 'head', 'cloak', 'hands', 'feet'].forEach((sl) => { p.eq[sl] = null; }); p.inv = p.inv.filter((it) => D.ITEMS[it.k].cls !== 'armor'); return ks.map((k) => { const it = g.mkItem(k, { buc: 0 }); it.buc = 0; it.ench = 0; delete it.burnt; delete it.corr; g.give(it, true); if (!g.slotOf(it)) g.equip(it); ok(!!g.slotOf(it), 'test could not wear ' + k); return it; }); };
+  begin(mkCfg('wear', 'war_criminal', 'melee')); g.calm = true; const p = g.p; g.freeIrons && g.freeIrons();
+  // the words and the cost
+  let [lea] = dress(['leather']); const ac0 = p.d.ac, plain = g.itemName(lea);
+  lea.burnt = 1; g.recalc(); ok(/^burnt /.test(g.itemName(lea).replace(/^(uncursed|blessed|cursed) /, '')) || /burnt/.test(g.itemName(lea)), 'a burnt thing should say so: ' + g.itemName(lea)); ok(p.d.ac === ac0 - 1, 'one step of burning costs one point of armour');
+  lea.burnt = 2; ok(/charred/.test(g.itemName(lea)), 'the second step is charred: ' + g.itemName(lea)); lea.burnt = 3; lea.corr = 2; g.recalc(); ok(/thoroughly charred/.test(g.itemName(lea)) && /very corroded/.test(g.itemName(lea)), 'both kinds show: ' + g.itemName(lea));
+  ok(p.d.ac === ac0 - D.ITEMS.leather.ac, 'a piece can lose no more armour than it gives (' + ac0 + ' -> ' + p.d.ac + ')'); ok(g.wearLoss(lea) === D.ITEMS.leather.ac, 'wearLoss is capped at the piece');
+  // a ruined piece may lose enchantment, never below the floor, and is never destroyed
+  lea.corr = 0; lea.ench = 1; for (let i = 0; i < 400; i++) g.erode('burnt', true); ok(lea.burnt === 3 && lea.ench === W.enchFloor && g.slotOf(lea), 'a ruined piece weakens to ' + W.enchFloor + ' and no further, and is still worn (ench ' + lea.ench + ')');
+  // mending: the smith's price and the scroll
+  lea.ench = 0; lea.burnt = 2; lea.corr = 1; g.recalc(); ok(g.mendCost() === 3 * W.mend, 'mending costs ' + W.mend + ' a step'); ok(g.mendAll() === 3 && !g.wearOf(lea) && p.d.ac === ac0 && g.itemName(lea) === plain, 'the smith makes it whole');
+  { const [a, b] = dress(['leather', 'cap']); b.corr = 2; g.recalc(); const sc = g.mkItem('encharm', { buc: 0 }); sc.buc = 0; g.give(sc, true); g.read(sc); for (let i = 0; i < 200 && p.act; i++) { COY.keys['.'] = true; step(false, 0.05); } COY.keys['.'] = false; ok(!g.wearOf(b) && b.ench === 1 && a.ench === 0, 'a scroll of enchant armour should go to the damaged piece and make it whole (cap wear ' + g.wearOf(b) + ', ench ' + b.ench + ')'); }
+  // odds: cloth burns, metal mostly does not; metal corrodes, cloth less; blessed resists; the hazard suit is proof
+  const rate = (k, kind, buc) => { const [it] = dress([k]); it.buc = buc || 0; let n = 0; const N = 6000; for (let i = 0; i < N; i++) { it.burnt = 0; it.corr = 0; const lg = g.log; g.log = () => {}; if (g.erode(kind)) n++; g.log = lg; } it.burnt = 0; it.corr = 0; return n / N; };
+  const lf = rate('leather', 'burnt'), pf = rate('plate', 'burnt'), lp = rate('leather', 'corr'), pp = rate('plate', 'corr'), bf = rate('leather', 'burnt', 1), hz = rate('hazard', 'burnt') + rate('hazard', 'corr');
+  ok(Math.abs(lf - W.fire) < 0.03 && Math.abs(pf - W.fire * W.metalFire) < 0.02, 'leather should burn ' + W.fire + ' of the time and plate ' + (W.fire * W.metalFire).toFixed(2) + ' (' + lf.toFixed(3) + ', ' + pf.toFixed(3) + ')');
+  ok(Math.abs(pp - W.poison) < 0.03 && Math.abs(lp - W.poison * W.softPoison) < 0.02, 'plate should corrode ' + W.poison + ' of the time and leather ' + (W.poison * W.softPoison).toFixed(2) + ' (' + pp.toFixed(3) + ', ' + lp.toFixed(3) + ')');
+  ok(Math.abs(bf - lf * (1 - W.blessed)) < 0.03, 'blessed armour should resist half the time (' + bf.toFixed(3) + ')'); ok(hz === 0, 'the hazard suit is proof against both');
+  { const [it] = dress(['leather']); let n = 0; for (let i = 0; i < 6000; i++) { it.corr = 0; const lg = g.log; g.log = () => {}; if (g.erode('corr', false, true)) n++; g.log = lg; } it.corr = 0; ok(Math.abs(n / 6000 - W.acid) < 0.02, 'acid should eat leather ' + W.acid + ' of the time, metal or not (' + (n / 6000).toFixed(3) + ')'); ok(/g\.erode\('corr', false, true\)/.test(SRC), 'the sludge\u2019s acid should use the wear system'); }
+  // the sources: each of these is a fire or a poison touch
+  const touches = (kind, fn) => { dress(['leather', 'cap', 'boots']); p.st = {}; p.venom = 0; p.hp = p.d.maxHp = 9999; g.run.wear = { fire: 0, poison: 0, steps: 0, ench: 0 }; g.run.time += 5; fn(); return g.run.wear[kind]; };
+  ok(touches('fire', () => { let n = 0; while (!g.run.wear.fire && n++ < 60) { g.run.time += 2; g.hurt(5, 'a test flame', 'fire'); } }) >= 1, 'fire damage should test your armour');
+  ok(touches('fire', () => g.status(p, 'burn', 3, 1)) === 1, 'catching fire should test your armour'); ok(touches('fire', () => { g.status(p, 'burn', 3, 1); g.status(p, 'burn', 3, 1); g.status(p, 'burn', 3, 1); }) === 1, 'one fire, one test: not three');
+  ok(touches('poison', () => g.status(p, 'poison', 6, 1)) === 1, 'being poisoned should test your armour'); ok(touches('poison', () => { let n = 0; while (!g.run.wear.poison && n++ < 60) { g.run.time += 2; g.hurt(5, 'a test venom', 'poison'); } }) >= 1, 'poison damage should test your armour');
+  ok(touches('fire', () => g.hurt(5, 'a test blade', 'slash')) === 0 && touches('poison', () => g.hurt(5, 'a test blade', 'slash')) === 0, 'a sword is neither fire nor poison');
+  { let lit = 0; for (let i = 0; i < 300; i++) { p.st = {}; p.hp = 9999; g.run.time += 2; const lg = g.log; g.log = () => {}; g.hurt(5, 'a test flame', 'fire'); g.log = lg; if (p.st.burn) lit++; } ok(lit > 300 * W.ignite * 0.6 && lit < 300 * W.ignite * 1.4 + 20, 'fire should set you alight about ' + W.ignite + ' of the time it hurts you (' + lit + ' of 300)'); }
+  // rings and amulets that protect the body protect the gear
+  { const ring = g.mkItem('r_fire', { buc: 0 }); ring.buc = 0; g.give(ring, true); g.equip(ring); ok(!!g.wearing('r_fire'), 'test could not wear the ring'); ok(touches('fire', () => { for (let i = 0; i < 20; i++) { g.run.time += 2; g.status(p, 'burn', 3, 1); delete p.st.burn; } }) === 0, 'a ring of fire resistance should keep your armour from burning'); g.unequip ? g.unequip(ring) : null; ['ring1', 'ring2'].forEach((sl) => { if (p.eq[sl] === ring) p.eq[sl] = null; }); }
+  // walking into a brazier burns; standing beside one does not
+  { const F = g.F; let s = null; for (let t = 0; t < 4000 && !s; t++) { const x = Math.floor(3 + Math.random() * (F.n - 6)) + 0.5, y = Math.floor(3 + Math.random() * (F.n - 6)) + 0.5; let free = true; for (let d = 0; d <= 3; d++) if (!F.free(x + d, y, 0.4)) free = false; if (free && !F.props.some((q) => Math.hypot(q.x - x, q.y - y) < 4)) s = { x, y }; } ok(!!s, 'test needs open floor');
+    const br = { id: 'brazier', v: 0, x: s.x + 2, y: s.y, rot: 0 }; F.props.push(br); const bi = Math.floor(br.y) * F.n + Math.floor(br.x), b0 = F.block[bi]; F.block[bi] = 1; dress(['leather']); p.st = {}; g.recalc(); p.hp = p.d.maxHp; put({ x: s.x + 1.2, y: s.y }); p.ang = 0; g.foes.forEach((e) => { e.dead = true; e.gone = true; }); g.foes.length = 0; g.run.wear = { fire: 0, poison: 0, steps: 0, ench: 0 };
+    for (let i = 0; i < 60; i++) { COY.keys['.'] = true; step(false, 0.05); } COY.keys['.'] = false; ok(g.run.wear.fire === 0 && !p.st.burn, 'standing beside a brazier should not burn you');
+    const hb = p.hp; COY.keys.d = true; for (let i = 0; i < 40; i++) step(false, 0.05); COY.keys.d = false; ok(p.hp < hb && g.run.wear.fire >= 1, 'walking into a brazier should burn you (hp ' + hb + ' -> ' + p.hp + ', at ' + (br.x - p.x).toFixed(2) + ')'); F.props.splice(F.props.indexOf(br), 1); F.block[bi] = b0; }
+  // the smith offers to mend it
+  ok(/Mend what fire and venom/.test(SRC) && /Mend my burnt and corroded/.test(SRC), 'both smiths should offer mending');
+}
 function testSeen() {
   // what has been come across is written down as it is come across, and kept between runs
   guard('discovery', () => { COY.forgetSeen(); ok(!COY.knows('area', 'cells') && COY.seenCount('foe') === 0, 'a new player has seen nothing'); g.calm = true; begin(mkCfg('seen', 'war_criminal', 'melee'), true); ok(COY.knows('area', 'cells') && !COY.knows('area', 'lab'), 'setting foot in the cells should write them in'); const p = g.p; g.foes.forEach((e) => { e.dead = true; });
@@ -703,7 +740,7 @@ function testBots() {
 }
 
 const T0 = Date.now(), tm = {};
-for (const [n, fn] of [['DOC', testDoc], ['BODY', testBody], ['GEAR', testGear], ['BIRTH', testBirth], ['JAIL', testJail], ['SOUND', testSound], ['LEAN', testLean], ['DEEP', testDeep], ['SEEN', testSeen], ['QUICK', testQuick], ['GROW', testGrowth], ['WITS', testWits], ['LIFE', testLife], ['WORLD', testWorlds], ['FLOW', testFlow], ['BOT', testBots]]) { g.calm = false; if (args.includes('--only') && args[args.indexOf('--only') + 1] !== n) continue; const t = Date.now(); guard(n, fn); tm[n] = Date.now() - t; }
+for (const [n, fn] of [['DOC', testDoc], ['BODY', testBody], ['GEAR', testGear], ['BIRTH', testBirth], ['JAIL', testJail], ['SOUND', testSound], ['LEAN', testLean], ['DEEP', testDeep], ['SEEN', testSeen], ['WEAR', testWear], ['QUICK', testQuick], ['GROW', testGrowth], ['WITS', testWits], ['LIFE', testLife], ['WORLD', testWorlds], ['FLOW', testFlow], ['BOT', testBots]]) { g.calm = false; if (args.includes('--only') && args[args.indexOf('--only') + 1] !== n) continue; const t = Date.now(); guard(n, fn); tm[n] = Date.now() - t; }
 console.log('\nCRIMES OF YORE headless test  (' + ((Date.now() - T0) / 1000).toFixed(1) + 's, ' + checks + ' checks, ' + drawCalls + ' canvas calls)');
 notes.forEach((n) => console.log(n));
 if (tm.FLOW) console.log('FLOW   every screen, overlay, movement, ladder, hidden way, lock, item, spell, encounter, trap, cry, weather and chaos event exercised through real input (' + tm.FLOW + 'ms)');
