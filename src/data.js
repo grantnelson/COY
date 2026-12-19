@@ -114,7 +114,7 @@
     { id: 'barter', n: 'Bartering', col: [190, 170, 80], d: 'Everything is for sale.', kit: ['club', 'finecoat', 'gold120'], look: { hat: 'feather', purse: 1, weapon: 'club' }, skills: [
       S('dealing', 'Dealing', 'Buy for less, sell for more.'), S('charisma', 'Charisma', 'Encounters go your way; beasts and people follow you.'),
       S('eccentricity', 'Eccentricity', 'Strange offers, stranger luck.')] },
-    { id: 'fishing', n: 'Fishing', col: [60, 130, 150], d: 'Patience by dark water.', kit: ['rod', 'spear', 'bread', 'bread'], look: { hat: 'straw', weapon: 'rod' }, skills: [
+    { id: 'fishing', n: 'Fishing', col: [60, 130, 150], d: 'Patience by dark water.', kit: ['gutknife', 'rod'], look: { hat: 'straw', weapon: 'gutknife' }, skills: [
       S('castdist', 'Casting Distance', 'Reach the deep water where the strange things are.'), S('castspeed', 'Casting Speed', 'Less time per cast.'),
       S('fishsense', 'Fish Sensitivity', 'Feel the bite; lose fewer catches.')] }
   ];

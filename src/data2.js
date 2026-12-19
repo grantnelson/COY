@@ -95,7 +95,8 @@
   I('club', 'weapon', 'club', { dmg: [3, 7], dt: 'blunt', reach: 1.2, t: 0.55, w: 3, cost: 4, p: 12 });
   I('mace', 'weapon', 'mace', { dmg: [3, 9], dt: 'blunt', reach: 1.2, t: 0.6, w: 4, cost: 30, tier: 3 });
   I('warhammer', 'weapon', 'war hammer', { dmg: [6, 14], dt: 'blunt', reach: 1.4, t: 0.85, w: 7, cost: 70, two: 1, tier: 8, p: 5 });
-  I('dagger', 'weapon', 'dagger', { dmg: [3, 6], dt: 'pierce', reach: 1.0, t: 0.34, w: 1, cost: 12, p: 12, thrown: 1 });
+  I('dagger', 'weapon', 'dagger', { dmg: [3, 6], dt: 'pierce', reach: 1.0, t: 0.34, w: 1, cost: 12, p: 12, thrown: 1, finesse: 1 });
+  I('gutknife', 'weapon', 'gutting knife', { dmg: [3, 6], dt: 'pierce', reach: 1.0, t: 0.36, w: 1, cost: 6, p: 5, finesse: 1 });   // what a fisher has in the hand; the rod is for fish
   I('shortsword', 'weapon', 'short sword', { dmg: [3, 8], dt: 'pierce', reach: 1.2, t: 0.45, w: 2, cost: 30, tier: 2 });
   I('spear', 'weapon', 'spear', { dmg: [3, 9], dt: 'pierce', reach: 2.1, t: 0.62, w: 3, cost: 25, tier: 2, thrown: 1 });
   I('longsword', 'weapon', 'long sword', { dmg: [4, 11], dt: 'slash', reach: 1.5, t: 0.56, w: 3, cost: 60, tier: 5 });

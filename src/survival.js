@@ -37,7 +37,7 @@
   };
   var quaff0 = g.quaff; if (quaff0) g.quaff = function (it) { var k = it.k, r = quaff0.apply(g, arguments); g.p.water = Math.min(1000, g.p.water + (k === 'water' ? 450 : 140)); return r; };
   var start0 = g.start;
-  g.start = function () { var r = start0.apply(g, arguments), p = g.p; p.water = 1000; p.breath = 100; p.venom = 0; g.shadowT = 50; g.give(g.mkItem('waterskin', { buc: 0 }), true); g.run.known.waterskin = true; ['cookedmeat', 'cookedfish', 'antivenom', 'pie', 'ale'].forEach(function (k) { g.run.known[k] = true; }); return r; };
+  g.start = function () { var r = start0.apply(g, arguments), p = g.p; p.water = 1000; p.breath = 100; p.venom = 0; g.shadowT = 50; g.give(g.mkItem('waterskin', { buc: 0 }), true); g.run.known.waterskin = true; var bd0 = g.mkItem('bandage', { buc: 0 }); bd0.q = 1; bd0.buc = 0; g.give(bd0, true);   /* v0.13.2: one bandage in every locker */ ['cookedmeat', 'cookedfish', 'antivenom', 'pie', 'ale'].forEach(function (k) { g.run.known[k] = true; }); return r; };
 
   // ------------------------------------------------------------------ magic gear keeps its secrets until it is identified
   var ld0 = g.lootDrop; if (ld0) g.lootDrop = function (e) { var it = ld0.apply(g, arguments); if (it && it.rar > 0) { it.unid = 1; it.id = false; } return it; };
@@ -49,8 +49,13 @@
   g.threat = function () { return g.p ? 1 + Math.min(1.5, g.run.time / 60 * 0.013) : 1; };   // the world hardens with the hours, not with a level
   // The sheets were written for a hero who gained levels. There are none now, so the weak are raised a great deal and the strong (already deadly) hardly at all.
   D.FOE_HP = [1.3, 2.3, 5]; D.FOE_DMG = [1.0, 2.0, 4];   // floor, extra for a first-level creature, how fast the extra fades with creature level
-  D.foeHp = function (lv) { return D.FOE_HP[0] + D.FOE_HP[1] * Math.exp(-(lv - 1) / D.FOE_HP[2]); }; D.foeDmg = function (lv) { return D.FOE_DMG[0] + D.FOE_DMG[1] * Math.exp(-(lv - 1) / D.FOE_DMG[2]); };
-  D.START_EASE = [0.85, 0.8];   // the row you wake on is the gaol's dregs: a little less health, a little less bite, while you find your feet
+  D.foeHp = function (lv) { var v = D.FOE_HP[0] + D.FOE_HP[1] * Math.exp(-(lv - 1) / D.FOE_HP[2]); return D.FOE_CAP ? Math.min(D.FOE_CAP[0], v) : v; }; D.foeDmg = function (lv) { var v = D.FOE_DMG[0] + D.FOE_DMG[1] * Math.exp(-(lv - 1) / D.FOE_DMG[2]); return D.FOE_CAP ? Math.min(D.FOE_CAP[1], v) : v; };
+  // How long a floor leaves you alone before things start crawling out of the dark behind you. A new prisoner needs a minute's rest after every fight, so the first
+  // floors give more time and send their things less often (v0.13.2). From the fourth stage of the road on, it is as it was: two minutes.
+  D.LINGER_GRACE = [360, 120, 240, 60]; D.LINGER_EARLY = [3, 1.5];   // the row you wake on; any other floor; extra on the first stage; how much of that extra each later stage takes away. Below stage 3, arrivals are 1.5 times further apart
+  D.lingerGrace = function (home, tier) { return home ? D.LINGER_GRACE[0] : D.LINGER_GRACE[1] + Math.max(0, D.LINGER_GRACE[2] - tier * D.LINGER_GRACE[3]); };
+  D.REST_RATE = 0.015;   // share of your health and Focus that a second of rest gives back (was 0.012)
+  D.START_EASE = [0.75, 0.7];   // the row you wake on is the gaol's dregs: a little less health, a little less bite, while you find your feet
   D.SPELL_POWER = 0.5; D.SPELL_COST = 1.6; D.BLOOD_COST = 1.6; D.CAST_TIME = 1.4; D.FOCUS_REGEN = 0.5;
   D.SPELLS.forEach(function (sp) { if (sp.fp) sp.fp = Math.round(sp.fp * D.SPELL_COST); if (sp.hp) sp.hp = Math.round(sp.hp * D.BLOOD_COST); });
   var act0 = g.act, cast0 = g.cast, spelling = 0; g.act = function (name, dur, fn, at) { return act0.call(g, name, spelling ? dur * D.CAST_TIME : dur, fn, at); };   // spells only: prayers and wands are as quick as they were
@@ -173,7 +178,7 @@
       } }
     // out of the shadows: stay on a floor and it stops being empty
     F.linger = (F.linger || 0) + dt; g.shadowT = (g.shadowT === undefined ? 50 : g.shadowT) - dt;
-    if (g.shadowT <= 0 && !g.ghost && !g.calm) { var grace = F.id === (run.startFid || 'cells#0') ? 240 : 120; g.shadowT = clamp(70 - F.linger / 16 - (F.tier || 0) * 0.8, 20, 70) * (0.8 + g.rng() * 0.4);
+    if (g.shadowT <= 0 && !g.ghost && !g.calm) { var tr = F.tier || 0, grace = D.lingerGrace(F.id === (run.startFid || 'cells#0'), tr); g.shadowT = clamp(70 - F.linger / 16 - tr * 0.8, 20, 70) * (0.8 + g.rng() * 0.4) * (tr < D.LINGER_EARLY[0] ? D.LINGER_EARLY[1] : 1);
       if (F.linger > grace && g.foes.filter(function (e2) { return !e2.dead; }).length < 30 && !(g.eventAt && g.eventAt(p.x, p.y))) { var grp = clamp(1 + Math.floor((F.linger - grace) / 260), 1, (F.tier || 0) < 3 ? 2 : 4), made = 0, base = null;
         for (var t = 0; t < 50 && !base; t++) { var a = g.rng() * 6.283, r = 7 + g.rng() * 7, sx = p.x + Math.cos(a) * r, sy = p.y + Math.sin(a) * r, si = Math.floor(sy) * F.n + Math.floor(sx); if (sx < 2 || sy < 2 || sx >= F.n - 2 || sy >= F.n - 2 || !F.free(sx, sy, 0.4) || F.d0[si] < 0 || (g.fieldF === F && F.field[si] < 0) || F.sees(sx, sy) || F.water[si]) continue; var lit = false; for (var l = 0; l < F.lights.length; l++) if (Math.abs(F.lights[l].x - sx) + Math.abs(F.lights[l].y - sy) < F.lights[l].r * 0.8) { lit = true; break; } if (!lit) base = { x: sx, y: sy }; }
         if (base) { var main = g.rng.weighted ? g.rng.weighted(F.def.foes, function (f) { return f[1]; })[0] : F.def.foes[0][0]; if (D.FOES[main] && D.FOES[main].boss) main = F.def.foes[0][0];

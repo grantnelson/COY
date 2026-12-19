@@ -8,13 +8,13 @@
   'use strict';
   var COY = root.COY, D = COY.data, g = COY.game, G = COY.gfx, A = COY.audio, UI = COY.ui, T = G.text, W = COY.W, H = COY.H, fl = Math.floor;
   D.MAX_LEVEL = 30;
-  D.HERO_HP = 0.55; D.HERO_FP = 0.6; D.LEVEL_HP = 1; D.LEVEL_FP = 0.4; D.LEVEL_MAGIC = 0.05; D.LEVEL_SHOT = 0.04;   // spells and shots grow with the one who makes them; a blade grows with the blade            // you begin with less of both; levels and talents give it back
+  D.HERO_HP = 0.6; D.HERO_FP = 0.6; D.LEVEL_HP = 1; D.LEVEL_FP = 0.4; D.LEVEL_MAGIC = 0.05; D.LEVEL_SHOT = 0.04;   // spells and shots grow with the one who makes them; a blade grows with the blade            // you begin with less of both; levels and talents give it back
   D.XP_BASE = 15; D.XP_POW = 1.8;              // 15 to reach the second level, as in WazHack; then XP_BASE * level ^ XP_POW for each level after
   D.XP_FULL = 12; D.XP_GONE = 60;              // a kind of creature is worth full experience for the first 12, then less, and nothing from the 60th
   // Now that the hero grows, the road must grow faster. Every creature is stronger the further along the road it stands, whatever its sheet says,
   // and the weakest are no longer raised as far as they were when there were no levels at all.
   D.TIER_HP = 0.085; D.TIER_DMG = [0.04, 0.001]; D.THREAT = [0.009, 1.0];   // hp per tier; bite per tier and per tier squared; the hours harden the world by this much a minute, up to this much
-  D.FOE_HP = [1.3, 1.5, 5]; D.FOE_DMG = [1.0, 1.2, 4];   // (v0.13.1: this line had been swallowed by the comment above since v0.10, so the weakest creatures were never softened)
+  D.FOE_HP = [1.3, 1.5, 5]; D.FOE_DMG = [1.0, 1.2, 4]; D.FOE_CAP = [2.1, 1.8];   // v0.13.2: the raise is capped, which touches only creatures of the first three or four levels: they die in fewer blows and bite a little less (v0.13.1: this line had been swallowed by the comment above since v0.10, so the weakest creatures were never softened)
   D.xpNeed = function (lv) { return Math.round(D.XP_BASE * Math.pow(lv, D.XP_POW)); };
   D.xpOf = function (def) { return Math.max(1, Math.round((1 + Math.pow(def.lv || 1, 1.5) * 1.6) * (def.boss ? 6 : 1))); };
   D.xpFade = function (n) { return n <= D.XP_FULL ? 1 : Math.max(0, 1 - (n - D.XP_FULL) / (D.XP_GONE - D.XP_FULL)); };

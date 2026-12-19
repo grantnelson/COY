@@ -162,7 +162,7 @@
       p.moving = false; return;
     }
     if (st.held || st.sleep || st.stun) { p.moving = false; return; }
-    if (g.restT > 0) { g.restT -= dt; p.hp = Math.min(d.maxHp, p.hp + d.maxHp * 0.012 * dt * (p.nut > 50 ? 1 : 0.2)); p.fp = Math.min(d.maxFp, p.fp + d.maxFp * 0.012 * dt); p.nut -= dt * 0.5; var woke = g.moveV || g.foes.some(function (e) { return !e.dead && !e.tame && e.aware >= 2 && g.hostile(e) && g.dist(e, p) < 14; }); if (woke || (p.hp >= d.maxHp && p.fp >= d.maxFp) || g.restT <= 0) { g.restT = 0; g.log(woke && !g.moveV ? 'Something is coming. You scramble up.' : 'You rise.', woke && !g.moveV ? '#ff9060' : '#a0d0ff'); } }
+    if (g.restT > 0) { g.restT -= dt; p.hp = Math.min(d.maxHp, p.hp + d.maxHp * (D.REST_RATE || 0.012) * dt * (p.nut > 50 ? 1 : 0.2)); p.fp = Math.min(d.maxFp, p.fp + d.maxFp * (D.REST_RATE || 0.012) * dt); p.nut -= dt * 0.5; var woke = g.moveV || g.foes.some(function (e) { return !e.dead && !e.tame && e.aware >= 2 && g.hostile(e) && g.dist(e, p) < 14; }); if (woke || (p.hp >= d.maxHp && p.fp >= d.maxFp) || g.restT <= 0) { g.restT = 0; g.log(woke && !g.moveV ? 'Something is coming. You scramble up.' : 'You rise.', woke && !g.moveV ? '#ff9060' : '#a0d0ff'); } }
     // walking: by key, or along a path
     var mv = g.moveV, path = p.path;
     if (!mv && path) {

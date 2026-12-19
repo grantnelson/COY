@@ -229,10 +229,11 @@
   var startJ = g.start;
   g.start = function () { var r = startJ.apply(g, arguments), p = g.p, F = g.F, L = F && F.jail && F.jail.locker; if (!L || g.noLocker) return r;
     var keep = []; ['weapon', 'body', 'head', 'cloak', 'hands', 'feet'].forEach(function (sl) { if (p.eq[sl]) keep.push(p.eq[sl]); }); L.items = []; var inv = [];
+    var wdef = p.eq.weapon && D.ITEMS[p.eq.weapon.k], ammoK = wdef && wdef.ranged; if (ammoK) p.inv.forEach(function (it) { if (it.k === ammoK) keep.push(it); });   // a bow is no use without its quiver: what they missed, they missed whole
     p.inv.forEach(function (it) { if (keep.indexOf(it) >= 0 || it.gift) { inv.push(it); return; } var slot = null; g.SLOTS.forEach(function (sl) { if (p.eq[sl] === it) { slot = sl; p.eq[sl] = null; } }); var lit = !!it.lit; it.lit = false; L.items.push({ it: it, slot: slot, lit: lit }); });
     p.inv = inv; L.gold = Math.max(0, p.gold - (p.giftGold || 0)); p.gold -= L.gold; g.recalc(); if (g.relook) g.relook(); g.look();
     L.pets = []; g.allies = g.allies.filter(function (q) { if (q.tame && !q.dead && q.id !== 'prisoner' && q.life > 1e8) { L.pets.push({ id: q.id, n: q.n }); return false; } return true; });   // your animal was taken from you too: it is caged by the locker, not in the cell
-    g.log('They took everything but what you stand in' + (p.eq.weapon ? ', and somehow missed the ' + D.ITEMS[p.eq.weapon.k].n : '') + '. The rest is in the gaoler\u2019s locker, right outside your cell.', '#ff9060'); return r; };
+    g.log('They took everything but what you stand in' + (p.eq.weapon ? ', and somehow missed the ' + D.ITEMS[p.eq.weapon.k].n + (ammoK ? ' and its ' + D.ITEMS[ammoK].n + 's' : '') : '') + '. The rest is in the gaoler\u2019s locker, right outside your cell.', '#ff9060'); return r; };
   g.openLocker = function (quiet) { var p = g.p, F = g.F, L = F && F.jail && F.jail.locker; if (!L || L.open) return false; L.open = true; L.prop.id = 'lockeropen'; var names = [];
     L.items.forEach(function (q) { var it = g.give(q.it, true) || q.it; names.push(g.itemName(it)); if (q.slot && !p.eq[q.slot] && p.inv.indexOf(it) >= 0 && !(q.slot === 'offhand' && p.eq.weapon && D.ITEMS[p.eq.weapon.k].two)) { p.eq[q.slot] = it; if (q.lit) it.lit = true; } });
     p.gold += L.gold; var gd = L.gold; L.gold = 0; L.items = []; g.recalc(); if (g.relook) g.relook(); g.look();

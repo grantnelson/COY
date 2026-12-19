@@ -37,6 +37,17 @@ No dependencies, no asset files: open `index.html` in a browser.
 * **Wands.** 24 kinds with charges, after the old roguelikes: striking, magic missile, fire, cold, lightning, sleep,
   slow, speed, opening, locking, digging, light, probing, secret door detection, enlightenment, undead turning,
   cancellation, create monster, make invisible, teleport away, polymorph, death, wishing, nothing.
+* **v0.13.2, the first minutes.** Tuned against real starts: 78 runs (every crime, three seeds) played by the test bot
+  from the cell, through the beginning its seed deals, to the locker and on, for ten game-minutes. Before: 36% alive at
+  two minutes, 8% at five, none at ten, median 3 kills. After: 72%, 24%, 4%, median 10 kills, 62 of 78 reach a second
+  floor. The bot fights everything and never runs, so a person does better.
+  * Kits: a ranged weapon keeps its ammunition at waking (`jail.js`); Fishing's kit is `gutknife` in the hand and `rod`
+    in the locker; one bandage in every locker (`survival.js`); `finesse` weapons use the better of Strength and Acuity.
+  * `D.FOE_CAP = [2.1, 1.8]` caps the health and damage raise, which changes only creatures of levels 1 to 4 (levels 1
+    to 2 for damage). Later floors measure the same as in v0.13.1.
+  * `D.START_EASE` 0.85/0.8 to 0.75/0.7; `D.HERO_HP` 0.55 to 0.6; `D.REST_RATE` 0.012 to 0.015; zombie weight on the
+    cells floors 3 to 1; `D.LINGER_GRACE` and `D.LINGER_EARLY` give the first four stages of the road longer before
+    lingering spawns begin (360 s on the first, 120 s from the fifth) and 1.5 times the gap below stage 3.
 * **v0.13.1, a fairer first hour.** The line in `src/talents.js` that sets `D.FOE_HP = [1.3, 1.5, 5]` and
   `D.FOE_DMG = [1.0, 1.2, 4]` had been swallowed by a trailing comment since v0.10, so `survival.js`'s harsher
   `[1.3, 2.3, 5]` / `[1.0, 2.0, 4]` stayed in force: a first-level creature had 3.6 times its sheet health and 3 times

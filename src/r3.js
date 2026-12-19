@@ -72,6 +72,7 @@
   function weapon(b, cam, type, h, d, glow) {
     var at = function (k, ox, oy) { return [h[0] + d[0] * k + (ox || 0), h[1] + d[1] * k + (oy || 0), h[2] + d[2] * k]; }, bl = glow ? M(mix(STEEL.c, glow, 0.6), 0.9, 30, { e: 0.5 }) : STEEL, c = R3.cap;
     switch (type) {
+      case 'gutknife': c(b, cam, at(0.03), at(0.2), 0.034, 0.014, bl); c(b, cam, at(-0.09), at(0.03), 0.024, 0.024, WOOD); break;
       case 'dagger': c(b, cam, at(0.04), at(0.3), 0.022, 0.008, bl); c(b, cam, at(-0.08), at(0.04), 0.02, 0.02, LEATHER); break;
       case 'shortsword': c(b, cam, at(0.06), at(0.55), 0.03, 0.012, bl); c(b, cam, at(0.04, -0.07), at(0.04, 0.07), 0.02, 0.02, GOLD); c(b, cam, at(-0.1), at(0.04), 0.022, 0.022, LEATHER); break;
       case 'longsword': c(b, cam, at(0.06), at(0.85), 0.034, 0.012, bl); c(b, cam, at(0.05, -0.1), at(0.05, 0.1), 0.022, 0.022, GOLD); c(b, cam, at(-0.14), at(0.05), 0.024, 0.024, LEATHER); R3.sph(b, cam, at(-0.16), 0.035, GOLD); break;

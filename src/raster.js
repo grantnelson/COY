@@ -69,7 +69,7 @@
     var sx = Math.sin(a), cy = -Math.cos(a), L = function (d) { return [hx + sx * d, hy + cy * d]; }, p, p2;
     var blade = glow ? mix(STEEL, glow, 0.55) : STEEL;
     switch (type) {
-      case 'dagger': p = L(6); R.line(b, hx, hy, p[0], p[1], blade); put(b, hx - cy, hy + sx, WOOD); break;
+      case 'gutknife': case 'dagger': p = L(6); R.line(b, hx, hy, p[0], p[1], blade); put(b, hx - cy, hy + sx, WOOD); break;
       case 'shortsword': p = L(9); R.caps(b, hx, hy, p[0], p[1], 0.8, 0.5, blade); put(b, hx - cy * 1.5, hy + sx * 1.5, GOLD); put(b, hx + cy * 1.5, hy - sx * 1.5, GOLD); break;
       case 'longsword': p = L(13); R.caps(b, hx, hy, p[0], p[1], 0.9, 0.5, blade); R.line(b, hx - cy * 2, hy + sx * 2, hx + cy * 2, hy - sx * 2, GOLD); break;
       case 'club': p = L(9); R.caps(b, hx, hy, p[0], p[1], 0.7, 1.7, WOOD); break;
