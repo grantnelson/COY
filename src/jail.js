@@ -173,7 +173,7 @@
     key: function () { g.give(g.mkItem('cellkey', { buc: 0 }), true); g.freeIrons('The key fits your irons too. They fall away.'); },
     ally: function (J) { var s = near(g.p.x, g.p.y, 0.8, 1.6); try { if (s) g.addPet('prisoner', s.x, s.y, { n: 'the one from the next cell' }); } catch (e) { /* no such companion in this build */ } },
     allDoors: function () { var F = g.F; for (var k in F.doors) if (F.doors[k].state !== 'secret') { F.doors[k].state = 'open'; F.doors[k].found = true; } },
-    calmAll: function () { g.foes.forEach(function (e) { if (/human|guard/.test(e.def.tags || '')) e.bribed = true; }); }
+    calmAll: function () { g.foes.forEach(function (e) { if (/human|guard/.test(e.def.tags || '')) { e.bribed = true; e.why = 'order'; } }); }
   };
   var CO = 'common', UN = 'uncommon', RA = 'rare', IR = 'incredible';
   D.FIRST_FOE = [0.55, 0.6];   // whoever the beginning sets on you is fought in irons, without your kit, before you have read a page: so they are lesser than their kind (health, damage)
