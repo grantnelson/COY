@@ -164,7 +164,7 @@
     var ent = { it: it, x: best.x, y: best.y }; F.items.push(ent); return ent; };
 
   // ------------------------------------------------------------------ the screen, the E line and the hover line
-  function drawStash(ctx) { var pr = g.stashAt, p = g.p, st = pr.stash || [], W = COY.W, i, nm = NAMES[pr.id] || 'thing';
+  function drawStash(ctx) { if (g.drawPeek) return g.drawPeek(ctx);   /* v0.20: a picture of the furniture, not a list (src/inside.js) */ var pr = g.stashAt, p = g.p, st = pr.stash || [], W = COY.W, i, nm = NAMES[pr.id] || 'thing';
     ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, W, COY.H); G.panel(ctx, 90, 40, 780, 440, { gold: true }); G.title(ctx, nm.toUpperCase(), W / 2, 64, 22);
     T(ctx, 'IN THE ' + nm.toUpperCase() + ' (click to take)   ' + st.length + ' / ' + D.THINGS.cap, 110, 86, { size: 9, color: '#8a8490' }); T(ctx, 'YOUR PACK (click to put in)', 490, 86, { size: 9, color: '#8a8490' });
     for (i = 0; i < st.length && i < 20; i++) { if (UI.button(ctx, 110, 100 + i * 18, 360, 17, g.itemName(st[i], true), { id: 'take' + i, align: 'left', size: 9, kind: 'sans' })) { g.stashTake(pr, i); return; } }

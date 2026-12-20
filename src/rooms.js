@@ -14,7 +14,7 @@
 (function (root) {
   'use strict';
   var COY = root.COY, D = COY.data, g = COY.game, R3 = COY.r3, A = COY.audio, M = R3.M, K = R3.kit, bx = R3.box, cp = R3.cap, sp = R3.sph, fl = Math.floor, cos = Math.cos, sin = Math.sin;
-  D.ROOMS = { fill: 0.75, keep: [0.8, 0.65], stash: [0.55, 0.95], talk: 0.18, talkMax: 1, brawl: 0.1, feud: 0.4, hear: 9, slow: 0.8 };   // rooms furnished; share of a recipe's wall and loose pieces that turn up in any one room; odds of a conversation (at most one a floor) and of a quarrel; how often the quarrel is between two of the same people
+  D.ROOMS = { fill: 0.75, keep: [0.8, 0.65], stash: [0.55, 0.95], talk: 0.35, talkMax: 1, brawl: 0.1, feud: 0.4, hear: 9, slow: 0.8 };   // rooms furnished; share of a recipe's wall and loose pieces that turn up in any one room; odds of a conversation (at most one a floor) and of a quarrel; how often the quarrel is between two of the same people
 
   // ------------------------------------------------------------------ furniture
   var WOOD = M([110, 76, 44], 0.08, 6, { n: 0.4 }), DWOOD = M([58, 40, 30], 0.1, 8, { n: 0.4 }), IRON = M([60, 62, 72], 0.7, 26), STONE = M([124, 122, 132], 0.1, 8, { n: 0.4 }), CLOTH = M([96, 70, 60], 0.05, 4, { n: 0.5 }), LINEN = M([206, 196, 170], 0.05, 4, { n: 0.3 }), RED = M([120, 24, 30], 0.1, 6, { n: 0.3 }), SACK = M([150, 126, 84], 0.03, 3, { n: 0.6 }), GLASS = M([150, 200, 190], 0.8, 40, { e: 0.15 }), BRASS = M([176, 140, 60], 0.8, 30), BLACK = M([12, 10, 12], 0, 1), MEAT = M([130, 50, 44], 0.3, 12), EMBER = M([255, 120, 40], 0, 1, { e: 0.9 }), SILVER = M([190, 196, 210], 0.9, 50), LEATHER = M([92, 60, 38], 0.2, 10), GREEN = M([50, 90, 60], 0.1, 6, { n: 0.3 });

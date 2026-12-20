@@ -12,11 +12,14 @@
   'use strict';
   var COY = root.COY, D = COY.data, g = COY.game, R3 = COY.r3, A = COY.audio, UI = COY.ui, fl = Math.floor, cos = Math.cos, sin = Math.sin;
   D.REPOSE = { sitRate: 0.005, sitSpeed: 4, sleepSpeed: 8, rate: { bed: 0.034, roll: 0.026, straw: 0.024, floor: 0.016 }, base: 0.0035, depth: 2.2, dark: 0.7, awake: 0.25, noise: 0.5, lair: 0.4, quiet: 0.3, hungry: 60, thirsty: 80, groggy: 1.6, near: 3.2, see: 14, minSleep: 6,
-    seats: /^(chair|stool|bench|pew|throne|stonebench|tierbench|kneeler|strapchair|divan|lotuscouch)$/, beds: { bed: 'bed', fourposter: 'bed', silkbed: 'bed', bedroll: 'roll', strawpile: 'straw', kennelstraw: 'straw' } };
+    seats: /^(chair|stool|bench|pew|throne|stonebench|tierbench|kneeler|strapchair|divan|lotuscouch|cushion|crate|barrel|cask|footlocker|sacks|woodstack|block|headblock|coffin|tomb|strongbox|linenbasket|contraband|ropecoil|silkbed|bed|fourposter|bearskin|rug\d?)$/,
+    beds: { bed: 'bed', fourposter: 'bed', silkbed: 'bed', bedroll: 'roll', divan: 'roll', lotuscouch: 'roll', bearskin: 'roll', strawpile: 'straw', kennelstraw: 'straw', sacks: 'straw' } };   /* v0.20: anything you could rest on, you can. What is also a container is sat on with R, since E looks inside. */
   var RP = D.REPOSE, KIND = { bed: 'the bed', roll: 'the bedroll', straw: 'the straw', floor: 'the bare floor' };
   function threat(r) { var p = g.p; return g.foes.some(function (e) { return !e.dead && !e.tame && e.aware >= 2 && g.hostile(e) && g.dist(e, p) < (r || RP.see); }); }
   function near(re, rad) { var p = g.p, F = g.F, best = null, bd = rad || 1.7; F.props.forEach(function (q) { if (q.broken) return; var ok = typeof re === 'function' ? re(q.id) : re.test(q.id); if (!ok) return; var d = g.dist(q, p); if (d < bd) { bd = d; best = q; } }); return best; }
-  g.seatNear = function () { return near(RP.seats); }; g.bedNear = function () { return near(function (id) { return !!RP.beds[id]; }); };
+  /* looked up many times a frame (the E line, the hints), so the answer is kept until the hero has moved or the floor has changed */
+  var memo = { k: '' }; function restables() { var p = g.p, F = g.F, last = F.props[F.props.length - 1], k = F.id + '|' + F.props.length + '|' + (last ? last.id + last.x : '') + '|' + Math.round(p.x * 5) + '|' + Math.round(p.y * 5) + '|' + (g.run ? fl(g.run.time * 2) : 0); if (memo.k !== k || memo.F !== F || (memo.seat && F.props.indexOf(memo.seat) < 0) || (memo.bed && F.props.indexOf(memo.bed) < 0)) { memo.F = F; memo.k = k; memo.seat = near(RP.seats); memo.bed = near(function (id) { return !!RP.beds[id]; }); if (memo.seat && memo.seat.broken) memo.seat = null; } return memo; }
+  g.seatNear = function () { return restables().seat; }; g.bedNear = function () { return restables().bed; };
 
   // ------------------------------------------------------------------ how likely is it that something finds you
   var nz0 = g.noise; g.noise = function (r) { if (g.run && r >= 5) g.run.noiseT = g.run.time; return nz0.apply(g, arguments); };
@@ -68,13 +71,18 @@
   // ------------------------------------------------------------------ E lines and what you see
   var hooked = false;
   function install() {
-    var cx0 = g.context; g.context = function () { var out = cx0.apply(g, arguments), p = g.p; if (p.sit || p.slp) return [['Move', p.slp ? 'wake up' : 'stand up']]; if (!out.some(function (l) { return l[0] === 'E' && !l.ally; })) { var b = g.bedNear(), s = b ? null : g.seatNear(), l = null; if (b) { l = ['E', 'Sleep (' + g.sleepRiskWord() + ')']; l.bed = b; } else if (s) { l = ['E', 'Sit']; l.seat = s; } if (l) { out = out.filter(function (q) { return !q.ally; }); out.unshift(l); } } return out; };
-    var int0 = g.interact; g.interact = function () { var p = g.p; if (p.sit || p.slp) return false; var l = g.context().filter(function (q) { return q.bed || q.seat; })[0]; if (l) return l.bed ? g.startSleep(l.bed) : g.sit(l.seat); return int0.apply(g, arguments); };
+    var cx0 = g.context; g.context = function () { var out = cx0.apply(g, arguments), p = g.p; if (p.sit || p.slp) return [['Move', p.slp ? 'wake up' : 'stand up']];
+      var b = g.bedNear(), s = g.seatNear(), e = out.filter(function (l) { return l[0] === 'E' && !l.ally; })[0], tbl = s && g.tableBy ? g.tableBy(s) : null, l = null;
+      if (s && tbl && (!e || (e.thing && e.thing.pr === tbl))) { l = ['E', 'Sit at the ' + (D.THINGS.names[tbl.id] || 'table')]; l.seat = s; out = out.filter(function (q) { return q !== e && !q.ally; }); out.unshift(l); e = l; }   /* a chair at a table: sitting shows you the table */
+      else if (!e) { if (b) { l = ['E', 'Sleep (' + g.sleepRiskWord() + ')']; l.bed = b; } else if (s) { l = ['E', s.id === 'cushion' || /^rug|bearskin/.test(s.id) ? 'Sit down on it' : 'Sit']; l.seat = s; } if (l) { out = out.filter(function (q) { return !q.ally; }); out.unshift(l); e = l; } }
+      if (s && !(e && e.seat)) out.push(['R', 'Sit']); if (b && !(e && e.bed)) out.push(['Shift+R', 'Sleep here (' + g.sleepRiskWord() + ')']);   /* E is taken by something else: the other keys still rest you */
+      return out; };
+    var int0 = g.interact; g.interact = function () { var p = g.p; if (p.sit || p.slp) return false; var l = g.context().filter(function (q) { return q[0] === 'E' && (q.bed || q.seat); })[0]; if (l) return l.bed ? g.startSleep(l.bed) : g.sit(l.seat); return int0.apply(g, arguments); };
     var kt0 = g.keysTop; g.keysTop = function () { var p = g.p, P = COY.pressed, k, any = false; if (p && p.slp && !g.run.over && (p.slp.f || 0) > 3) { for (k in P) if (P[k]) any = true; if (any) { for (k in P) P[k] = false; g.stand('You open your eyes.'); return; } }   /* asleep, a key only wakes you: it does not also open your pack */ return kt0.apply(g, arguments); };
     var dr0 = g.draw; g.draw = function (ctx) { var p = g.p, st = p && (p.sit || p.slp); if (!st || g.run.over) return dr0.apply(g, arguments);
-      var x0 = p.x, y0 = p.y, sn = p.sneak, k = st.kind === 'floor' ? 0 : 0.55, r; p.x = x0 + (st.x - x0) * k; p.y = y0 + (st.y - y0) * k; p.sneak = true;
-      try { r = dr0.apply(g, arguments); } finally { p.x = x0; p.y = y0; p.sneak = sn; }
-      if (ctx && ctx.fillRect) { ctx.save(); if (p.slp) { ctx.fillStyle = 'rgba(2,2,10,0.62)'; ctx.fillRect(0, 24, 960, (g.HUD_Y || 440) - 24); } ctx.font = 'bold 15px Georgia, serif'; ctx.textAlign = 'center'; ctx.fillStyle = p.slp ? '#a8b8e0' : '#c8c0a8'; ctx.fillText(p.slp ? 'Asleep on ' + KIND[p.slp.kind] + '. Any key to wake.' : 'Seated. Time is passing. Move to stand.', 480, 64); if (p.slp) { ctx.font = 'bold 22px Georgia, serif'; ctx.fillText(['z', 'z z', 'z z z'][fl(st.t * 0.25) % 3], 480, 96); } ctx.restore(); }
+      var x0 = p.x, y0 = p.y, k = st.kind === 'floor' ? 0 : 0.55, r; p.x = x0 + (st.x - x0) * k; p.y = y0 + (st.y - y0) * k;   /* the crouch is drawn by render.js; the hero is not sneaking */
+      try { r = dr0.apply(g, arguments); } finally { p.x = x0; p.y = y0; }
+      if (ctx && ctx.fillRect && !g.overlay) { ctx.save(); if (p.slp) { ctx.fillStyle = 'rgba(2,2,10,0.62)'; ctx.fillRect(0, 24, 960, (g.HUD_Y || 440) - 24); } ctx.font = 'bold 15px Georgia, serif'; ctx.textAlign = 'center'; ctx.fillStyle = p.slp ? '#a8b8e0' : '#c8c0a8'; ctx.fillText(p.slp ? 'Asleep on ' + KIND[p.slp.kind] + '. Any key to wake.' : 'Seated. Time is passing. Move to stand.', 480, 64); if (p.slp) { ctx.font = 'bold 22px Georgia, serif'; ctx.fillText(['z', 'z z', 'z z z'][fl(st.t * 0.25) % 3], 480, 96); } ctx.restore(); }
       return r; }; }
   var jh0 = COY.jailHook; COY.jailHook = function () { if (jh0) jh0(); if (!hooked) { hooked = true; install(); } };
 })(typeof window !== 'undefined' ? window : globalThis);
