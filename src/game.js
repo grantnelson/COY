@@ -63,6 +63,7 @@
     kit.forEach(function (id) {
       if (id.indexOf('gold') === 0) { p.gold += +id.substr(4); return; }
       var it = id.charAt(0) === '?' ? g.randItem(id.substr(1)) : g.mkItem(id, { buc: 0 }); if (id.charAt(0) !== '?') { it.buc = Math.max(0, it.buc); it.ench = Math.max(0, it.ench); it.bknown = true; it.id = true; if (g.flag('dealer') || D.ITEMS[it.k].cls !== 'potion') g.run.known[it.k] = true; }
+      if (D.ITEMS[it.k].cls === 'ammo' && it.q) it.q = D.QUIVER[0] + it.q % (D.QUIVER[1] - D.QUIVER[0] + 1);   /* a full quiver to start with: two dozen and a few */
       it = g.give(it, true); var d = D.ITEMS[it.k];
       if ((d.cls === 'weapon' || it.k === 'rod') && !p.eq.weapon && !d.thrown || it.k === 'dagger' && !p.eq.weapon) p.eq.weapon = it;
       else if (d.cls === 'armor') { var sl = d.slot === 'shield' ? 'offhand' : d.slot; if (sl === 'body') p.eq.body = it; else if (!p.eq[sl] && !(sl === 'offhand' && p.eq.weapon && D.ITEMS[p.eq.weapon.k].two)) p.eq[sl] = it; }
@@ -89,7 +90,7 @@
     if (eq.ring1 && eq.ring1.k === 'r_might') a.str += eq.ring1.ench; if (eq.ring2 && eq.ring2.k === 'r_might') a.str += eq.ring2.ench;
     if (p.st.might) a.str += 3; if (p.nut < 50) a.str -= 2;
     for (k in a) a[k] = Math.max(0, a[k]); d.a = a;
-    g.SLOTS.forEach(function (s) { var it = eq[s]; if (!it) return; var df = D.ITEMS[it.k]; if (df.cls === 'armor') { ac += df.ac + (it.ench || 0) - (g.wearLoss ? g.wearLoss(it) : 0); warm += df.warm || 0; noisy += df.noisy || 0; stealth += df.stealth || 0; focus += df.focus || 0; } if (it.k === 'r_prot') ac += it.ench; });
+    g.SLOTS.forEach(function (s) { var it = eq[s]; if (!it) return; var df = D.ITEMS[it.k]; if (df.guard && s === 'weapon') ac += df.guard; if (df.cls === 'armor') { ac += df.ac + (it.ench || 0) - (g.wearLoss ? g.wearLoss(it) : 0); warm += df.warm || 0; noisy += df.noisy || 0; stealth += df.stealth || 0; focus += df.focus || 0; } if (it.k === 'r_prot') ac += it.ench; });
     if (p.st.stone) ac += 5;
     d.ac = ac; d.warm = warm; d.noisy = noisy;
     d.maxHp = Math.max(8, Math.round((46 + a.end * 6 + p.lvl * 6 + p.hpBonus) * p.hpMul * (1 - n.cancer * 0.08) * (n.age > 60 ? 0.95 : 1) * (g.flag('plutonium') ? 0.9 : 1)));
@@ -135,6 +136,8 @@
   // ------------------------------------------------------------------ actions: everything costs time
   g.act = function (name, dur, fn, at) { var p = g.p; if (p.act || g.run.over) return false; p.act = { n: name, t: 0, T: Math.max(0.05, dur * (p.st.haste ? 0.7 : 1) * (p.st.slow ? 1.4 : 1)), fn: fn, at: at === undefined ? 1 : at, done: false }; p.path = null; return true; };
 
+  D.AMMO_KEEP = 0.5; D.QUIVER = [24, 30];
+  D.CROWD = [1.5, 1.25, 0.8];   // a bow with an enemy this close: the shot takes this much longer and does this share of its harm. Being rushed is an archer's bad day.
   D.HIT_BASE = 0.80;   // the chance a blow lands on a wary foe before skill and armour (was 0.74)
   D.ROD_WEAPON = { dmg: [2, 4], dt: 'blunt', reach: 1.7, t: 0.45, n: 'fishing rod', rod: true };   // a fishing rod is a poor weapon, but a long one, and better than a fist
   g.weaponDef = function () { var w = g.p.eq.weapon, d = w ? D.ITEMS[w.k] : null; if (d && d.cls !== 'weapon' && (w.k === 'rod' || w.k === 'legendrod')) return D.ROD_WEAPON; if (!d || d.cls !== 'weapon') return { dmg: d ? [1, 3] : [1, 3], dt: 'blunt', reach: 1.0, t: 0.4, fist: true }; return d; };
@@ -148,7 +151,14 @@
     out.sort(function (a, b) { return a._d - b._d; }); return out;
   };
   g.foesNear = function (r) { return g.foesAhead(r, true); };
-  g.autoAim = function (range) { var p = g.p, t = p.tgt && !p.tgt.dead && g.dist(p.tgt, p) < range + 1 ? p.tgt : g.foesNear(range).filter(function (e) { return g.hostile(e); })[0]; if (t) p.ang = g.angTo(p, t); return t; };
+  // Aim: you strike at what you are facing. Only if nothing stands in front of you do you turn, first to the one you last chose, then to whatever is nearest.
+  // (Until v0.13.3 the hero always turned to the last thing clicked, or the nearest thing in any direction, whichever way they had been turned.)
+  D.AIM_CONE = 1.0;
+  g.autoAim = function (range) { var p = g.p, c = g.foesNear(range).filter(function (e) { return g.hostile(e) && g.canSee(e) && g.F.los(p.x, p.y, e.x, e.y); }), front = null, i;   /* only what you can see and reach in a straight line: a rat behind the next cell's wall used to pull every swing its way */
+    for (i = 0; i < c.length; i++) if (adiff(g.angTo(p, c[i]), p.ang) <= D.AIM_CONE * (range > 4 ? 0.6 : 1)) { front = c[i]; break; }   // c is sorted nearest first
+    var tg = p.tgt && !p.tgt.dead && g.dist(p.tgt, p) < range + 0.3 && g.F.los(p.x, p.y, p.tgt.x, p.tgt.y) ? p.tgt : null;
+    if (tg && front && tg !== front && adiff(g.angTo(p, tg), p.ang) <= D.AIM_CONE) front = tg;   // the one you chose, if it too is in front of you
+    var t = front || tg || c[0] || null; if (t) p.ang = g.angTo(p, t); return t; };
   g.attack = function () {
     var p = g.p, wd = g.weaponDef(), w = p.eq.weapon;
     if (p.st.fear) { g.log('You are too frightened to fight.'); return false; }
@@ -156,11 +166,12 @@
     g.autoAim(wd.ranged ? 11 : wd.reach + 1.4);
     if (wd.ranged) {
       var ammo = g.findItem(wd.ranged); if (!ammo) { g.log('No ' + D.ITEMS[wd.ranged].n + 's left! You swing the ' + wd.n + ' like a club.', '#ff9060'); wd = { dmg: [1, 4], dt: 'blunt', reach: 1.1, t: 0.5 }; w = null; }
-      else return g.act('attack', wd.t / (p.d.aspd * (1 + g.skill('r_aspd') * 0.06)), function () {
+      else { var crowd = g.foesNear(D.CROWD[0]).some(function (e) { return g.hostile(e) && e.aware >= 2; }); if (crowd && !(g.run.crowdT > g.run.time - 6)) { g.run.crowdT = g.run.time; g.text(p, 'crowded', '#ffb090'); }
+      return g.act('attack', wd.t * (crowd ? D.CROWD[1] : 1) / (p.d.aspd * (1 + g.skill('r_aspd') * 0.06)), function () {
         g.take(ammo); A.sfx('shoot'); g.noise(4); g.train('r_aspd', 1); g.train('arrowspeed', 1);
-        var dmg = g.rng.int(wd.dmg[0], wd.dmg[1]) + (w.ench || 0) + (g.attr('acu') - 5) * 0.6 + p.lvl * 0.3, sp = wd.fast ? 30 : 15 + g.skill('arrowspeed') * 1.5, a = p.ang + (g.rng() - 0.5) * g.attrNeg('shaky') * 0.2;
+        var dmg = (g.rng.int(wd.dmg[0], wd.dmg[1]) + (w.ench || 0) + (g.attr('acu') - 5) * 0.6 + p.lvl * 0.3) * (crowd ? D.CROWD[2] : 1), sp = wd.fast ? 30 : 15 + g.skill('arrowspeed') * 1.5, a = p.ang + (g.rng() - 0.5) * g.attrNeg('shaky') * 0.2;
         g.projs.push({ x: p.x + Math.cos(a) * 0.5, y: p.y + Math.sin(a) * 0.5, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: dmg * (1 + g.skill('arrowspeed') * 0.03), dt: 'pierce', side: 'p', life: 1.2, col: '#e8d8a0', pen: Math.floor(g.skill('penetration') / 3), ranged: 1, ammo: wd.ranged });
-      }, 0.6);
+      }, 0.6); }
     }
     return g.act('attack', wd.t / (p.d.aspd * (1 + g.skill('m_aspd') * 0.06)), function () {
       var reach = wd.reach + g.skill('reach') * 0.08 + (p.mount ? 0.3 : 0), ts = g.foesAhead(reach + 0.3), extra = Math.floor(g.skill('cleave') / 3) + (wd.dt === 'slash' ? 1 : 0), i;
@@ -178,10 +189,11 @@
     dmg *= 1 + g.skill(sk) * (sk === 'cleave' ? 0.03 : 0.06); if (sk !== 'cleave') g.train(sk, 2);
     var cc = p.d.crit + (g.flag('beasthate') && /beast/.test(e.def.tags) ? 0.1 : 0);
     if (g.rng() < cc) { dmg *= p.d.critMul; o.crit = true; g.train('massivecrit', 5); g.train('critchance', 2); }
-    if (unaware) { dmg *= 2 + g.skill('stalking') * 0.35 + (g.flag('assassin') ? 0.75 : 0); g.train('stalking', 12); g.text(e, 'BACKSTAB', '#c0a0ff', true); }
+    if (unaware) { dmg *= 2 + (wd.sneak || 0) + g.skill('stalking') * 0.35 + (g.flag('assassin') ? 0.75 : 0); g.train('stalking', 12); g.text(e, 'BACKSTAB', '#c0a0ff', true); }
     o.melee = 1; o.pierce = g.skill('m_pierce') * 0.08; if (e.def.ac > 2) g.train('m_pierce', 1.5);
     if (g.dist(e, p) > reach * 0.75) g.train('reach', 2);
-    if (wd.dt === 'blunt' && g.rng() < 0.04 + g.skill('bonecrack') * 0.03) o.stun = 1.2;
+    if (wd.dt === 'blunt' && g.rng() < (wd.stagger || 0.04) + g.skill('bonecrack') * 0.03) o.stun = 1.2;
+    if (wd.bane && e.def.tags.indexOf(wd.bane) >= 0) dmg *= 1.3;
     if (wd.dt === 'pierce' && g.rng() < 0.05 + g.skill('stabbing') * 0.04) o.bleed = 2 + g.skill('stabbing') * 0.6;
     if (wd.elem === 'shock' && g.rng() < 0.2) o.stun = 1; if (wd.elem === 'fire') o.burn = 3;
     var dealt = g.hit(e, dmg * mul, wd.dt, o);
@@ -262,7 +274,7 @@
     if (p.hp <= 0) {
       var la = g.wearing('a_life');
       if (la) { g.take(la); p.hp = p.d.maxHp; g.cureAll(); g.log('You die... but your amulet shatters, and you do not.', '#ffd060'); g.learn(la); g.flash = 0.4; return dmg; }
-      g.die(src && src.def ? 'Killed by ' + (src.def.boss ? '' : 'a ') + src.def.n : (src || 'Died'));
+      g.die(src && src.def ? 'Killed by ' + (src.def.boss ? '' : 'a ') + (src.n && !src.def.boss ? src.n : src.def.n) : (src || 'Died'));
     }
     return dmg;
   };
@@ -435,14 +447,14 @@
       } else if (!dead && b.side === 'e') {
         var hitA = null; g.allies.forEach(function (a) { if (!a.dead && a !== p.mount && Math.abs(a.x - b.x) < 0.4 && Math.abs(a.y - b.y) < 0.4) hitA = a; });
         if (hitA) { hitA.hp -= b.dmg; hitA.flashT = 0.15; if (hitA.hp <= 0) g.allyDown(hitA); dead = true; }
-        else if (Math.abs(p.x - b.x) < 0.45 && Math.abs(p.y - b.y) < 0.45) { if (g.wearing('a_reflect') && g.rng() < 0.6) { b.vx = -b.vx; b.vy = -b.vy; b.side = 'p'; b.life = 1; g.text(p, 'reflect', '#a0d0ff'); continue; } if (g.hurt(b.dmg, b.src, b.dt) && b.rad) g.status(p, 'rad', 6, 1); dead = true; }
+        else if (Math.abs(p.x - b.x) < 0.45 && Math.abs(p.y - b.y) < 0.45) { if (g.wearing('a_reflect') && g.rng() < 0.6) { b.vx = -b.vx; b.vy = -b.vy; b.side = 'p'; b.life = 1; g.text(p, 'reflect', '#a0d0ff'); continue; } b.struck = 1; var gotB = g.hurt(b.dmg, b.src, b.dt); if (gotB && b.rad) g.status(p, 'rad', 6, 1); if (gotB && b.spit && g.spitLands) g.spitLands(b); dead = true; }
       }
       if (dead) {
         var bx = b.x - b.vx * dt, by = b.y - b.vy * dt;
         if (b.boom) { g.burstAt(bx, by, b.boom, b.dmg, b.dt); g.shake(5); A.sfx('boom'); }
         if (b.potion) g.potionHit(null, b.potion, bx, by);
         else if (b.item && g.rng() < 0.7) g.dropAt(b.item, bx, by);
-        else if (b.ammo && g.rng() < 0.45) g.dropAt(g.mkItem(b.ammo, { q: 1 }), bx, by);
+        else if (b.ammo && (!(b.hitL && b.hitL.length) && !b.struck || g.rng() < D.AMMO_KEEP)) g.dropAt(g.mkItem(b.ammo, { q: 1 }), bx, by);   /* an arrow that misses is never lost; one that strikes home breaks a little more often than not */
         g.burst(bx, by, b.col, 3); ps.splice(i, 1);
       }
     }

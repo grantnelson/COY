@@ -37,6 +37,7 @@ No dependencies, no asset files: open `index.html` in a browser.
 * **Wands.** 24 kinds with charges, after the old roguelikes: striking, magic missile, fire, cold, lightning, sleep,
   slow, speed, opening, locking, digging, light, probing, secret door detection, enlightenment, undead turning,
   cancellation, create monster, make invisible, teleport away, polymorph, death, wishing, nothing.
+* **v0.13.3, arrows in the dark.** Enemies at a distance: on the first floors about 1 thinking creature in 10 carries a bow (5-9 arrows) and 1 in 20 a wand of magic missile; slimes, spiders, worms, drakes and others spit. Each starting weapon has a trait shown in the pack; long sword 4-10, club 4-8 and quicker. Archers wake with 24-30 arrows and keep a dagger; a missed arrow is never lost; traders sell arrows; a bow is weaker with an enemy on top of you; a missile spoils the aim of a wand or bow. Starts are drawn from a bell curve (about 1 in 10 kind, 1 in 10 cruel). Fixed swings being pulled toward creatures behind walls. Hovering anything names it and says what E does; E picks up. Tests: section FRAY. Measured on 78 real starts: 63% / 23% / 6% alive at 2 / 5 / 10 game-minutes.
 * **v0.13.2, the first minutes.** Tuned against real starts: 78 runs (every crime, three seeds) played by the test bot
   from the cell, through the beginning its seed deals, to the locker and on, for ten game-minutes. Before: 36% alive at
   two minutes, 8% at five, none at ten, median 3 kills. After: 72%, 24%, 4%, median 10 kills, 62 of 78 reach a second

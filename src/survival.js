@@ -55,7 +55,7 @@
   D.LINGER_GRACE = [360, 120, 240, 60]; D.LINGER_EARLY = [3, 1.5];   // the row you wake on; any other floor; extra on the first stage; how much of that extra each later stage takes away. Below stage 3, arrivals are 1.5 times further apart
   D.lingerGrace = function (home, tier) { return home ? D.LINGER_GRACE[0] : D.LINGER_GRACE[1] + Math.max(0, D.LINGER_GRACE[2] - tier * D.LINGER_GRACE[3]); };
   D.REST_RATE = 0.015;   // share of your health and Focus that a second of rest gives back (was 0.012)
-  D.START_EASE = [0.75, 0.7];   // the row you wake on is the gaol's dregs: a little less health, a little less bite, while you find your feet
+  D.START_EASE = [0.8, 0.8];   // v0.13.3: a little of the edge put back (it was 0.75, 0.7)   // the row you wake on is the gaol's dregs: a little less health, a little less bite, while you find your feet
   D.SPELL_POWER = 0.5; D.SPELL_COST = 1.6; D.BLOOD_COST = 1.6; D.CAST_TIME = 1.4; D.FOCUS_REGEN = 0.5;
   D.SPELLS.forEach(function (sp) { if (sp.fp) sp.fp = Math.round(sp.fp * D.SPELL_COST); if (sp.hp) sp.hp = Math.round(sp.hp * D.BLOOD_COST); });
   var act0 = g.act, cast0 = g.cast, spelling = 0; g.act = function (name, dur, fn, at) { return act0.call(g, name, spelling ? dur * D.CAST_TIME : dur, fn, at); };   // spells only: prayers and wands are as quick as they were

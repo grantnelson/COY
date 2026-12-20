@@ -105,7 +105,7 @@
       S('critchance', 'Critical Hit Chance', 'More melee blows are critical.'), S('massivecrit', 'Massive Critical Hits', 'Critical blows do more.'),
       S('m_aspd', 'Attack Speed', 'Swing faster.'), S('reach', 'Reach', 'Strike from further away.'),
       S('cleave', 'Cleave', 'One swing carries into the foes behind.'), S('m_pierce', 'Armor Pierce', 'Ignore part of a foe\u2019s armor.')] },
-    { id: 'ranged', n: 'Ranged Insight', col: [90, 130, 70], d: 'Death from across the room.', kit: ['bow', 'arrow', 'arrow', 'arrow', 'leather'], look: { weapon: 'bow', quiver: 1 }, skills: [
+    { id: 'ranged', n: 'Ranged Insight', col: [90, 130, 70], d: 'Death from across the room.', kit: ['bow', 'arrow', 'dagger', 'leather'], look: { weapon: 'bow', quiver: 1 }, skills: [
       S('penetration', 'Penetration', 'Shots pass through to the next foe.'), S('r_aspd', 'Attack Speed', 'Draw and loose faster.'),
       S('arrowspeed', 'Arrow Speed', 'Faster, flatter, harder to dodge shots.'), S('r_pierce', 'Armor Pierce', 'Shots ignore part of a foe\u2019s armor.')] },
     { id: 'acuity', n: 'Acuity Skills', col: [200, 150, 60], d: 'Will made manifest upon a weapon.', kit: ['shortsword', 'leather'], look: { weapon: 'shortsword', glowWeapon: [255, 140, 40] }, skills: [

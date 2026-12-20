@@ -88,7 +88,7 @@
     if (u || v) { var dx = u + v, dy = v - u, l = Math.sqrt(dx * dx + dy * dy); if (p.st.confuse && g.rng() < 0.3) { dx = -dx; dy = -dy; } g.moveV = { x: dx / l, y: dy / l }; p.path = null; p.tgt = null; }
     p.sneak = !!K.shift && !p.mount;
     if (K.z || K['.']) g.waiting = true;
-    if (P[' ']) g.attack();
+    if (P[' ']) { p.tgt = null; p.path = null; g.attack(); }   /* the keyboard takes over from a clicked target: you strike where you face */
     if (P.e || P.enter) g.interact();
     if (P.g || P[',']) g.pickup();
     if (P.x) g.act('search', 1.0, function () { var n = g.searchAround(3.5 + g.attr('acu') * 0.2, false, 1); g.log(n ? '' : 'You search. You find nothing.'); });
