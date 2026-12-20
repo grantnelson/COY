@@ -50,7 +50,7 @@
     if (known) n = cls === 'potion' ? 'potion of ' + def.n : cls === 'scroll' ? 'scroll of ' + def.n : cls === 'wand' ? 'wand of ' + def.n : cls === 'ring' ? 'ring of ' + def.n : cls === 'amulet' ? 'amulet of ' + def.n : def.n;
     else n = g.run.app[it.k].n;
     if (it.q > 1) { s = it.q + ' '; n = n.replace(/^(potion|scroll|loaf|piece)\b/, '$1s').replace(/^(\w+ )(potion|gem)$/, '$1$2s'); if (!/s\b/.test(n.split(' ')[0]) && !/(potions|scrolls|gems)/.test(n)) n += 's'; }
-    if (it.bknown && cls !== 'key' && cls !== 'gem' && cls !== 'ammo' && cls !== 'food') s += (it.buc > 0 ? 'blessed ' : it.buc < 0 ? 'cursed ' : 'uncursed ');
+    if (it.bknown && cls !== 'key' && cls !== 'gem' && cls !== 'ammo' && cls !== 'food' && cls !== 'junk') s += (it.buc > 0 ? 'blessed ' : it.buc < 0 ? 'cursed ' : 'uncursed ');
     if ((it.burnt || it.corr) && g.wearWords) s += g.wearWords(it);   // damage shows on the thing itself, known or not
     if (it.id && (cls === 'weapon' || cls === 'armor' || it.ench)) s += (it.ench >= 0 ? '+' : '') + it.ench + ' ';
     n = s + n;
