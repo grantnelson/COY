@@ -137,6 +137,11 @@
   g.act = function (name, dur, fn, at) { var p = g.p; if (p.act || g.run.over) return false; p.act = { n: name, t: 0, T: Math.max(0.05, dur * (p.st.haste ? 0.7 : 1) * (p.st.slow ? 1.4 : 1)), fn: fn, at: at === undefined ? 1 : at, done: false }; p.path = null; return true; };
 
   D.AMMO_KEEP = 0.5; D.QUIVER = [24, 30];
+  // v0.13.4: a floor yields about half of what it did, from every source. What arrives after you (out of the dark, out of a lair) carries less the longer you have been on the floor:
+  // half as much for every four minutes, down to a twentieth. What was there when you came keeps its (halved) odds.
+  D.LOOT = { cut: 0.5, lateHalf: 240, lateMin: 0.05, chest: [1, 0.4] };
+  g.lateMul = function (e) { return e && e.lateT > 0 ? Math.max(D.LOOT.lateMin, Math.pow(0.5, e.lateT / D.LOOT.lateHalf)) : 1; };
+  g.dropMul = function (e) { return D.LOOT.cut * g.lateMul(e); };
   D.CROWD = [1.5, 1.25, 0.8];   // a bow with an enemy this close: the shot takes this much longer and does this share of its harm. Being rushed is an archer's bad day.
   D.HIT_BASE = 0.80;   // the chance a blow lands on a wary foe before skill and armour (was 0.74)
   D.ROD_WEAPON = { dmg: [2, 4], dt: 'blunt', reach: 1.7, t: 0.45, n: 'fishing rod', rod: true };   // a fishing rod is a poor weapon, but a long one, and better than a fist
@@ -209,7 +214,7 @@
   g.burstAt = function (x, y, r, dmg, dt) { g.foes.forEach(function (e) { if (!e.dead && !e.tame && Math.hypot(e.x - x, e.y - y) <= r + 0.4) g.hit(e, dmg, dt, { magic: 1, burn: dt === 'fire' ? 4 : 0 }); }); g.fx.push({ k: 'boom', x: x, y: y, r: r, c: dt === 'fire' ? '#ff7020' : '#c8a080', t: 0.35, T: 0.35 }); g.burst(x, y, dt === 'fire' ? '#ff9030' : '#a09080', 14); g.noise(12); };
   g.smash = function (reach) { // swinging at scenery: break crates and barrels
     var p = g.p, F = g.F, i;
-    for (i = 0; i < F.props.length; i++) { var pr = F.props[i]; if (!pr.breakable || pr.broken || g.dist(pr, p) > reach + 0.7 || adiff(g.angTo(p, pr), p.ang) > 1.1) continue; pr.broken = true; F.block[Math.floor(pr.y) * F.n + Math.floor(pr.x)] = 0; g.burst(pr.x, pr.y, '#a07840', 10); A.sfx('hit'); g.noise(7); if (pr.loot) g.dropAt(g.randItem(), pr.x, pr.y); else if (g.rng() < 0.2) F.gold.push({ x: pr.x, y: pr.y, v: g.rng.int(2, 8 + F.tier * 2) }); return; }
+    for (i = 0; i < F.props.length; i++) { var pr = F.props[i]; if (!pr.breakable || pr.broken || g.dist(pr, p) > reach + 0.7 || adiff(g.angTo(p, pr), p.ang) > 1.1) continue; pr.broken = true; F.block[Math.floor(pr.y) * F.n + Math.floor(pr.x)] = 0; g.burst(pr.x, pr.y, '#a07840', 10); A.sfx('hit'); g.noise(7); if (pr.loot) { if (g.rng() < D.LOOT.cut) g.dropAt(g.randItem(), pr.x, pr.y); } else if (g.rng() < 0.2) F.gold.push({ x: pr.x, y: pr.y, v: g.rng.int(2, 8 + F.tier * 2) }); return; }
   };
 
   // damage to a foe. Returns damage dealt.
@@ -247,10 +252,11 @@
       if (e.id === 'imperator') g.log('The throne stands empty. Sit, if you would be king.', '#ffd060');
       g.F.portals.forEach(function (o) { if (o.lock === 'boss') { o.open = true; g.log('The way beyond is unbarred.', '#ffd060'); A.sfx('gate'); } });
     } else {
-      if (/human|goblin|dwarf/.test(def.tags) && rng() < 0.45) g.area.gold.push({ x: e.x, y: e.y, v: Math.max(1, Math.round(rng.int(1, 6) * (1 + tier * 0.25) * (g.flag('racketeer') ? 1.3 : 1))) });
-      if (rng() < 0.09 + lk * 0.004) g.dropAt(g.randItem(), e.x, e.y);
-      if (/beast/.test(def.tags) && !def.P.eyes && rng() < 0.3 && def.rig === 'quad') g.dropAt(g.mkItem('meat'), e.x, e.y);
-      if (def.ammo && rng() < 0.5) g.dropAt(g.mkItem(def.ammo), e.x, e.y);
+      var dm = g.dropMul(e), late = g.lateMul(e);
+      if (/human|goblin|dwarf/.test(def.tags) && rng() < 0.45 * late) g.area.gold.push({ x: e.x, y: e.y, v: Math.max(1, Math.round(rng.int(1, 6) * (1 + tier * 0.25) * (g.flag('racketeer') ? 1.3 : 1))) });
+      if (rng() < (0.09 + lk * 0.004) * dm) g.dropAt(g.randItem(), e.x, e.y);
+      if (/beast/.test(def.tags) && !def.P.eyes && rng() < 0.3 * dm && def.rig === 'quad') g.dropAt(g.mkItem('meat'), e.x, e.y);
+      if (def.ammo && rng() < 0.5 * dm) g.dropAt(g.mkItem(def.ammo), e.x, e.y);
     }
     var drop = e.carries || (def.drop && (def.boss || rng() < 0.3) ? def.drop : null);
     if (drop) g.dropAt(g.mkItem(drop), e.x, e.y);

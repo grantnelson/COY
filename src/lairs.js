@@ -177,7 +177,7 @@
       if (d > 26) continue; L.t -= dt; if (L.t > 0) continue; L.t = 34 + g.rng() * 26 + L.made * 3;
       var mine = 0; for (var k = 0; k < g.foes.length; k++) { var e = g.foes[k]; if (!e.dead && e.lair === L) mine++; } if (mine >= ((F2.tier || 0) < 4 ? 2 : 3) || g.foes.length > 40 || d < 2.5 || g.ghost) continue;
       var id = g.rng.pick(L.foes); if (g.run.genocided && g.run.genocided[id]) continue; var a = g.rng() * 6.283, sx = L.x + Math.cos(a) * 0.9, sy = L.y + Math.sin(a) * 0.9; if (!F2.free(sx, sy, 0.34)) continue;
-      var ne = g.spawnFoe(id, sx, sy, {}); if (!ne) continue; ne.lair = L; L.made++; if (g.burst) g.burst(sx, sy, '#806090', 8); if (d < 11 && F2.sees(L.x, L.y)) { g.log('Something crawls out of the ' + LAIRS[L.kind].n.replace(/^an? /, '') + '.', '#ff9060'); if (A.cry) A.cry(ne.id, 0, 1); } }
+      var ne = g.spawnFoe(id, sx, sy, {}); if (!ne) continue; ne.lair = L; ne.lateT = Math.max(1, F2.linger || 0); L.made++; if (g.burst) g.burst(sx, sy, '#806090', 8); if (d < 11 && F2.sees(L.x, L.y)) { g.log('Something crawls out of the ' + LAIRS[L.kind].n.replace(/^an? /, '') + '.', '#ff9060'); if (A.cry) A.cry(ne.id, 0, 1); } }
   };
 
   // ------------------------------------------------------------------ the music of each room (WebAudio, no files)

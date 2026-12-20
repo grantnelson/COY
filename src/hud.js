@@ -155,6 +155,7 @@
     } else if (g.overlay === 'inv') {
       dim(ctx); x = 80; y = 34; G.panel(ctx, x, y, 800, 456, { gold: true }); G.title(ctx, 'PACK', x + 60, y + 22, 20);
       Tx(ctx, 'Weight ' + Math.round(g.weight()) + ' / ' + d.cap + (d.burden ? '  (burdened)' : '') + '     Gold ' + p.gold + '     press a letter to select, Enter to use', x + 120, y + 16, { size: 9, color: d.burden ? '#ff8060' : '#8a8490' });
+      if (g.run.idPick > 0) Tx(ctx, 'IDENTIFY: click a thing or press its letter to have it named (' + g.run.idPick + ' left). Close the pack and the scroll chooses.', x + 120, y + 29, { size: 9, color: '#ffd878' });
       var list = g.invList(), row = 0, col = 0, last = null, sel = g.invSel && p.inv.indexOf(g.invSel) >= 0 ? g.invSel : (g.invSel = null);
       for (i = 0; i < list.length; i++) {
         var it = list[i], cls = D.ITEMS[it.k].cls; if (cls !== last) { if (row > 21) { row = 0; col++; } Tx(ctx, D.CLASS_N[cls], x + 16 + col * 270, y + 44 + row * 17, { size: 9, color: '#ffd878' }); row++; last = cls; }
@@ -169,7 +170,7 @@
         var sd = D.ITEMS[sel.k], known = g.isKnown(sel), vb = g.verb(sel);
         var fsp = COY.floorSprite && COY.floorSprite(sel, g.run); if (fsp) { var fk = Math.min(40 / fsp.width, 38 / fsp.height); ctx.drawImage(fsp, px + 28 - fsp.width * fk / 2, y + 68 - fsp.height * fk / 2, fsp.width * fk, fsp.height * fk); } else ctx.drawImage(Art.icon(sel, g.run), px + 10, y + 50, 36, 36); G.wrap(ctx, g.itemName(sel), px + 54, y + 50, 156, 12, { size: 10, kind: 'serif', color: '#ffe9a0' });
         var info = []; if (sd.dmg) info.push('Damage ' + sd.dmg[0] + '-' + sd.dmg[1] + ' ' + sd.dt + (sd.ranged ? ', needs ' + D.ITEMS[sd.ranged].n + 's' : ', reach ' + sd.reach)); if (sd.trait) info.push(sd.trait); if (sd.ac !== undefined) info.push('Armor ' + sd.ac + ' (' + sd.slot + ')'); if (sd.nut) info.push('Food value ' + sd.nut); info.push('Weight ' + sd.w + (sel.q > 1 ? ' each' : ''));
-        if (!known) info.push('You do not know what this is.'); else if (sd.sk) info.push('Teaches ' + D.SKILLS[sd.sk].n); if (!sel.bknown && sd.cls !== 'key' && sd.cls !== 'gem') info.push('Blessed or cursed? Unknown.'); if (sd.two) info.push('Two-handed');
+        if (!known) info.push('You do not know what this is.'); else if (sd.sk) info.push('Teaches ' + D.SKILLS[sd.sk].n); if (!sel.bknown && sd.cls !== 'key' && sd.cls !== 'gem') info.push('Blessed or cursed? Unknown.'); if (sel.bknown && sel.buc < 0) info.push('CURSED: it will not leave you until the curse is lifted.'); if (sel.unid) info.push('Unidentified. Use it long enough, or have it named.'); if (sd.two) info.push('Two-handed');
         for (i = 0; i < info.length; i++) Tx(ctx, info[i], px + 10, y + 96 + i * 13, { size: 9, color: '#a8a0b0' });
         var by2 = y + 196;
         if (vb && UI.button(ctx, px + 10, by2, 200, 26, vb, { id: 'InvUse', size: 12 })) { g.invUse(sel); return; }

@@ -256,6 +256,8 @@
     m.last = c; return c;
   };
   var foeModels = {};
+  // the same creature with something else in its hand: a bow it was born with, a wand, a sword it stooped for
+  R3.foeModelArmed = function (id, fx, weapon, glow) { var d = D.FOES[id], k = id + '|' + (fx || '') + '|W' + weapon + (glow ? glow.join('.') : ''); if (foeModels[k]) return foeModels[k]; var P = {}, q; for (q in d.P) P[q] = d.P[q]; if (fx) { P.fx = (d.P.fx || []).concat([fx]); if (D.AFFIX && D.AFFIX[fx] && D.AFFIX[fx].P) for (q in D.AFFIX[fx].P) P[q] = D.AFFIX[fx].P[q]; } P.weapon = weapon; if (glow) P.glowWeapon = glow; else delete P.glowWeapon; return (foeModels[k] = R3.model(d.rig, P, d.big ? 1.9 : (d.sc || 1))); };
   R3.foeModel = function (id, fx) { var d = D.FOES[id], k = fx ? id + '|' + fx : id; if (foeModels[k]) return foeModels[k]; var P = d.P; if (fx) { P = {}; for (var q in d.P) P[q] = d.P[q]; P.fx = (d.P.fx || []).concat([fx]); if (D.AFFIX && D.AFFIX[fx] && D.AFFIX[fx].P) for (q in D.AFFIX[fx].P) P[q] = D.AFFIX[fx].P[q]; } return (foeModels[k] = R3.model(d.rig, P, d.big ? 1.9 : (d.sc || 1))); };
   R3.flush = function (keep) { for (var k in foeModels) if (!keep[k.split('|')[0]]) { foeModels[k].cache = {}; foeModels[k].n = 0; } };
 

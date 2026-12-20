@@ -90,7 +90,7 @@
     g.shop = { npc: n, sellMul: sellMul || 1, buyMul: buyMul || 1 }; g.dialog = null;
   };
   g.buy = function (i) { var sh = g.shop, it = sh.npc.stock[i], c = g.price(g.baseCost(it) * sh.buyMul); if (g.p.gold < c) return false; g.p.gold -= c; sh.npc.stock.splice(i, 1); g.give(it); g.train('dealing', 4 + c / 20); if (D.ITEMS[it.k].cost >= 100 || !g.isKnown(it)) g.train('eccentricity', 8); COY.audio.sfx('pickup'); return true; };
-  g.sell = function (it) { var c = Math.round(g.sellPrice(it) * g.shop.sellMul); if (g.slotOf(it)) return false; g.p.gold += c; g.train('dealing', 3 + c / 25); var one = g.mkItem(it.k, { q: 1, buc: it.buc, ench: it.ench, bknown: it.bknown, id: it.id, charges: it.charges }); g.take(it); g.shop.npc.stock.push(one); COY.audio.sfx('pickup'); return true; };
+  g.sell = function (it) { var c = Math.round(g.sellPrice(it) * g.shop.sellMul); if (g.slotOf(it)) return false; if (g.stuck && g.stuck(it, 'sell')) return false; g.p.gold += c; g.train('dealing', 3 + c / 25); var one = g.mkItem(it.k, { q: 1, buc: it.buc, ench: it.ench, bknown: it.bknown, id: it.id, charges: it.charges }); g.take(it); g.shop.npc.stock.push(one); COY.audio.sfx('pickup'); return true; };
 
   // ------------------------------------------------------------------ wearing and wielding
   g.wearing = function (k) { for (var s in g.p.eq) if (g.p.eq[s] && g.p.eq[s].k === k) return g.p.eq[s]; return null; };
@@ -110,7 +110,8 @@
     g.recalc(); return true;
   };
   g.ringLearn = function (it) { var obvious = { r_levit: 1, r_might: 1, r_prot: 1, a_strangle: 1, r_tele: 0 }; if (obvious[it.k]) { g.learn(it); if (it.k === 'r_might' || it.k === 'r_prot') it.id = true; } };
-  g.uncurse = function (all) { var n = 0; g.p.inv.forEach(function (it) { if (it.buc < 0 && (all || g.slotOf(it))) { it.buc = 0; it.bknown = true; n++; } }); if (g.p.ball) { g.p.ball = false; n++; g.log('Your chain falls away.', '#a0e0a0'); } g.recalc(); return n; };
+  g.uncurse = function (all) { var n = 0, loose = D.CURSE ? D.CURSE.loose : 0; g.p.inv.forEach(function (it) { if (it.buc < 0 && (all || g.slotOf(it))) { it.buc = 0; it.bknown = true; n++; } });
+    if (!all && loose) g.p.inv.filter(function (it) { return it.buc < 0; }).sort(function (a, b) { return (D.ITEMS[b.k].w || 0) * (b.q || 1) - (D.ITEMS[a.k].w || 0) * (a.q || 1); }).slice(0, loose).forEach(function (it) { it.buc = 0; it.bknown = true; n++; });   /* and the two heaviest cursed things you merely carry */ if (g.p.ball) { g.p.ball = false; n++; g.log('Your chain falls away.', '#a0e0a0'); } g.recalc(); return n; };
   g.curseOne = function () { var c = g.p.inv.filter(function (it) { return it.buc >= 0 && D.ITEMS[it.k].cls !== 'key'; }); if (c.length) { var it = g.rng.pick(c); it.buc = -1; g.log('A black flicker passes over your pack.', '#ff9060'); } };
   g.stealFrom = function () { var c = g.p.inv.filter(function (it) { return !g.slotOf(it) && D.ITEMS[it.k].cls !== 'key'; }); if (!c.length) return null; var it = g.rng.pick(c), nm = g.itemName(it, true); g.p.inv.splice(g.p.inv.indexOf(it), 1); return nm; };
 
@@ -159,7 +160,7 @@
     if ((g.flag('wildling') && g.rng() < 0.5) || g.rng() < g.attrNeg('moronic') * 0.14) { g.take(it); g.log('The letters crawl. You cannot make it out, and the scroll crumbles.', '#ff9060'); return; }
     g.take(it); g.exercise('int', 0.2);
     switch (k) {
-      case 'identify': if (b > 0 || g.rng() < 0.2) { g.identifyAll(); g.log('Everything in your pack is known to you.', '#a0d0ff'); } else { var un = p.inv.filter(function (x) { return !x.id || !g.isKnown(x); }); for (i = 0; i < (b < 0 ? 1 : 2) && un.length; i++) { var x = un.splice(g.rng.int(0, un.length - 1), 1)[0]; g.identify(x); g.log('It is ' + g.itemName(x) + '.', '#a0d0ff'); } } break;
+      case 'identify': if (g.readIdentify) g.readIdentify(b, it); else g.identifyAll(); break;
       case 'enchwep': e = p.eq.weapon; if (!e) { g.log('Your hands twitch.'); break; } e.ench += b < 0 ? -1 : (b > 0 ? 2 : 1); if (b >= 0 && e.buc < 0) e.buc = 0; g.log('Your ' + g.itemName(e, true) + ' glows ' + (b < 0 ? 'black' : 'blue') + '.', '#a0d0ff'); break;
       case 'encharm': var ws = ['body', 'head', 'cloak', 'hands', 'feet', 'offhand'].map(function (s) { return p.eq[s]; }).filter(function (x) { return x && D.ITEMS[x.k].cls === 'armor'; }); if (!ws.length) { g.log('Your skin glows, then fades.'); break; } if (b >= 0 && g.wearOf) { var hurtW = ws.filter(function (x) { return g.wearOf(x) > 0; }); if (hurtW.length) ws = hurtW; }   // the scroll goes first to what is damaged
         e = g.rng.pick(ws); e.ench += b < 0 ? -1 : (b > 0 ? 2 : 1); if (b >= 0 && e.buc < 0) e.buc = 0; var mended = b >= 0 && g.mendOne ? g.mendOne(e) : 0; g.log('Your ' + g.itemName(e, true) + ' glows ' + (b < 0 ? 'black' : 'silver') + (mended ? ', and is whole again.' : '.'), '#a0d0ff'); break;
@@ -239,7 +240,7 @@
     return false;
   };
   g.throwItem = function (it) {
-    var p = g.p, d = D.ITEMS[it.k]; if (g.slotOf(it) && it.buc < 0) { g.log('It is stuck to your hand!', '#ff9060'); return false; }
+    var p = g.p, d = D.ITEMS[it.k]; if (g.slotOf(it) && it.buc < 0) { it.bknown = true; g.log('It is stuck to your hand!', '#ff9060'); return false; } if (g.stuck && g.stuck(it, 'throw')) return false;
     return g.act('attack', 0.5, function () {
       var one = g.mkItem(it.k, { q: 1, buc: it.buc, ench: it.ench, bknown: it.bknown, id: it.id }); g.take(it); COY.audio.sfx('shoot');
       g.projs.push({ x: p.x + Math.cos(p.ang) * 0.5, y: p.y + Math.sin(p.ang) * 0.5, vx: Math.cos(p.ang) * 13, vy: Math.sin(p.ang) * 13, dmg: d.dmg ? (d.dmg[0] + d.dmg[1]) / 2 + g.attr('str') * 0.5 + (it.ench || 0) : 2, dt: d.dt || 'blunt', side: 'p', life: 1.0, col: '#e0e0e0', item: one, potion: d.cls === 'potion' ? it.k : null });

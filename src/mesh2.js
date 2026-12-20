@@ -132,6 +132,7 @@
     switch (type) {
       case 'gutknife': blade(0.035, 0.23, 0.044, 0.3); break;   // short, broad, curved, no guard: a working knife
       case 'dagger': blade(0.05, 0.32, 0.026); hilt(0.05); break;
+      case 'wand': R3.loft(b, cam, [[at(0.0), 0.013], [at(0.2), 0.011], [at(0.38), 0.008]], M([44, 36, 58], 0.4, 14), null, { seg: 6 }); sph(b, cam, at(0.4), 0.03, M(glow || [192, 160, 255], 0.5, 12, { e: 0.95 })); break;
       case 'shortsword': case 'gladius': blade(0.06, 0.56, 0.036, 0, 4); hilt(0.07); break;
       case 'longsword': blade(0.06, 0.92, 0.036); hilt(0.11); break;
       case 'scimitar': blade(0.06, 0.82, 0.042, 0.14, 2.2); hilt(0.07); break;

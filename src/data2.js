@@ -130,12 +130,21 @@
   I('sleep', 'potion', 'sleeping', { cost: 20, p: 6, bad: 1 }); I('acid', 'potion', 'acid', { cost: 30, p: 5, bad: 1 }); I('booze', 'potion', 'booze', { cost: 8, p: 9 });
   I('water', 'potion', 'water', { cost: 5, p: 8 }); I('oil', 'potion', 'oil', { cost: 20, p: 6 }); I('venom', 'potion', 'venom', { cost: 40, p: 4 });
   // scrolls
-  I('identify', 'scroll', 'identify', { cost: 30, p: 20 }); I('enchwep', 'scroll', 'enchant weapon', { cost: 80, p: 8 }); I('encharm', 'scroll', 'enchant armor', { cost: 80, p: 8 });
+  I('identify', 'scroll', 'identify', { cost: 20, p: 20 }); I('enchwep', 'scroll', 'enchant weapon', { cost: 80, p: 8 }); I('encharm', 'scroll', 'enchant armor', { cost: 80, p: 8 });
   I('uncurse', 'scroll', 'remove curse', { cost: 70, p: 8 }); I('teleport', 'scroll', 'teleportation', { cost: 60, p: 7 }); I('mapping', 'scroll', 'magic mapping', { cost: 60, p: 7 });
   I('fire', 'scroll', 'fire', { cost: 40, p: 5 }); I('light', 'scroll', 'light', { cost: 20, p: 7 }); I('scare', 'scroll', 'scare monster', { cost: 70, p: 5 });
   I('summon', 'scroll', 'create monster', { cost: 20, p: 6, bad: 1 }); I('destroy', 'scroll', 'destroy armor', { cost: 20, p: 4, bad: 1 }); I('amnesia', 'scroll', 'amnesia', { cost: 20, p: 4, bad: 1 });
   I('golddet', 'scroll', 'gold detection', { cost: 30, p: 5 }); I('taming', 'scroll', 'taming', { cost: 100, p: 4 }); I('genocide', 'scroll', 'genocide', { cost: 300, p: 1 });
   I('punish', 'scroll', 'punishment', { cost: 20, p: 4, bad: 1 }); I('charging', 'scroll', 'charging', { cost: 120, p: 3 }); I('earth', 'scroll', 'earth', { cost: 50, p: 4 });
+  // ---- how often each scroll turns up (v0.13.4). Identify is the commonest by a wide margin, as it is in NetHack, and the only one that sells for 20:
+  // in a shop the cheapest unknown scroll is identify. `w` is the weight of each scroll in the tier; the crafts are thirty-six scrolls sharing one tier.
+  D.SCROLL_TIERS = [
+    { n: 'Common', w: 26, cost: 20, ids: ['identify'] },
+    { n: 'Uncommon', w: 8.5, ids: ['light', 'enchwep', 'encharm', 'uncurse'], costs: { light: 30 } },
+    { n: 'Scarce', w: 5, ids: ['teleport', 'mapping', 'summon', 'golddet', 'fire', 'scare'], costs: { summon: 40, golddet: 40 } },
+    { n: 'Rare', w: 3, ids: ['amnesia', 'destroy', 'earth', 'punish', 'taming', 'charging'], costs: { amnesia: 40, destroy: 40, punish: 40 } },
+    { n: 'Rare (a craft)', w: 0.5, ids: null },   // every scroll that teaches a skill
+    { n: 'Very rare', w: 1, ids: ['genocide'] }];
   // wands
   I('w_strike', 'wand', 'striking', { cost: 100, p: 8 }); I('w_missile', 'wand', 'magic missile', { cost: 120, p: 8 }); I('w_fire', 'wand', 'fire', { cost: 160, p: 4 });
   I('w_cold', 'wand', 'cold', { cost: 160, p: 4 }); I('w_lightning', 'wand', 'lightning', { cost: 160, p: 4 }); I('w_sleep', 'wand', 'sleep', { cost: 140, p: 5 });

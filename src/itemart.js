@@ -87,7 +87,15 @@
       case 'key': sc = 2.1; fn = function (b, f) { key(b, f, k === 'royalkey' ? GOLD : k === 'vaultkey' ? M([110, 130, 170], 0.9, 40) : k === 'gatekey' ? BRONZE : k === 'gaolkey' ? DSTEEL : IRON, k === 'royalkey' ? [220, 30, 50] : null, k === 'gaolkey' || k === 'gatekey'); }; break;
       case 'food': sc = 1.9; fn = function (b, f) { food(b, f, k); }; break;
       default: sc = 1.9; if (k === 'torch' || k === 'rod' || k === 'legendrod') { w = 84; sc = 1.6; } fn = function (b, f) { tool(b, f, k, it); }; }
-    var b = new I.Buf(w, ht, w / 2, ht - 16), c = new I.Cam(-0.7854, sc); fn(b, K.face(c, yaw)); return R3.toCanvas(b); }
+    var b = new I.Buf(w, ht, w / 2, ht - 16), c = new I.Cam(-0.7854, sc); fn(b, K.face(c, yaw)); var out = R3.toCanvas(b); out.fs = COY.floorScale(it, sc); return out; }
+  // ---- how large a thing lies on the floor, against the body that picks it up (v0.13.4). The models are built large so they read in the pack;
+  // on the floor a potion was half a metre long. These bring each kind to roughly its true size beside a 1.75 m prisoner, with small things
+  // kept just large enough to find: a ring is still a few pixels, not one.
+  D.ITEM_SCALE = { potion: 0.36, scroll: 0.4, wand: 0.5, ring: 0.4, amulet: 0.42, book: 0.55, rune: 0.45, gem: 0.45, key: 0.42, food: 0.5, ammo: 0.9, tool: 0.5,
+    armor: { body: 0.85, cloak: 0.9, head: 0.7, hands: 0.6, feet: 0.7, shield: 0.8 }, kinds: { stone: 0.5, buckler: 0.7, kite: 1.0, torch: 0.8, rod: 1.2, legendrod: 1.2, waterskin: 0.55, bandage: 0.45, dagger: 0.7, gutknife: 0.7, sling: 0.6 }, longMax: 1.6 };
+  COY.floorScale = function (it, sc) { var S = D.ITEM_SCALE, d = D.ITEMS[it.k], cls = d.cls, f;
+    if (cls === 'weapon') { f = Math.min(S.longMax, 1.9 / (sc || 1.9)); if (S.kinds[it.k]) f *= S.kinds[it.k]; return f; }   /* weapons were all drawn the same width: a spear is now longer than a sword */
+    if (S.kinds[it.k]) return S.kinds[it.k]; if (cls === 'armor') return S.armor[d.slot] || 0.8; return S[cls] || 0.5; };
   var cache = {};
   COY.floorSprite = function (it, run) { var app = run && run.app && run.app[it.k], key = it.k + '|' + (app ? (app.n || '') + (app.col || '') : '') + (it.lit ? 'L' : ''), c = cache[key]; if (c === undefined) { try { c = build(it, app); } catch (e) { c = null; COY.itemArtError = COY.itemArtError || e; } cache[key] = c; } return c; };
   // gold: a spill of coins, three sizes

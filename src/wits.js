@@ -18,9 +18,13 @@
     if (w) { d = Object.create(e.def0); d.ai = 'ranged'; d.pcol = D.FOE_WAND[w.k][1]; e.def = d; }
     else if (e.bow) { d = Object.create(e.def0); d.ai = 'ranged'; d.pcol = '#e8d8a0'; d.dmg = [Math.max(2, Math.round(e.def0.dmg[0] * D.ARMED.bowDmg)), Math.max(5, Math.round(e.def0.dmg[1] * D.ARMED.bowDmg))]; e.def = d; }
     else e.def = e.def0;
-    e.n = e.def0.n + (w ? ' with a wand' : e.bow ? ' archer' : ''); }
+    e.n = String(e.n || e.def0.n).replace(/ with a wand$| archer$/, '') + (w ? ' with a wand' : e.bow ? ' archer' : '');
+    // what it fights with is what it is seen to hold (v0.13.4: archers were drawn with their clubs)
+    var show = w ? 'wand' : e.bow ? (SHAPES[e.bow.k] ? e.bow.k : 'bow') : e.heldW || null, R3 = COY.r3;
+    if (R3 && R3.foeModelArmed && e.def0.rig === 'human' && e.model) { var col = w ? D.FOE_WAND[w.k][1] : null, rgb = col ? [parseInt(col.substr(1, 2), 16), parseInt(col.substr(3, 2), 16), parseInt(col.substr(5, 2), 16)] : null; e.model = show ? R3.foeModelArmed(e.id, e.fx, show, rgb) : R3.foeModel(e.id, e.fx); e.shown = show || e.def0.P.weapon || null; } }
+  var SHAPES = { gutknife: 1, dagger: 1, shortsword: 1, gladius: 1, longsword: 1, scimitar: 1, greatsword: 1, cleaver: 1, club: 1, mace: 1, shockbaton: 1, warhammer: 1, axe: 1, greataxe: 1, pickaxe: 1, spear: 1, halberd: 1, trident: 1, scythe: 1, staff: 1, skullstaff: 1, bow: 1, crossbow: 1 };
   g.armFoe = arm;
-  g.giveFoe = function (e, it) { e.pack = e.pack || []; e.pack.push(it); if (D.ITEMS[it.k].cls === 'wand' || D.ITEMS[it.k].ranged || D.ITEMS[it.k].cls === 'ammo') arm(e); else if (D.ITEMS[it.k].cls === 'weapon' && D.ITEMS[it.k].dmg && !e.armed) { var d = D.ITEMS[it.k].dmg, av = (d[0] + d[1]) / 2 + (it.ench || 0), own = (e.def.dmg[0] + e.def.dmg[1]) / 2; if (av > own) { e.armed = 1; e.dmgMul = (e.dmgMul || 1) * Math.min(1.5, av / own); } } };
+  g.giveFoe = function (e, it) { e.pack = e.pack || []; e.pack.push(it); if (D.ITEMS[it.k].cls === 'wand' || D.ITEMS[it.k].ranged || D.ITEMS[it.k].cls === 'ammo') arm(e); else if (D.ITEMS[it.k].cls === 'weapon' && D.ITEMS[it.k].dmg && !e.armed) { var d = D.ITEMS[it.k].dmg, av = (d[0] + d[1]) / 2 + (it.ench || 0), own = (e.def.dmg[0] + e.def.dmg[1]) / 2; if (av > own) { e.armed = 1; e.dmgMul = (e.dmgMul || 1) * Math.min(1.5, av / own); if (SHAPES[it.k]) { e.heldW = it.k; arm(e); } } } };
   var sf0 = g.spawnFoe;
   g.spawnFoe = function (id, x, y, o) { var e = sf0.apply(g, arguments); if (!e || e.dead || !g.run || !g.F) return e; o = o || {};
     if (g.smart(e.def) && !e.tame && !o.noWand && !g.noWands) { var tier = g.F.tier || 0, early = tier <= D.ARMED.earlyTier, od = early ? D.ARMED.early : D.ARMED.late, own = D.WAND_ODDS[id], wandP = Math.max(od[1], own !== undefined ? own : D.WAND_ODDS.any), r = g.rng(), it;

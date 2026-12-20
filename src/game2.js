@@ -15,7 +15,8 @@
     g.allies = (came || []).concat(F.left || []); F.left = [];
     g.projs = []; g.zones = []; g.fx = []; g.parts = []; g.texts = []; p.tgt = null; p.path = null; p.act = null; g.fieldT = 0;
     if (first) {
-      F.items = F.items.map(function (q) { var it = q.roll && q.roll.charAt(0) === '=' ? g.mkItem(q.roll.substr(1)) : g.randItem(q.roll); if (q.shop) it.shop = true; return { it: it, x: q.x, y: q.y }; });
+      var cutAcc = (COY.hashStr(String(F.id)) % 2) * 0.5; F.items = F.items.filter(function (q) { if (q.shop || q.ev || q.keep || q.it) return true; var kd = q.roll && q.roll.charAt(0) === '=' && D.ITEMS[q.roll.substr(1)]; if (kd && kd.cls === 'key') return true; cutAcc += D.LOOT.cut; if (cutAcc >= 1) { cutAcc -= 1; return true; } return false; });   /* v0.13.4: half of what lay about is gone */
+      F.items = F.items.map(function (q) { if (q.it) return q; var it = q.roll && q.roll.charAt(0) === '=' ? g.mkItem(q.roll.substr(1)) : g.randItem(q.roll); if (q.shop) it.shop = true; return { it: it, x: q.x, y: q.y }; });
       F.spawn.foes.forEach(function (q) { g.spawnFoe(q.id, q.x, q.y, { asleep: q.asleep, carries: q.carries, isBoss: q.boss }); });
       F.spawn.npcs.forEach(function (q) { g.addNpc(q.id, q.x, q.y, q); });
       run.ach.imprisoned += F.prisoners; run.floorsSeen = (run.floorsSeen || 0) + 1;
@@ -290,7 +291,7 @@
         if (o.mimic) { o.gone = true; var m = g.spawnFoe('mimic', o.x, o.y); m.aware = 2; g.status(p, 'held', 2); g.log('The chest has teeth!', '#ff5030'); return; }
         if (o.trapped && g.rng() > 0.25 + g.skill('trapping') * 0.08) { g.log('The chest was trapped!', '#ff9060'); g.spring({ type: g.rng.pick(['dart', 'gas', 'rune']), found: true }); }
         o.open = true; A.sfx('gate'); Ar.gold.push({ x: o.x, y: o.y + 0.8, v: Math.round(g.rng.int(8, 30) * (1 + Ar.tier * 0.2)) });
-        for (i = 0, i = 0; i < 2 + (g.rng() < 0.4 ? 1 : 0); i++) g.dropAt(g.randItem(null, 3), o.x, o.y + (i - 1) * 0.7);
+        for (i = 0, i = 0; i < D.LOOT.chest[0] + (g.rng() < D.LOOT.chest[1] ? 1 : 0); i++) g.dropAt(g.randItem(null, 3), o.x, o.y + (i - 1) * 0.7);
       };
       if (o.locked) return g.tryLock(null, 3 + Math.floor(Ar.tier / 4), 'the chest', function () { o.locked = false; open(); });
       return g.act('search', 0.6, open);
@@ -313,7 +314,7 @@
     return g.act('search', 0.3, function () { var ix = Ar.items.indexOf(ent); if (ix < 0) return; Ar.items.splice(ix, 1); g.give(it); A.sfx('pickup'); });
   };
   g.drop = function (it) {
-    var p = g.p, Ar = g.area; if (g.slotOf(it)) { if (!g.equip(it)) return false; }
+    var p = g.p, Ar = g.area; if (g.slotOf(it)) { if (!g.equip(it)) return false; } if (g.stuck && g.stuck(it, 'drop')) return false;
     var i = p.inv.indexOf(it); if (i < 0) return false; p.inv.splice(i, 1); g.dropAt(it, p.x, p.y); g.recalc();
     var altar = Ar.objs.filter(function (o) { return o.type === 'altar' && g.dist(o, p) < 1.6; })[0];
     if (altar) { it.bknown = true; g.log(it.buc < 0 ? 'There is a black flash as ' + g.itemName(it, true) + ' hits the altar.' : it.buc > 0 ? 'There is an amber flash as ' + g.itemName(it, true) + ' hits the altar.' : g.itemName(it, true) + ' lands on the altar.', it.buc < 0 ? '#ff9060' : '#ffd060'); }
