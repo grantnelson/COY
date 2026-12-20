@@ -355,11 +355,12 @@
           e.act = moved ? 'walk' : 'idle'; if (moved) e.anim += dt * 1.2; continue;
         }
       }
+      var T = p; if (g.allies.length) { e.tgT = (e.tgT || 0) - dt; if (e.tgT <= 0 || (e.tgtA && (e.tgtA.dead || g.allies.indexOf(e.tgtA) < 0))) { e.tgT = D.AGGRO[2]; e.tgtA = g.foeTarget(e, ad, los); } if (e.tgtA) { T = e.tgtA; dx = T.x - e.x; dy = T.y - e.y; ad = Math.sqrt(dx * dx + dy * dy) || 0.01; los = ad < 16 && F.los(e.x, e.y, T.x, T.y); } } else e.tgtA = null;   /* v0.13.5: it goes for whoever is nearest of you and yours, not always for you */
       g.seenFoe = true; if (g.rng() < dt * 0.8) g.alarm(e, 3.5);                                   // the alert rouse those beside them
       if (e.st.fear) { moved = stepTo(e, e.x - dx, e.y - dy, sp * 1.2); e.act = 'walk'; e.anim += dt * 2; if (e.thief && (e.st.fear.t < 1 || ad > 14)) { e.dead = true; g.log('The ' + def.n + ' gets away with your gold.', '#ff9060'); } continue; }
       if (e.wind > 0) { e.wind -= dt; e.act = 'attack'; e.actT = 1 - e.wind / e.windT; e.ang = Math.atan2(dy, dx); if (e.wind <= 0) { g.foeStrike(e); e.cd = (def.ai === 'ranged' || def.ai === 'caster' ? 2.0 : 1.1) * (e.st.slow ? 1.5 : 1); } continue; }
       var reach = (def.reach || 1.15) + (def.big ? 0.9 : 0), ranged = def.ai === 'ranged' || def.ai === 'caster', want = ranged ? 6 : reach * 0.8;
-      if (p.st.invis && !def.boss && ad > 2) { e.act = 'idle'; if (g.rng() < dt) e.aware = 1; continue; }
+      if (T === p && p.st.invis && !def.boss && ad > 2) { e.act = 'idle'; if (g.rng() < dt) e.aware = 1; continue; }
       if (ranged && los && ad < 3) moved = stepTo(e, e.x - dx, e.y - dy, sp);
       else if (ad > want || !los) {
         var v = los && ad < 7 ? { x: dx / ad, y: dy / ad } : F.descend(F.field, e.x, e.y);
@@ -373,11 +374,15 @@
       e.act = moved ? 'walk' : 'idle'; if (moved) e.anim += dt * def.spd * 0.45;
     }
   };
+  // who a roused creature goes for: the nearest of you and your companions it can see. You count as a little nearer than you are, and it keeps to a choice for a moment.
+  D.AGGRO = [0.85, 9, 0.8];
+  g.foeTarget = function (e, adHero, losHero) { var p = g.p, F = g.F, best = null, bd = losHero ? adHero * D.AGGRO[0] : 1e9; if (e.def.boss) return null; g.allies.forEach(function (q) { if (q.dead || q === p.mount || q.life < 1e6 && q.ghostly) return; var d = g.dist(q, e); if (d < bd && d < D.AGGRO[1] && F.los(e.x, e.y, q.x, q.y)) { bd = d; best = q; } }); return best; };
   g.foeStrike = function (e) {
-    var p = g.p, def = e.def, ad = g.dist(e, p), dmg = g.rng.int(def.dmg[0], def.dmg[1]) * e.dmgMul, reach = (def.reach || 1.15) + (def.big ? 0.9 : 0), a = g.angTo(e, p);
+    var p = g.p, def = e.def, T = e.tgtA && !e.tgtA.dead ? e.tgtA : null, ad = g.dist(e, T || p), dmg = g.rng.int(def.dmg[0], def.dmg[1]) * e.dmgMul, reach = (def.reach || 1.15) + (def.big ? 0.9 : 0), a = g.angTo(e, T || p);
+    if (T && !(def.ai === 'ranged' || def.ai === 'caster')) { if (ad > reach + 0.5) return; T.hp -= dmg; T.flashT = 0.15; g.text(T, Math.round(dmg), '#ffb060'); A.sfx('hit'); if (T.hp <= 0) g.allyDown(T); return; }
     if (def.ai === 'ranged' || def.ai === 'caster') {
       e.casts = (e.casts || 0) + 1;
-      if (def.ai === 'caster' && e.casts % 3 === 0) { g.zones.push({ x: p.x, y: p.y, r: 1.8, t: 1.0, T: 1.0, dmg: dmg * 1.5, dt: 'magic', c: def.pcol || '#ff4040', src: e }); A.sfx('cast'); return; }
+      if (def.ai === 'caster' && e.casts % 3 === 0) { g.zones.push({ x: (T || p).x, y: (T || p).y, r: 1.8, t: 1.0, T: 1.0, dmg: dmg * 1.5, dt: 'magic', c: def.pcol || '#ff4040', src: e }); A.sfx('cast'); return; }
       var v = def.ai === 'caster' ? 8 : 11; g.projs.push({ x: e.x + Math.cos(a) * 0.6, y: e.y + Math.sin(a) * 0.6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, dmg: dmg, dt: def.ai === 'caster' ? 'magic' : 'pierce', side: 'e', life: 1.6, col: def.pcol || '#e8d8a0', glow: def.ai === 'caster', src: e, rad: def.ab === 'rad' }); A.sfx('shoot'); return;
     }
     if (ad > reach + 0.5) return;
@@ -421,8 +426,10 @@
     if (!m.saddled) { g.log('You need a saddle on ' + m.n + ' first.', '#ff9060'); return false; }
     return g.act('climb', 1.0, function () { p.mount = m; g.log('You mount ' + m.n + '.', '#ffd060'); });
   };
+  D.FOLLOW = [1.6, 0.7, 4.5];   // a follower stops this close; starts again this much farther; inside this range it keeps your pace
   g.updateAllies = function (dt) {
-    var p = g.p, F = g.F, as = g.allies, i;
+    var p = g.p, F = g.F, as = g.allies, i, hp0 = g._heroAt || { x: p.x, y: p.y, f: F };
+    g.heroPace = dt > 0 && hp0.f === F ? Math.min(p.d.speed * 1.6, Math.hypot(p.x - hp0.x, p.y - hp0.y) / dt) : 0; g._heroAt = { x: p.x, y: p.y, f: F };   /* how fast you are actually moving, for those who follow */
     for (i = 0; i < as.length; i++) {
       var a = as[i]; if (a.dead) continue; a.life -= dt; if (a.life <= 0) { a.dead = true; g.burst(a.x, a.y, '#c8c8b0', 8); continue; }
       if (a.flashT > 0) a.flashT -= dt; if (a.cd > 0) a.cd -= dt; tickStatus(a, dt); if (a.dead) continue;
@@ -431,7 +438,8 @@
       g.foes.forEach(function (e) { if (e.dead || e.tame || e.aware < 2 || !g.hostile(e)) return; var d = g.dist(e, a); if (d < bd && F.los(a.x, a.y, e.x, e.y)) { bd = d; tgt = e; } });
       if (a.wind > 0) { a.wind -= dt; a.act = 'attack'; a.actT = 1 - a.wind / 0.3; if (a.wind <= 0 && a.tgt && !a.tgt.dead && g.dist(a.tgt, a) < 1.9 + (a.tgt.def.big ? 0.8 : 0)) { g.hit(a.tgt, g.rng.int(def.dmg[0], def.dmg[1]) * a.dmgMul, 'phys', { ally: 1 }); a.cd = 1.0; } continue; }
       if (tgt && dp < 12) { var rch = 1.3 + (tgt.def.big ? 0.8 : 0); if (bd > rch) moved = stepTo(a, tgt.x, tgt.y, Math.min(sp, bd - rch + 0.1)); else { a.ang = g.angTo(a, tgt); if (a.cd <= 0) { a.wind = 0.3; a.tgt = tgt; } } }
-      else if (dp > 1.6 + (i % 3) * 0.6) { var sp2 = sp * (dp > 5 ? 1.35 : 0.95), v = dp < 6 && F.los(a.x, a.y, p.x, p.y) ? null : F.descend(F.field, a.x, a.y); moved = v ? stepDir(a, v, sp2) : stepTo(a, p.x, p.y, Math.min(sp2, dp - 1.4)); if (dp > 15 || (!moved && dp > 5)) { a.stuck = (a.stuck || 0) + dt; if (a.stuck > 1.5 || dp > 22) { a.x = p.x; a.y = p.y; a.stuck = 0; } } else a.stuck = 0; }
+      else if ((a.follow = dp > D.FOLLOW[0] + (i % 3) * 0.6 + D.FOLLOW[1] ? 1 : dp < D.FOLLOW[0] + (i % 3) * 0.6 ? 0 : a.follow)) { var k0 = D.FOLLOW[0] + (i % 3) * 0.6, sp2 = sp * (dp > 5 ? 1.35 : 0.95), hs = g.heroPace * dt; if (dp < D.FOLLOW[2] && hs > 0.0001) sp2 = Math.min(sp2, hs * (dp > k0 + 1.5 ? 1.12 : 1));   /* close behind you, a faster companion keeps your pace instead of catching up and stopping, over and over */
+        var v = dp < 6 && F.los(a.x, a.y, p.x, p.y) ? null : F.descend(F.field, a.x, a.y); moved = v ? stepDir(a, v, sp2) : stepTo(a, p.x, p.y, Math.min(sp2, dp - k0 + 0.15)); if (dp > 15 || (!moved && dp > 5)) { a.stuck = (a.stuck || 0) + dt; if (a.stuck > 1.5 || dp > 22) { a.x = p.x; a.y = p.y; a.stuck = 0; } } else a.stuck = 0; }
       a.act = moved ? 'walk' : 'idle'; if (moved) a.anim += dt * def.spd * 0.45;
     }
   };

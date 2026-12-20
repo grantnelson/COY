@@ -38,7 +38,8 @@
       if (w.k === 'w_fire') g.status(p, 'burn', 4, 1.5 + tier * 0.2); if (w.k === 'w_cold') g.status(p, 'slow', 4); if (w.k === 'w_strike' || w.k === 'w_lightning') g.status(p, 'stun', 0.4); if (w.k === 'w_slow') g.status(p, 'slow', 8);
       if (w.k === 'w_sleep') { if (g.rng() < 0.35 + g.attr('end') * 0.03) g.text(p, 'you shake it off', '#a0ffc0'); else { g.status(p, 'stun', 2.2); g.text(p, 'asleep', '#a0ffc0'); } } }
     if (w.charges <= 0) { arm(e); if (vis) g.log('The ' + nm + '\u2019s wand is spent.', '#a8a0b0'); } };
-  var fs0 = g.foeStrike; g.foeStrike = function (e) { if (e.wand && e.wand.charges > 0 && !e.tame) return g.foeZap(e);
+  var fs0 = g.foeStrike; g.foeStrike = function (e) { if (e.wand && e.wand.charges > 0 && !e.tame && e.tgtA && !e.tgtA.dead) { var Ta = e.tgtA, Kw = D.FOE_WAND[e.wand.k], dz = (4 + (g.F ? g.F.tier || 0 : 0) * 1.2 + g.rng() * 4) * Kw[2] * D.WAND_FOE_DMG; e.wand.charges--; g.fx.push({ k: 'ray', x: e.x, y: e.y, x1: Ta.x, y1: Ta.y, c: Kw[1], t: 0.25, T: 0.25 }); A.sfx('cast'); if (dz > 0) { Ta.hp -= dz; Ta.flashT = 0.15; g.text(Ta, Math.round(dz), '#ffb060'); if (Ta.hp <= 0) g.allyDown(Ta); } if (e.wand.charges <= 0) arm(e); return; }
+    if (e.wand && e.wand.charges > 0 && !e.tame) return g.foeZap(e);
     if (e.bow && e.ammo && e.ammo.q > 0 && !e.tame) { var n0 = g.projs.length, r = fs0.apply(g, arguments); if (g.projs.length > n0) { g.projs[g.projs.length - 1].ammo = 'arrow'; e.ammo.q--; if (!e.shotSeen && see(e)) { e.shotSeen = 1; g.log('The ' + e.def0.n + ' has a bow. Arrows fly straight: step out of the line.', '#ffb090'); } }
       if (e.ammo.q <= 0) { e.pack.splice(e.pack.indexOf(e.ammo), 1); arm(e); if (see(e)) g.log('The ' + e.def0.n + ' is out of arrows, and comes on.', '#a8a0b0'); } return r; }
     return fs0.apply(g, arguments); };

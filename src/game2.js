@@ -186,7 +186,7 @@
     p.ang = Math.atan2(v.y, v.x); var ox = p.x, oy = p.y, st = sp * dt, nx = p.x + v.x * st, ny = p.y + v.y * st;
     for (i = 0; i < g.foes.length && !g.ghost; i++) { var e = g.foes[i]; if (e.dead || e.tame || (!g.hostile(e) && !e.st.sleep && !/neutral/.test(e.def.tags))) continue; var rr = 0.34 + e.r, ex = nx - e.x, ey = ny - e.y; if (ex * ex + ey * ey < rr * rr && (ox - e.x) * (ox - e.x) + (oy - e.y) * (oy - e.y) >= ex * ex + ey * ey) { st = 0; break; } }
     if (st > 0) { if (!g.move(p, v.x * st, v.y * st, 0.3)) { g.bump(p.x + v.x * 0.6, p.y + v.y * 0.6); if (!g.move(p, v.x * st, 0, 0.3) && !g.move(p, 0, v.y * st, 0.3)) st = 0; } }
-    var moved = Math.hypot(p.x - ox, p.y - oy); if (moved < 0.0005) { p.moving = false; if (p.path) { p.stuckT = (p.stuckT || 0) + dt; if (p.stuckT > 0.5) { p.path = null; p.stuckT = 0; } } return; } p.stuckT = 0;
+    var moved = Math.hypot(p.x - ox, p.y - oy); if (moved < Math.max(0.0005, sp * dt * 0.2)) { p.moving = false;   /* pushing at a wall is not walking */ if (p.path) { p.stuckT = (p.stuckT || 0) + dt; if (p.stuckT > 0.5) { p.path = null; p.stuckT = 0; } } return; } p.stuckT = 0;
     p.moving = true; p.walkAnim = (p.walkAnim || 0) + moved * 0.42; p.anim = p.walkAnim; g.walked = (g.walked || 0) + moved;
     for (i = 0; i < F.traps.length; i++) { var t = F.traps[i]; if (t.sprung || t.mine || p.st.levit || Math.abs(t.x - p.x) > 0.45 || Math.abs(t.y - p.y) > 0.45) continue; if (t.found && !p.st.confuse && !p.st.blind && !p.path) continue; if (t.found && p.path && !p.st.confuse && !p.st.blind) { continue; } g.spring(t); return; }
     p.stepAcc = (p.stepAcc || 0) + moved; if (p.stepAcc >= 1) { p.stepAcc = 0; g.searchAround(2.2, false, p.sneak ? 0.5 : 0.22); if (!p.sneak) g.noise(d.noisy ? 7 : 4.5); g.exercise('spd', 0.004); if (!p.sneak && !p.mount) A.sfx('step'); }
@@ -423,7 +423,7 @@
   g.rest = function (secs, noHeal) { var p = g.p; g.run.time += secs; p.nut = Math.max(20, p.nut - secs * 0.4); p.prayT -= secs; g.run.clim.time = (g.run.clim.time + secs / 900) % 1; if (!noHeal) { p.hp = p.d.maxHp; p.fp = p.d.maxFp; g.cure('poison'); g.cure('bleed'); } };
   g.freePrisoner = function (n, join) {
     n.dead = true; g.run.ach.freed++; A.sfx('gate'); g.luck(1); g.train('charisma', 10);
-    if (join) { g.addPet('prisoner', n.x, n.y); g.log('The prisoner takes up a length of chain and follows you.', '#ffd060'); }
+    if (join) { var fp = g.addPet('prisoner', n.x, n.y); g.log('The prisoner follows you, ' + (fp && fp.kindSay ? fp.kindSay : 'a length of chain in hand') + (fp && fp.kind ? ': a ' + fp.kind + '.' : '.'), '#ffd060'); }
     else { g.p.gold += 10 + g.rng.int(0, 20); g.dropAt(g.randItem(), n.x, n.y); g.log('They run, pressing what they had hidden into your hand.', '#ffd060'); }
     if (g.run.ach.freed >= g.run.ach.imprisoned) g.log('Every cell you have found stands empty.', '#ffd060');
   };

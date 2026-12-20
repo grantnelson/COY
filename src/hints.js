@@ -13,7 +13,7 @@
   g.hoverInfo = function () { var h = g.hover, p = g.p, F = g.F; if (!p || !F || g.overlay || g.dialog || g.shop) return null; var mx = UI.mx, my = UI.my; if (my < 24 || my > (g.HUD_Y || 9999)) return null;
     var w = g.s2w(mx, my), i, near = function (q, r) { return Math.hypot(q.x - w.x, q.y - w.y) < r; }, seen = function (q) { var ix = Math.floor(q.y) * F.n + Math.floor(q.x); return F.seen[ix]; };
     if (h && h.foe) { var e = h.foe; return { name: (e.n || e.def.n) + '  ' + Math.ceil(e.hp) + '/' + e.maxHp + (e.aware < 2 ? '  (has not seen you)' : ''), hint: g.hostile(e) ? 'click or Space: attack' : 'not hostile', col: '#ff9070' }; }
-    for (i = 0; i < g.allies.length; i++) { var a = g.allies[i]; if (!a.dead && near(a, 0.7)) return { name: (a.n || a.def.n) + '  ' + Math.ceil(a.hp) + '/' + a.maxHp, hint: 'yours', col: '#80e0a0' }; }
+    for (i = 0; i < g.allies.length; i++) { var a = g.allies[i]; if (!a.dead && near(a, 0.7)) return { name: (a.n || a.def.n) + '  ' + Math.ceil(a.hp) + '/' + a.maxHp, hint: 'yours. click, or E beside: talk', col: '#80e0a0' }; }
     if (h && h.npc) return { name: h.npc.n || h.npc.def.n, hint: 'E beside them: talk', col: '#ffe9a0' };
     var LK = F.jail && F.jail.locker; if (LK && seen(LK) && near(LK, 1.0)) return { name: 'The gaoler\u2019s locker', hint: LK.open ? 'empty: you have your things' : 'E beside it: take back your things', col: '#ffd878' };
     if (h && h.obj) { var ot = objText(h.obj); return { name: ot[0], hint: ot[1], col: '#ffe9a0' }; }

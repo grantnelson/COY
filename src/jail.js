@@ -157,9 +157,9 @@
   var ud0 = g.useDoor; g.useDoor = function (d) { if (d && d.jail && d.state === 'closed') { g.openDoor(d); g.log('You put your shoulder to the door of your cell. It opens.', '#ffd060'); return true; } return ud0.apply(g, arguments); };
   var act0 = g.act; g.act = function (name, dur, fn, at) { if (g.p && g.p.manacled && /attack|cast|shoot|throw|read/.test(name)) dur *= 1.35; return act0.call(g, name, dur, fn, at); };
   var tags0 = g.hudTags; g.hudTags = function (tags) { if (tags0) tags0(tags); if (g.p.manacled) tags.push(['MANACLED', '#ff8060']); };
-  var pick0 = g.pickup; g.pickup = function () { var r = pick0.apply(g, arguments); if (g.p && (g.p.ball || g.p.manacled) && g.findItem('cellkey')) g.freeIrons('The warder\u2019s key fits your irons. They fall away.'); return r; };
-  var give0 = g.give; g.give = function () { var r = give0.apply(g, arguments), p = g.p; if (p && (p.ball || p.manacled) && g.F && g.findItem('cellkey')) g.freeIrons('The warder\u2019s key fits your irons. They fall away.'); return r; };   // the moment the key is in your hand, not the next time you stoop
-  var use0 = g.useItem; g.useItem = function (it) { var p = g.p; if (it && (it.k === 'lockpick' || it.k === 'skeletonkey' || it.k === 'cellkey') && (p.ball || p.manacled)) return g.act('search', 3, function () { if (it.k !== 'lockpick' || g.rng() < 0.4 + g.skill('lockpick') * 0.12 + (g.attr('acu') - 5) * 0.03) g.freeIrons('You work at the locks until they give. The irons fall away.'); else { g.log('The pick slips. The irons hold.', '#ff9060'); if (g.rng() < 0.3) { g.take(it); g.log('The pick snaps.', '#ff9060'); } } }); return use0.apply(g, arguments); };
+  /* v0.13.5: a key no longer opens your irons by being picked up. The irons are in your pack, and the choice is on them. */
+   // the moment the key is in your hand, not the next time you stoop
+  var use0 = g.useItem; g.useItem = function (it) { var p = g.p; if (it && (it.k === 'lockpick' || it.k === 'skeletonkey') && (p.ball || p.manacled)) return g.act('search', 3, function () { if (it.k !== 'lockpick' || g.rng() < 0.4 + g.skill('lockpick') * 0.12 + (g.attr('acu') - 5) * 0.03) g.freeIrons('You work at the locks until they give. The irons fall away.'); else { g.log('The pick slips. The irons hold.', '#ff9060'); if (g.rng() < 0.3) { g.take(it); g.log('The pick snaps.', '#ff9060'); } } }); return use0.apply(g, arguments); };
 
   // ------------------------------------------------------------------ thirty ways it begins
   function foeId(id) { return D.FOES[id] ? id : g.F.def.foes[0][0]; }
@@ -219,7 +219,7 @@
     var want = g.forceBreak || run.breakout, ev = (want && D.BREAKS.filter(function (q) { return q[1] === want; })[0]) || g.pickBreak(COY.RNG(COY.hashStr(run.seed + ':break'))); run.breakout = ev[1];
     g.log(info.n + ': ' + D.floorsOf('cells') + ' tiers of cells, and you are held ' + info.where + '.', '#ffd060');
     var pre = p.inv.slice(), gold0 = p.gold; if (J) { try { ev[3](J); } catch (e) { X.unlock(J); COY.lastError = COY.lastError || e; } g.look(); } p.inv.forEach(function (it) { if (pre.indexOf(it) < 0) it.gift = 1; }); p.giftGold = Math.max(0, p.gold - gold0); g.log(ev[1] + '. ' + ev[2], '#ffe9a0');
-    if (p.ball) g.log('You are in irons. A warder\u2019s key, a lockpick or an anvil will have them off.', '#ff9060');
+    if (p.ball) g.log('You are in irons: they are in your pack, locked on. A second cell key opens them (the first stays in your door). A lockpick or an anvil will do it too; a wand or a spell might.', '#ff9060');
     if (J && J.c.door.state === 'closed' && g.F.doors[J.c.door.y * g.F.n + J.c.door.x] === J.c.door) g.log('The door of your cell is shut but not locked. Walk into it, click it, or press E beside it.', '#8cd0ff');
     g.jailIntro = g.noIntro ? null : { ev: ev, info: info, t: 0 };
   };

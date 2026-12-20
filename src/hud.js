@@ -92,7 +92,7 @@
     if (P.i || P.tab) { g.overlay = 'inv'; P.i = false; } else if (P.k || P.c) { g.overlay = 'char'; } else if (P.m) g.overlay = 'map'; else if (P.h) g.overlay = 'help';
   };
   g.invList = function () { var out = []; CLS.forEach(function (c) { g.p.inv.forEach(function (it) { if (D.ITEMS[it.k].cls === c) out.push(it); }); }); return out; };
-  g.verb = function (it) { var d = D.ITEMS[it.k], s = g.slotOf(it); return { potion: 'Quaff', scroll: 'Read', wand: 'Zap', food: 'Eat', book: 'Study', rune: 'Study', weapon: s ? 'Unwield' : 'Wield', armor: s ? 'Take off' : 'Wear', ring: s ? 'Remove' : 'Put on', amulet: s ? 'Remove' : 'Put on', tool: d.light ? (s ? 'Douse' : 'Light') : it.k === 'rod' || it.k === 'legendrod' ? (s ? 'Fish' : 'Wield') : 'Apply' }[d.cls] || null; };
+  g.verb = function (it) { var d = D.ITEMS[it.k], s = g.slotOf(it); return { potion: 'Quaff', scroll: 'Read', wand: 'Zap', food: 'Eat', book: 'Study', rune: 'Study', weapon: s ? 'Unwield' : 'Wield', armor: s ? 'Take off' : 'Wear', ring: s ? 'Remove' : 'Put on', amulet: s ? 'Remove' : 'Put on', tool: d.iron ? 'Unlock with a cell key' : d.light ? (s ? 'Douse' : 'Light') : it.k === 'rod' || it.k === 'legendrod' ? (s ? 'Fish' : 'Wield') : 'Apply' }[d.cls] || null; };
   g.invUse = function (it) { if (g.useItem(it) !== false) { g.overlay = null; g.invSel = null; return true; } return false; };
   function dim(ctx, a) { ctx.fillStyle = 'rgba(0,0,0,' + (a || 0.6) + ')'; ctx.fillRect(0, 0, W, H); }
 
@@ -176,6 +176,7 @@
         if (vb && UI.button(ctx, px + 10, by2, 200, 26, vb, { id: 'InvUse', size: 12 })) { g.invUse(sel); return; }
         if (UI.button(ctx, px + 10, by2 + 30, 98, 24, 'Drop', { id: 'InvDrop', size: 11 })) { g.drop(sel); g.invSel = null; return; }
         if (UI.button(ctx, px + 112, by2 + 30, 98, 24, 'Throw', { id: 'InvThrow', size: 11 })) { if (g.throwItem(sel) !== false) { g.overlay = null; g.invSel = null; } return; }
+        if (sd.iron && UI.button(ctx, px + 10, by2 + 58, 200, 24, 'Blast it off (wand or spell)', { id: 'InvBlast', size: 11 })) { g.overlay = null; g.invSel = null; g.blastIrons(sel); return; }
         if (sel.k === 'venom' && p.eq.weapon && UI.button(ctx, px + 10, by2 + 58, 200, 24, 'Coat my weapon', { id: 'InvDip', size: 11 })) { g.dip(sel); g.invSel = null; return; }
         if (sd.cls === 'potion' && sel.k !== 'venom' && g.findItem('water') && g.findItem('water').buc > 0 && sel.k !== 'water') Tx(ctx, 'Drop cursed things on an altar; holy water lifts curses when drunk.', px + 10, by2 + 60, { size: 8, color: '#6a6470' });
       } else Tx(ctx, 'Select something.', px + 10, y + 52, { size: 10, color: '#6a6470' });
