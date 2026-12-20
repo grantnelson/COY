@@ -56,8 +56,8 @@
     if (g.overlay || g.dialog || g.shop || g.choices) { g.running = false; g.follow(dt); return; }
     g.input();
     var helpless = p.st.sleep || p.st.held || p.st.stun;
-    g.running = !!(p.act || p.path || g.moveV || g.waiting || helpless || g.restT > 0);
-    if (g.running) { g.sim(dt); if (g.restT > 0 && !p.act) { g.sim(dt); g.sim(dt); g.sim(dt); } }
+    g.running = !!(p.act || p.path || g.moveV || g.waiting || helpless || g.restT > 0 || p.sit || p.slp);
+    if (g.running) { g.sim(dt); if (g.restT > 0 && !p.act) { g.sim(dt); g.sim(dt); g.sim(dt); } var more = p.slp ? D.REPOSE.sleepSpeed - 1 : p.sit ? D.REPOSE.sitSpeed - 1 : 0; while (more-- > 0 && (p.sit || p.slp) && !g.run.over) g.sim(dt);   /* v0.19: seated, time runs four times as fast; asleep, eight */ }
     g.follow(dt);
   };
   g.sim = function (dt) {
