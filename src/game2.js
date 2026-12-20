@@ -123,7 +123,7 @@
   g.goTo = function (x, y, then, stop) {
     var p = g.p, F = g.F, tx = Math.floor(x), ty = Math.floor(y), t;
     if (F.solid(tx, ty)) { var bd = 9, bx = -1, by = 0; for (var j = -2; j <= 2; j++) for (var i = -2; i <= 2; i++) if (!F.solid(tx + i, ty + j) && F.seen[(ty + j) * F.n + tx + i]) { var d = Math.hypot(tx + i + 0.5 - p.x, ty + j + 0.5 - p.y) * 0.05 + Math.hypot(i + 0.5 - (x - tx), j + 0.5 - (y - ty)); if (d < bd) { bd = d; bx = tx + i; by = ty + j; } } if (bx < 0) return false; if (!then) { x = bx + 0.5; y = by + 0.5; } tx = bx; ty = by; }
-    F.bfs(tx, ty, F.field2, 0);
+    F.bfs(tx, ty, F.field2, 0, function (d) { return !!d.imp; });   /* a blocked way can be cleared: the path runs up to it, and walking into it starts the work */
     t = F.field2[Math.floor(p.y) * F.n + Math.floor(p.x)]; if (t < 0) { if (!g.noWay || g.run.time - g.noWay > 2) { g.noWay = g.run.time; g.log('You see no way to get there.'); } return false; }
     p.path = { x: x, y: y, tx: tx, ty: ty, then: then, stop: stop === undefined ? 0.25 : stop, F: F }; return true;
   };
