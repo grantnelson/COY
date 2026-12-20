@@ -182,7 +182,7 @@
     }
     F.bfs(Math.floor(F.start.x), Math.floor(F.start.y), F.d0, 0, function () { return true; });
     // ---- inhabitants, traps, loot
-    var rs = COY.RNG(F.seed ^ 0xbeef), first = fid === 'cells#0', groups = Math.round((side ? 5 : 11) * def.dens / 3.2 * (first ? 0.5 : 1)), spot2 = function (minD) { return F.randSpot(rs, minD); };
+    var rs = COY.RNG(F.seed ^ 0xbeef), first = fid === 'cells#0', groups = Math.round((side ? 5 : 11) * def.dens / 3.2 * (first ? 0.62 : 1)), spot2 = function (minD) { return F.randSpot(rs, minD); };
     for (i = 0; i < groups; i++) { var c0 = spot2(13), main = rs.weighted(def.foes, function (f) { return f[1]; })[0], cnt = rs.int(1, 3); for (k = 0; k < cnt; k++) { var fidd = rs.chance(0.7) ? main : rs.weighted(def.foes, function (f) { return f[1]; })[0], fx = c0.x + rs.range(-1.5, 1.5), fy = c0.y + rs.range(-1.5, 1.5); if (F.free(fx, fy, 0.35) && (!F.inWater(fx, fy) || D.FOES[fidd].water)) F.spawn.foes.push({ id: fidd, x: fx, y: fy, asleep: rs.chance(0.12) }); } }
     if (F.exit && F.exit.lock === 'key') { var kc = spot2(F.pathLen * 0.3); F.spawn.foes.push({ id: def.foes.filter(function (f) { return /human|goblin/.test(D.FOES[f[0]].tags); })[0][0], x: kc.x, y: kc.y, carries: 'cellkey', keyFor: 1 }); F.exit.key = 'cellkey'; }
     if (boss) { var bp = { x: F.end.x, y: F.end.y }; for (k = 0; k < 30; k++) { var tx2 = F.end.x + rs.int(-4, 4), ty2 = F.end.y + rs.int(-4, 4); if (F.free(tx2, ty2, 0.5) && F.d0[Math.floor(ty2) * n + Math.floor(tx2)] >= 0 && Math.abs(tx2 - F.end.x) + Math.abs(ty2 - F.end.y) > 2) { bp = { x: tx2, y: ty2 }; break; } } F.spawn.foes.push({ id: def.boss, x: bp.x, y: bp.y, boss: 1 }); F.boss = def.boss; }
