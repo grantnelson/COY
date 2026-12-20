@@ -18,7 +18,7 @@
   var bx = R3.box, cp = R3.cap, sp = R3.sph, cos = Math.cos, sin = Math.sin, fl = Math.floor, abs = Math.abs;
 
   // ------------------------------------------------------------------ numbers
-  D.THINGS = { looseMax: 2, loose: 0.5, cabinets: [0, 2], scene: [0.7, 0.25], cap: 12, mergeR: 0.9, apart: 0.34,
+  D.THINGS = { looseMax: 2, loose: 0.5, cabinets: [0, 0], scene: [0.7, 0.25], cap: 12, mergeR: 0.9, apart: 0.34,
     stash: { crate: [0.5, 0.9, 2], barrel: [0.5, 0.9, 2], cabinet: [0.25, 0.85, 3], shelf: [0.3, 0.88, 3], bookshelf: [0.45, 0.92, 2], table: [0.6, 0.97, 2] },   // chance empty; below this, junk only (else junk and one real thing); most junk
     wood: { table: 2, shelf: 2, bookshelf: 3, cabinet: 3, cabinetopen: 3, chair: 1, crate: 1, barrel: 1 } };
   var BREAK = D.THINGS.wood, HOLDS = { crate: 'crate', barrel: 'barrel', cabinet: 'cabinet', cabinetopen: 'cabinet', shelf: 'shelf', bookshelf: 'bookshelf' };
@@ -100,7 +100,7 @@
     pantry: { rad: 1, say: 'A store: barrels, a cabinet, the smell of flour that is no longer flour.', make: function (F, s, r) { addProp(F, 'cabinet', s.x + 0.5, s.y - 0.5, { breakable: true }).stashSet = [junkIt('shard', 1 + r.int(0, 1))].concat(r.chance(0.5) ? [junkIt(r.pick(['hardtack', 'cheese', 'apple']))] : []); addProp(F, 'barrel', s.x - 0.5, s.y + 1.5, { breakable: true }).stashSet = r.chance(0.4) ? [junkIt('apple', 1 + r.int(0, 1))] : []; addProp(F, 'barrel', s.x + 1.5, s.y + 1.5, { breakable: true }).stashSet = r.chance(0.3) ? [junkIt('rag')] : []; } },
     gibbet: { rad: 1, say: 'Pikes, set in a row where everyone coming through must pass them.', make: function (F, s) { if (R3.propFn('pikehead')) { addProp(F, 'pikehead', s.x - 0.5, s.y + 0.5); addProp(F, 'pikehead', s.x + 1.5, s.y + 0.5); } } } };
   var ZONES = [[/cells|closet|tunnel/, ['nook', 'cardgame', 'shelter']], [/torture|overseer|lab|workshop|chamber|temple/, ['ritual', 'gibbet', 'cardgame']], [/halls|fancy|throne|royal|trove|arsenal/, ['cardgame', 'pantry', 'gibbet']], [/pit|cellar|passage|pitch|canyon|den|cave/, ['shelter', 'pantry']], [/./, ['shelter', 'cardgame']]];
-  D.SCENES = SCENES; D.sceneZones = ZONES;
+  D.SCENES = SCENES; D.sceneZones = ZONES; D.THINGS.names = NAMES; D.THINGS.holds = HOLDS; D.THINGS.pickJunk = pickJunk;
   var gen0 = COY.genFloor;
   COY.genFloor = function (run, fid) {
     var F = gen0.apply(this, arguments), rng = COY.RNG(F.seed ^ 0x7417), def = F.def, n = F.n, TH = D.THINGS, i, s;
@@ -110,10 +110,10 @@
       F.props.forEach(function (pr) { if (pr.lair || pr.lt && pr.id !== 'torch') return; var ev = inEvent(F, fl(pr.x), fl(pr.y)); if (BREAK[pr.id] && !ev) pr.breakable = true; if (HOLDS[pr.id]) { if (ev) pr.noStash = 1; else pr.loot = false; } });
       // one or two composed places
       var zone = ZONES.filter(function (z) { return z[0].test(F.area || fid); })[0][1], want = (rng() < TH.scene[0] ? 1 : 0) + (rng() < TH.scene[1] ? 1 : 0), used = {};
-      if (def.out) zone = ['shelter'];
+      if (def.out || F.kind === 'cave' || !(F.rooms && F.rooms.length)) zone = ['shelter'];   /* no tables and cabinets in a cave or under the sky */
       for (i = 0; i < want; i++) { var kind = rng.pick(zone); if (used[kind]) continue; s = patch(F, rng, SCENES[kind].rad, 10); if (!s) continue; used[kind] = 1; SCENES[kind].make(F, s, rng); F.scenes.push({ kind: kind, x: s.x + 0.5, y: s.y + 0.5 }); }
       // a cabinet or two, standing free in a room
-      if (!def.out) { var nc = rng.int(TH.cabinets[0], TH.cabinets[1]); for (i = 0; i < nc; i++) { s = patch(F, rng, 0, 8); if (s) addProp(F, 'cabinet', s.x + 0.5, s.y + 0.5, { breakable: true }); } }
+      if (!def.out && F.kind !== 'cave' && TH.cabinets[1] > 0) { var nc = rng.int(TH.cabinets[0], TH.cabinets[1]); for (i = 0; i < nc; i++) { s = patch(F, rng, 0, 8); if (s) addProp(F, 'cabinet', s.x + 0.5, s.y + 0.5, { breakable: true }); } }
       // and now and then something small lying about: against a wall, out of the way, never in a doorway or a passage
       var loose = 0; for (i = 0; i < TH.looseMax; i++) { if (rng() > TH.loose) continue; for (var t = 0; t < 120; t++) { var x = rng.int(4, n - 5), y = rng.int(4, n - 5), ix = y * n + x; if (!clearTile(F, x, y) || inEvent(F, x, y) || busy(F, x + 0.5, y + 0.5, 2.2)) continue; var walls = 0, open = 0, d; for (d = 0; d < 8; d++) { var j = (y + [0, 0, 1, -1, 1, 1, -1, -1][d]) * n + x + [1, -1, 0, 0, 1, -1, 1, -1][d]; if (F.doors[j]) { open = -99; break; } if (F.wall[j]) walls++; else if (!F.block[j]) open++; } if (walls < 1 || open < 5) continue; F.items.push({ x: x + 0.5, y: y + 0.5, roll: '=' + pickJunk(rng), keep: 1, junk: 1 }); loose++; break; } }
       F.looseJunk = loose;
@@ -122,6 +122,7 @@
 
   // ------------------------------------------------------------------ containers
   function holds(pr) { return pr && !pr.broken && !pr.noStash && (pr.stash || pr.stashSet || HOLDS[pr.id]) ? (NAMES[pr.id] || 'thing') : null; }
+  g.holdsThings = holds;
   g.stashOf = function (pr) { if (pr.stash) return pr.stash; var out = [], TH = D.THINGS, k = HOLDS[pr.id] || (pr.id === 'table' ? 'table' : null), i;
     if (pr.stashSet) { pr.stashSet.forEach(function (q) { var it = g.mkItem(q.k, {}); if (D.ITEMS[it.k].stack || q.q > 1) it.q = q.q || 1; if (!D.ITEMS[it.k].junk && g.obscure) g.obscure(it); out.push(it); }); delete pr.stashSet; }
     else if (k && TH.stash[k]) { var S = TH.stash[k], r = g.rng(); if (r >= S[0]) { var nj = 1 + fl(g.rng() * S[2]); for (i = 0; i < nj; i++) put(out, g.mkItem(pickJunk(g.rng), {})); if (r >= S[1]) out.push(g.randItem()); } }
@@ -129,7 +130,7 @@
   function same(a, b) { var d = D.ITEMS[a.k]; return a !== b && a.k === b.k && a.buc === b.buc && !!a.bknown === !!b.bknown && !!a.id === !!b.id && (a.ench || 0) === (b.ench || 0) && !a.rar && !b.rar && !a.lit && !b.lit && !a.shop && !b.shop && !a.owner && !b.owner && (d.stack || d.cls === 'potion' || d.cls === 'scroll' || d.cls === 'food' || d.cls === 'gem') && !d.nostack && a.charges === b.charges && a.fuel === b.fuel && (a.made || 0) === (b.made || 0); }
   g.sameThing = same;
   function put(list, it) { for (var i = 0; i < list.length; i++) if (same(list[i], it)) { list[i].q = (list[i].q || 1) + (it.q || 1); return list[i]; } list.push(it); return it; }
-  g.openStash = function (pr) { var nm = holds(pr); if (!nm) return false; return g.act('search', 0.8, function () { var st = g.stashOf(pr); if (pr.id === 'cabinet') pr.id = 'cabinetopen'; g.stashAt = pr; g.overlay = 'stash'; if (A.fx) A.fx('locker'); if (!pr.looked) { pr.looked = 1; g.log(st.length ? 'You look ' + (pr.id === 'table' || pr.id === 'chalkcircle' ? 'over the ' : 'into the ') + nm + '.' : 'The ' + nm + ' is empty.', '#d8d0b8'); } }); };
+  g.openStash = function (pr) { var nm = holds(pr); if (!nm) return false; if (nm === 'thing' && D.THINGS.names[pr.id]) nm = D.THINGS.names[pr.id]; return g.act('search', 0.8, function () { var st = g.stashOf(pr); if (pr.id === 'cabinet') pr.id = 'cabinetopen'; g.stashAt = pr; g.overlay = 'stash'; if (A.fx) A.fx('locker'); if (!pr.looked) { pr.looked = 1; g.log(st.length ? 'You look ' + (pr.id === 'table' || pr.id === 'chalkcircle' ? 'over the ' : 'into the ') + nm + '.' : 'The ' + nm + ' is empty.', '#d8d0b8'); } }); };
   g.stashTake = function (pr, i) { var st = pr.stash, it = st && st[i]; if (!it) return false; st.splice(i, 1); g.give(it, true); A.sfx('pickup'); return true; };
   g.stashPut = function (pr, it) { var p = g.p, st = pr.stash; if (!st || p.inv.indexOf(it) < 0 || g.slotOf(it)) return false; if (g.stuck && g.stuck(it, 'drop')) return false; if (st.length >= D.THINGS.cap && !st.some(function (q) { return same(q, it); })) { g.log('It is full.', '#ff9060'); return false; } p.inv.splice(p.inv.indexOf(it), 1); put(st, it); g.recalc(); A.sfx('pickup'); return true; };
 
@@ -184,5 +185,6 @@
   }
   var jh0 = COY.jailHook; COY.jailHook = function () { if (jh0) jh0(); if (!hooked) { hooked = true; install(); } };
   var HOV = { cabinet: ['A cabinet', 'E beside it: open'], cabinetopen: ['A cabinet', 'E beside it: look in'], chair: ['A chair', 'breaks for wood'], pikebare: ['Bare pikes', 'you took the heads down'], pikehead: ['Heads on pikes', 'E beside them: take them down'], torch: ['A torch', 'E beside it: put it out'], torchout: ['A dead torch', 'E beside it: light it (needs a flame)'], splinters: ['Splinters', 'it was furniture'], bedroll: ['A bedroll', 'not slept in for a while'], ashes: ['A dead fire', 'cold'], leanto: ['A shelter of rags', 'somebody\u2019s'], chalkcircle: ['A chalk circle', 'E beside it: look it over'], crate: ['A crate', 'E beside it: look in. Breaks.'], barrel: ['A barrel', 'E beside it: look in. Breaks.'], shelf: ['A shelf', 'E beside it: look over'], bookshelf: ['A bookshelf', 'E beside it: look over'], table: ['A table', 'breaks for wood'] };
+  D.THINGS.hover = HOV;
   var hv0 = g.hoverInfo; if (hv0) g.hoverInfo = function () { var r = hv0.apply(g, arguments); if (r) return r; var F = g.F, p = g.p; if (!p || !F || g.overlay || g.dialog || g.shop || UI.my < 24 || UI.my > (g.HUD_Y || 9999)) return r; var w = g.s2w(UI.mx, UI.my), best = null, bd = 0.75; F.props.forEach(function (pr) { if (pr.broken || !HOV[pr.id] || !F.seen[fl(pr.y) * F.n + fl(pr.x)]) return; var d = Math.hypot(pr.x - w.x, pr.y - w.y); if (d < bd) { bd = d; best = pr; } }); if (!best) return r; var h = HOV[best.id], hint = h[1]; if (best.id === 'table' && holds(best)) hint = 'E beside it: look it over'; if (best.noStash && HOLDS[best.id]) hint = 'the keeper\u2019s'; return { name: h[0], hint: hint, col: '#ffe9a0' }; };
 })(typeof window !== 'undefined' ? window : globalThis);
