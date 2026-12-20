@@ -103,10 +103,10 @@
 
   // ------------------------------------------------------------------ small lives
   function stage2(F) { F.life2 = 1; var p = g.p, L = D.LIFE2, rk = F.roomKinds || []; if (F.id === g.run.startFid) return;
-    var calm = function (e) { return !e.dead && !e.tame && e.aware < 2 && !e.talk && !e.brawl && !e.lair && !e.def.boss && !e.first && g.hostile(e) && g.dist(e, p) > 12; };
+    var calm = function (e) { return !e.dead && !e.tame && !e.post && e.aware < 2 && !e.talk && !e.brawl && !e.lair && !e.def.boss && !e.first && g.hostile(e) && g.dist(e, p) > 12; };
     /* a stair is a thoroughfare, and somebody of the floor stands at the foot of it. Nobody is added: the nearest of those already here takes the post. */
     var su = F.portals.filter(function (o) { return o.stair && o.kind === 'up'; })[0];
-    if (su && g.dist(su, p) > 12) { var post = g.foes.filter(function (e) { return calm(e) && !e.st.sleep && g.dist(e, su) < 45 && !(e.def.tags && /ooze|vermin/.test(e.def.tags)); }).sort(function (a2, b2) { return g.dist(a2, su) - g.dist(b2, su); }).slice(0, D.STAIRS.post);
+    if (su && g.dist(su, p) > 12) { var post = g.foes.filter(function (e) { return calm(e) && !e.st.sleep && g.dist(e, su) < 45 && !/ooze|vermin|ambusher|phantom/.test(g.natureName(e)); }).sort(function (a2, b2) { return g.dist(a2, su) - g.dist(b2, su); }).slice(0, D.STAIRS.post);
       post.forEach(function (e, i) { for (var t3 = 0; t3 < 40; t3++) { var a3 = t3 * 1.1 + i * 2, r3 = 1.6 + (t3 % 3) * 0.5, x3 = su.x + cos(a3) * r3, y3 = su.y + sin(a3) * r3; if (F.free(x3, y3, e.r || 0.3) && F.los(x3, y3, su.x, su.y)) { e.x = x3; e.y = y3; e.home = { x: x3, y: y3 }; e.post = 1; F.stairPost = (F.stairPost || 0) + 1; break; } } }); }
     if (!rk.length) return; var bedRooms = rk.filter(function (q) { return /bunkroom|barracks|guardroom|bedchamber/.test(q.kind) && g.dist(q, p) > 12; });
     if (bedRooms.length && g.rng() < L.sleeper) { var room = bedRooms[fl(g.rng() * bedRooms.length)], bed = F.props.filter(function (q) { return /^(bed|fourposter)$/.test(q.id) && Math.abs(q.x - room.x) <= room.w / 2 + 1 && Math.abs(q.y - room.y) <= room.h / 2 + 1; })[0], folk = g.foes.filter(function (e) { return calm(e) && g.smart && g.smart(e.def0 || e.def) && !e.st.sleep; }).sort(function (a, b) { return g.dist(a, room) - g.dist(b, room); })[0];

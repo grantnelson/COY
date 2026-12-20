@@ -123,8 +123,11 @@
   g.goTo = function (x, y, then, stop) {
     var p = g.p, F = g.F, tx = Math.floor(x), ty = Math.floor(y), t;
     if (F.solid(tx, ty)) { var bd = 9, bx = -1, by = 0; for (var j = -2; j <= 2; j++) for (var i = -2; i <= 2; i++) if (!F.solid(tx + i, ty + j) && F.seen[(ty + j) * F.n + tx + i]) { var d = Math.hypot(tx + i + 0.5 - p.x, ty + j + 0.5 - p.y) * 0.05 + Math.hypot(i + 0.5 - (x - tx), j + 0.5 - (y - ty)); if (d < bd) { bd = d; bx = tx + i; by = ty + j; } } if (bx < 0) return false; if (!then) { x = bx + 0.5; y = by + 0.5; } tx = bx; ty = by; }
-    F.bfs(tx, ty, F.field2, 0, function (d) { return !!d.imp; });   /* a blocked way can be cleared: the path runs up to it, and walking into it starts the work */
-    t = F.field2[Math.floor(p.y) * F.n + Math.floor(p.x)]; if (t < 0) { if (!g.noWay || g.run.time - g.noWay > 2) { g.noWay = g.run.time; g.log('You see no way to get there.'); } return false; }
+    /* v0.17: a hero who would sink does not get walked through deep water by a click. The path goes round if there is any way round; only if there is none does it go through, and it says so. */
+    var pass = function (d) { return !!d.imp; }, here = Math.floor(p.y) * F.n + Math.floor(p.x), dry = false;
+    if (F.deep && g.canSwim && !g.canSwim() && !F.deep[ty * F.n + tx] && !F.deep[here]) { var held = [], q2; for (q2 = 0; q2 < F.deep.length; q2++) if (F.deep[q2] && !F.block[q2]) { F.block[q2] = 1; held.push(q2); } if (held.length) { F.bfs(tx, ty, F.field2, 0, pass); for (q2 = 0; q2 < held.length; q2++) F.block[held[q2]] = 0; dry = F.field2[here] >= 0; if (!dry && (!g.wetWay || g.run.time - g.wetWay > 6)) { g.wetWay = g.run.time; g.log('The only way there is through deep water, and you would sink.', '#ff9060'); } } }
+    if (!dry) F.bfs(tx, ty, F.field2, 0, pass);   /* a blocked way can be cleared: the path runs up to it, and walking into it starts the work */
+    t = F.field2[here]; if (t < 0) { if (!g.noWay || g.run.time - g.noWay > 2) { g.noWay = g.run.time; g.log('You see no way to get there.'); } return false; }
     p.path = { x: x, y: y, tx: tx, ty: ty, then: then, stop: stop === undefined ? 0.25 : stop, F: F }; return true;
   };
 
@@ -184,7 +187,7 @@
     var p = g.p, d = p.d, F = g.F, w = D.WEATHER[g.weather()], sp = (p.mount ? p.mount.def.spd * 0.85 : d.speed) * (p.sneak ? 0.5 / (p.mount ? 1 : D.WALK_BOOST) : 1) * (p.st.haste ? 1 + p.st.haste.v : 1) * (p.st.slow ? 0.6 : 1) * (1 - 0.35 * p.cold) * (1 - (F.def.out ? (w.slow || 0) : 0)), i;
     if (F.inWater(p.x, p.y) && !p.st.levit) sp *= p.mount ? 0.8 : 0.55;
     p.ang = Math.atan2(v.y, v.x); var ox = p.x, oy = p.y, st = sp * dt, nx = p.x + v.x * st, ny = p.y + v.y * st;
-    for (i = 0; i < g.foes.length && !g.ghost; i++) { var e = g.foes[i]; if (e.dead || e.tame || (!g.hostile(e) && !e.st.sleep && !/neutral/.test(e.def.tags))) continue; var rr = 0.34 + e.r, ex = nx - e.x, ey = ny - e.y; if (ex * ex + ey * ey < rr * rr && (ox - e.x) * (ox - e.x) + (oy - e.y) * (oy - e.y) >= ex * ex + ey * ey) { st = 0; break; } }
+    for (i = 0; i < g.foes.length && !g.ghost; i++) { var e = g.foes[i]; if (e.dead || e.tame || /forgotten/.test(e.def.tags) || (!g.hostile(e) && !e.st.sleep && !/neutral/.test(e.def.tags))) continue;   /* v0.17: the forgotten do not hold a corridor against you; you step past */ var rr = 0.34 + e.r, ex = nx - e.x, ey = ny - e.y; if (ex * ex + ey * ey < rr * rr && (ox - e.x) * (ox - e.x) + (oy - e.y) * (oy - e.y) >= ex * ex + ey * ey) { st = 0; break; } }
     if (st > 0) { if (!g.move(p, v.x * st, v.y * st, 0.3)) { g.bump(p.x + v.x * 0.6, p.y + v.y * 0.6); if (!g.move(p, v.x * st, 0, 0.3) && !g.move(p, 0, v.y * st, 0.3)) st = 0; } }
     var moved = Math.hypot(p.x - ox, p.y - oy); if (moved < Math.max(0.0005, sp * dt * 0.2)) { p.moving = false;   /* pushing at a wall is not walking */ if (p.path) { p.stuckT = (p.stuckT || 0) + dt; if (p.stuckT > 0.5) { p.path = null; p.stuckT = 0; } } return; } p.stuckT = 0;
     p.moving = true; p.walkAnim = (p.walkAnim || 0) + moved * 0.42; p.anim = p.walkAnim; g.walked = (g.walked || 0) + moved;

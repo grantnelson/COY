@@ -148,7 +148,7 @@
   g.weaponDef = function () { var w = g.p.eq.weapon, d = w ? D.ITEMS[w.k] : null; if (d && d.cls !== 'weapon' && (w.k === 'rod' || w.k === 'legendrod')) return D.ROD_WEAPON; if (!d || d.cls !== 'weapon') return { dmg: d ? [1, 3] : [1, 3], dt: 'blunt', reach: 1.0, t: 0.4, fist: true }; return d; };
   g.dist = function (a, b) { var dx = a.x - b.x, dy = a.y - b.y; return Math.sqrt(dx * dx + dy * dy); };
   g.angTo = function (a, b) { return Math.atan2(b.y - a.y, b.x - a.x); };
-  g.move = function (e, dx, dy, r) { var F = g.F, m = false; r = r || 0.3; if (dx && F.free(e.x + dx, e.y, r)) { e.x += dx; m = true; } if (dy && F.free(e.x, e.y + dy, r)) { e.y += dy; m = true; } return m; };
+  g.move = function (e, dx, dy, r) { var F = g.F, m = false; r = Math.min(r || 0.3, 0.42);   /* v0.17: nothing is wider than the corridors it is meant to walk. The big ones (minotaur, giant, dragon, cube) were 1.1 tiles across and wedged in every one-tile gap */ if (dx && F.free(e.x + dx, e.y, r)) { e.x += dx; m = true; } if (dy && F.free(e.x, e.y + dy, r)) { e.y += dy; m = true; } return m; };
   function adiff(a, b) { var d = a - b; while (d > Math.PI) d -= 6.2832; while (d < -Math.PI) d += 6.2832; return Math.abs(d); }
   g.foesAhead = function (range, both) {
     var p = g.p, F = g.F, out = [];
@@ -287,7 +287,7 @@
   g.hurtSelf = function (n, cause) { g.hurt(n, 'Killed by ' + cause, 'self'); };
   g.die = function (cause) {
     var run = g.run, p = g.p; if (run.over) return;
-    p.hp = 0; run.over = true; run.cause = cause; g.deathT = 2.2; g.finish(); A.sfx('die'); g.shake(12); g.burst(p.x, p.y, '#a01818', 26); p.path = null; p.act = null;
+    p.hp = 0; run.over = true; run.cause = String(cause || '').replace(/\b([Aa]) (?=[AEIOaeio])(?!one\b|once\b)/g, '$1n ');   /* v0.17: "Killed by an orc", not "a orc" */ g.deathT = 2.2; g.finish(); A.sfx('die'); g.shake(12); g.burst(p.x, p.y, '#a01818', 26); p.path = null; p.act = null;
   };
   g.finish = function () {
     var run = g.run, p = g.p; if (run.recorded) return; run.recorded = true;
@@ -332,7 +332,14 @@
     return r;
   }
   function stepTo(e, tx, ty, sp) { var dx = tx - e.x, dy = ty - e.y, l = Math.sqrt(dx * dx + dy * dy); if (l < 0.05) return false; e.ang = Math.atan2(dy, dx); var m = Math.min(sp, l) / l; return g.move(e, dx * m, dy * m, e.r); }
-  function stepDir(e, v, sp) { e.ang = Math.atan2(v.y, v.x); return g.move(e, v.x * sp, v.y * sp, e.r); }
+  function stepDir(e, v, sp) { e.ang = Math.atan2(v.y, v.x); var x0 = e.x, y0 = e.y, m = g.move(e, v.x * sp, v.y * sp, e.r), F = g.F, r = Math.min(e.r || 0.3, 0.42), c, d;
+    /* v0.17: caught on a corner. One axis is blocked because the body overlaps the next tile over (a column, a bed, a rock): slide toward the middle of the tile it stands in until it clears, instead of pressing on the corner for ever */
+    var sx = v.x > 0 ? 1 : -1, sy = v.y > 0 ? 1 : -1, tx = Math.floor(e.x), ty = Math.floor(e.y), wallX = Math.abs(v.x) > 0.3 && e.x === x0, wallY = Math.abs(v.y) > 0.3 && e.y === y0;
+    if (wallY && !F.solid(tx, Math.floor(e.y + sy * (r + sp + 0.02)))) { c = tx + 0.5; d = c - e.x; if (Math.abs(d) > 0.02) { d = Math.max(-sp, Math.min(sp, d)); if (F.free(e.x + d, e.y, r)) { e.x += d; m = true; } } wallY = false; }
+    if (wallX && !F.solid(Math.floor(e.x + sx * (r + sp + 0.02)), ty)) { c = ty + 0.5; d = c - e.y; if (Math.abs(d) > 0.02) { d = Math.max(-sp, Math.min(sp, d)); if (F.free(e.x, e.y + d, r)) { e.y += d; m = true; } } wallX = false; }
+    /* straight into the face of a wall or a cabinet: creeping along it at a fraction of a step is not walking. Take the way the floor's path field says instead. */
+    if ((wallX || wallY) && !e._desc) { var v2 = F.descend(F.field, e.x, e.y); if (v2 && (v2.x * v.x + v2.y * v.y) < 0.98) { e._desc = 1; e.x = x0; e.y = y0; m = stepDir(e, v2, sp); e._desc = 0; } }
+    return m; }
   g.updateFoes = function (dt) {
     var p = g.p, F = g.F, i, j, fs = g.foes, pt = Math.floor(p.y) * F.n + Math.floor(p.x);
     g.fieldT = (g.fieldT || 0) - dt; if (g.fieldT <= 0 || g.fieldAt !== pt || g.fieldF !== F) { F.bfs(p.x, p.y, F.field, 36); g.fieldT = 0.4; g.fieldAt = pt; g.fieldF = F; }
@@ -368,7 +375,7 @@
         if (v) { moved = stepDir(e, v, Math.min(sp, Math.max(0.01, ad - want))); if (!moved) { var v2 = F.descend(F.field, e.x, e.y); if (v2) moved = stepDir(e, v2, sp); } e.lost = 0; }
         else { e.lost += dt; if (e.lost > 5) { e.aware = 0; e.lost = 0; e.home = { x: e.x, y: e.y }; } }
       } else e.ang = Math.atan2(dy, dx);
-      for (j = 0; j < fs.length; j++) { var o = fs[j]; if (o === e || o.dead) continue; var ox = e.x - o.x, oy = e.y - o.y, od = ox * ox + oy * oy, rr = e.r + o.r + 0.1; if (od < rr * rr && od > 0.0001) { od = Math.sqrt(od); g.move(e, ox / od * (rr - od) * 0.5, oy / od * (rr - od) * 0.5, e.r); } }
+      for (j = 0; j < fs.length; j++) { var o = fs[j]; if (o === e || o.dead || o.st.sleep) continue; /* a sleeper does not shove */ var ox = e.x - o.x, oy = e.y - o.y, od = ox * ox + oy * oy, rr = e.r + o.r + 0.1; if (od < rr * rr && od > 0.0001) { od = Math.sqrt(od); g.move(e, ox / od * (rr - od) * 0.5, oy / od * (rr - od) * 0.5, e.r); } }
       if (e.cd <= 0 && los) { if (ranged && ad <= 10) { e.wind = e.windT = 0.4; } else if (!ranged && ad <= reach + 0.2) { e.wind = e.windT = def.boss ? 0.5 : 0.36; } }
       if (def.boss) g.bossBrain(e, dt, ad);
       e.act = moved ? 'walk' : 'idle'; if (moved) e.anim += dt * def.spd * 0.45;
