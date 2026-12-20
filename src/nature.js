@@ -72,7 +72,7 @@
   var hitN = g.hit; g.hit = function (e) { if (e && !e.dead) e.hurtAt = g.run ? g.run.time : 0; return hitN.apply(g, arguments); };
 
   // ------------------------------------------------------------------ doors, and the way blocked
-  D.WAYS = { unlock: 0.35, doorHp: [16, 4], blunt: 2, chance: 0.22, rubble: [6, 2.5], barricade: [4, 30] };
+  D.WAYS = { unlock: 0.5, doorHp: [16, 4], blunt: 2, chance: 0.22, rubble: [6, 2.5], barricade: [4, 30] };
   var WOOD = M([110, 76, 44], 0.08, 6, { n: 0.4 }), DWOOD = M([58, 40, 30], 0.1, 8, { n: 0.4 }), STONE = M([124, 122, 132], 0.1, 8, { n: 0.4 }), DSTONE = M([86, 84, 94], 0.1, 6, { n: 0.5 });
   R3.addProp('imp_rubble', function (b, c, r) { var f = K.face(c, 0.2), i; for (i = 0; i < 16; i++) { var a = i * 2.4, rr = 0.1 + (i % 5) * 0.08, h = 0.1 + ((i * 7) % 5) * 0.11; if (K.rock) K.rock(b, f, [Math.cos(a) * rr * 1.3, h, Math.sin(a) * rr], 0.16 - i * 0.004, 0.12, 0.14, i % 3 ? STONE : DSTONE, i + 1); else sp(b, f, [Math.cos(a) * rr * 1.3, h, Math.sin(a) * rr], 0.14, i % 3 ? STONE : DSTONE); } cp(b, f, [-0.4, 0.05, 0.1], [0.35, 0.5, -0.1], 0.04, 0.035, DWOOD); }, { tall: 0 });
   R3.addProp('imp_barricade', function (b, c) { var f = K.face(c, 0.1), i; bx(b, f, -0.5, 0, -0.14, 0.5, 0.5, 0.14, WOOD); bx(b, f, -0.46, 0.5, -0.1, 0.1, 0.9, 0.12, DWOOD); for (i = 0; i < 4; i++) cp(b, f, [-0.45 + i * 0.3, 0, 0.2], [-0.3 + i * 0.3, 1.1, -0.15], 0.03, 0.025, i % 2 ? WOOD : DWOOD); cp(b, f, [-0.5, 0.7, 0.05], [0.5, 0.75, 0.0], 0.03, 0.03, DWOOD); cp(b, f, [0.2, 0.5, 0], [0.45, 1.0, 0.05], 0.022, 0.02, WOOD); }, {});

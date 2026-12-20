@@ -330,7 +330,7 @@
   R3.prop = function (id, v, rot) {
     var k = id + '_' + (v || 0) + '_' + (rot || 0), c = pcache[k]; if (c !== undefined) return c; var fn = PROPS[id]; if (!fn) return (pcache[k] = null);
     var tall = TALLX[id] || /tree|pine|pillar|column|banner|scaffold|ladderup|lamp|gate|throne|statue|forge|maiden|door|bars|bookshelf|shelf|stall|cage|vat/.test(id), b = new Buf(tall ? 170 : 110, tall ? 230 : 110, tall ? 85 : 55, tall ? 180 : 78);
-    var organic = /tree|rock|bush|bones|stalag|crystal|mushroom|roots|pine|reeds|crop|snowdrift|treasure|campfire|statue|dummy/.test(id); fn(b, new Cam(organic ? 0.9 + (v || 0) * 0.7 + (rot || 0) * 1.5708 : -0.7854 + (rot || 0) * 1.5708, 1), COY.RNG(COY.hashStr(k))); return (pcache[k] = R3.toCanvas(b));
+    var organic = /tree|rock|bush|bones|stalag|crystal|mushroom|roots|pine|reeds|crop|snowdrift|treasure|campfire|statue|dummy/.test(id); R3.curV = v || 0; fn(b, new Cam(organic ? 0.9 + (v || 0) * 0.7 + (rot || 0) * 1.5708 : -0.7854 + (rot || 0) * 1.5708, 1), COY.RNG(COY.hashStr(k))); return (pcache[k] = R3.toCanvas(b));
   };
   R3.propFn = function (id) { return PROPS[id]; };
   R3.PROP_IDS = Object.keys(PROPS);

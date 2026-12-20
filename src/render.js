@@ -100,8 +100,8 @@
         case 2: c = R3.prop(o.id, o.v, o.rot); if (!c) break; px = DX(o.x, o.y); py = DY(o.x, o.y); ctx.globalAlpha = F.sees(o.x, o.y) ? 1 : 0.5; sprite(ctx, c, px, py); ctx.globalAlpha = 1;
           if ((o.id === 'torch' || o.id === 'campfire') && F.sees(o.x, o.y)) { var fl = COY.noise2(tr * 7 + o.x * 3, o.y, 3), fy = py - (o.id === 'torch' ? 60 : 12) * dz; ctx.globalCompositeOperation = 'lighter'; for (var k = 0; k < 3; k++) { ctx.fillStyle = ['rgba(255,90,20,0.8)', 'rgba(255,170,40,0.85)', 'rgba(255,240,170,0.9)'][k]; ctx.beginPath(); ctx.ellipse(px + (fl - 0.5) * 3 * dz, fy - k * 3 * dz - fl * 3 * dz, (7 - k * 2) * dz, (12 - k * 3) * dz * (0.8 + fl * 0.5), 0, 0, 6.2832); ctx.fill(); } ctx.globalCompositeOperation = 'source-over'; }
           break;
-        case 4: px = DX(o.x, o.y); py = DY(o.x, o.y); var id = o.type === 'portal' ? (o.kind === 'up' ? 'ladderup' : o.kind === 'down' || o.kind === 'secret' ? 'ladderdown' : 'gate') : o.type === 'chest' ? (o.open ? 'chestopen' : 'chest') : o.type === 'lever' ? (o.on ? 'leveron' : 'lever') : OBJP[o.type];
-          c = R3.prop(id, 0, 0); ctx.globalAlpha = F.sees(o.x, o.y) ? 1 : 0.55;
+        case 4: px = DX(o.x, o.y); py = DY(o.x, o.y); var id = o.type === 'portal' ? (o.stair ? (o.kind === 'up' ? 'stairup' : 'stairdown') : o.kind === 'up' ? 'ladderup' : o.kind === 'down' || o.kind === 'secret' ? 'ladderdown' : 'gate') : o.type === 'chest' ? (o.open ? 'chestopen' : 'chest') : o.type === 'lever' ? (o.on ? 'leveron' : 'lever') : OBJP[o.type];
+          c = R3.prop(id, o.stair ? o.v || 0 : 0, o.stair ? o.rot || 0 : 0); ctx.globalAlpha = F.sees(o.x, o.y) ? 1 : 0.55;
           if (o.type === 'portal' && o.kind === 'up') { var sh = ctx.createLinearGradient(0, py - 150 * dz, 0, py); sh.addColorStop(0, 'rgba(200,210,255,0)'); sh.addColorStop(1, 'rgba(200,210,255,0.16)'); ctx.fillStyle = sh; ctx.beginPath(); ctx.moveTo(px - 12 * dz, py - 150 * dz); ctx.lineTo(px + 12 * dz, py - 150 * dz); ctx.lineTo(px + 26 * dz, py + 6 * dz); ctx.lineTo(px - 26 * dz, py + 6 * dz); ctx.fill(); }
           if (c) sprite(ctx, c, px, py); if (o.type === 'portal' && !o.open) sprite(ctx, R3.prop(o.kind === 'gate' || o.kind === 'door' ? 'bars' : 'grate', 0, 0), px, py - (o.kind === 'up' ? 4 : 0) * dz);
           ctx.globalAlpha = 1; break;
@@ -155,7 +155,7 @@
     g.drawHud(ctx); g.drawOverlays(ctx);
   };
   function UI_ok() { var u = COY.ui; return u.my > 24 && u.my < g.HUD_Y && u.mx > 0 && u.mx < W; }
-  function objName(o) { return o.type === 'portal' ? (o.kind === 'up' ? 'Ladder up to ' : o.kind === 'down' ? 'Ladder down to ' : o.kind === 'secret' ? 'Hidden trapdoor to ' : 'Way to ') + g.portalName(o) + (o.open ? '' : ' (barred)') : o.type === 'chest' ? (o.open ? 'empty chest' : 'chest') : o.type === 'grave' ? 'grave of ' + o.bones.name : o.type; }
+  function objName(o) { return o.type === 'portal' ? (o.stair ? (o.kind === 'up' ? 'Stair up to ' : 'Stair down to ') : o.kind === 'up' ? 'Ladder up to ' : o.kind === 'down' ? 'Ladder down to ' : o.kind === 'secret' ? 'Hidden trapdoor to ' : 'Way to ') + g.portalName(o) + (o.open ? '' : ' (barred)') : o.type === 'chest' ? (o.open ? 'empty chest' : 'chest') : o.type === 'grave' ? 'grave of ' + o.bones.name : o.type; }
   g.objName = objName;
   g.renderStats = function () { return { chunks: chunkN, pool: pool.n }; };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -167,7 +167,8 @@
       F.portals.push(o); F.objs.push(o); res.push([Math.floor(pos.x), Math.floor(pos.y)]); if (p.at === 'end') F.exit = o;
     });
     res.push([Math.floor(F.start.x), Math.floor(F.start.y)]);
-    if (F.exit && F.exit.lock === 'lever') { var lv = farSpot(F.pathLen * 0.3, F.pathLen * 0.85) || farSpot(10); if (lv) { F.objs.push({ type: 'lever', x: lv.x, y: lv.y, portal: F.exit }); res.push([Math.floor(lv.x), Math.floor(lv.y)]); } else { F.exit.lock = null; F.exit.open = true; } }
+    if (F.exit && F.exit.lock === 'lever') { var lv = farSpot(F.pathLen * 0.3, F.pathLen * 0.85) || farSpot(10);
+      if (lv && rng() < 0.8) { for (var lt = 0; lt < 14; lt++) { var l2 = farSpot(F.pathLen * 0.3, F.pathLen * 0.98); if (!l2) continue; var dOld = Math.abs(lv.x - F.exit.x) + Math.abs(lv.y - F.exit.y), dNew = Math.abs(l2.x - F.exit.x) + Math.abs(l2.y - F.exit.y); if (dNew >= 7 && dNew < dOld) lv = l2; } }   /* v0.16: four times in five the lever is the nearest of fifteen places to the hatch it opens (never right beside it) */ if (lv) { F.objs.push({ type: 'lever', x: lv.x, y: lv.y, portal: F.exit }); res.push([Math.floor(lv.x), Math.floor(lv.y)]); } else { F.exit.lock = null; F.exit.open = true; } }
     // ---- scenery and light
     var rngP = COY.RNG(F.seed ^ 0x51ed), dens = kind === 'open' ? 1 : 0.5;
     for (y = 2; y < n - 2; y++) for (x = 2; x < n - 2; x++) {

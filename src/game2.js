@@ -219,7 +219,7 @@
       return g.tryLock(key, hard, 'the way to ' + g.portalName(o), function () { o.open = true; g.run.world.unlocked[[F.id, o.to].sort().join('|')] = true; A.sfx('gate'); });
     }
     if (p.act) return false;
-    if (p.mount && (o.kind === 'up' || o.kind === 'down') && !F.def.out) { g.log('You cannot climb a ladder in the saddle. (V to dismount.)', '#ff9060'); return false; }
+    if (p.mount && !o.stair && (o.kind === 'up' || o.kind === 'down') && !F.def.out) { g.log('You cannot climb a ladder in the saddle. (V to dismount.)', '#ff9060'); return false; }
     return g.act('climb', o.kind === 'gate' ? 0.4 : 1.1, function () { g.travel(o); });
   };
   g.travel = function (o, land) {
