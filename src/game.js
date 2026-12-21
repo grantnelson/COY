@@ -352,9 +352,9 @@
       if (e.flashT > 0) e.flashT -= dt; if (e.cd > 0) e.cd -= dt; tickStatus(e, dt); if (e.dead) continue;
       if (e.tame) continue;
       if (e.def.ab === 'regen' && !e.st.burn && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.03 * dt);
-      if (e.st.sleep || e.st.stun || e.st.held) { e.act = 'idle'; continue; }
+      if (e.st.sleep || e.st.stun || e.st.held) { e.act = 'idle'; e.wind = 0; continue; }   /* v0.30: a blow is broken off by whatever stops the arm: it does not hang in the air until the arm is free */
       var def = e.def, sp = def.spd * (e.st.slow ? 0.5 : 1) * (e.st.haste ? 1.4 : 1) * dt,   /* v0.25: a creature splashed with speed */ moved = false, los = ad < 16 && F.los(e.x, e.y, p.x, p.y);
-      if (!g.hostile(e)) { e.aware = 0; e.act = 'idle'; continue; }
+      if (!g.hostile(e)) { e.aware = 0; e.act = 'idle'; e.wind = 0; continue; }
       if (e.aware < 2) {
         if (los) { var sr = sightOf(e), facing = Math.cos(Math.atan2(dy, dx) - e.ang) > 0.1; if (ad < sr * (facing ? 1 : 0.45)) { e.aware += dt * (ad < sr * 0.4 ? 4 : 1.6); if (e.aware >= 2) { e.aware = 2; g.notice(e); g.alarm(e, 5); if (def.ab === 'alarm') { g.noise(30); g.log('The ' + def.n + ' bellows an alarm!', '#ff9060'); } } else if (!p.sneak) g.train('silence', dt * 0.5); } else if (ad < sr * 1.8 && ad > 1) { g.train('skulking', dt * (p.sneak ? 0.8 : 0.3)); if (p.sneak) g.train('silence', dt * 0.5); } }
         if (e.aware < 2) { // idle: wander, or go and look at a noise
@@ -366,7 +366,7 @@
       }
       var T = p; if (g.allies.length) { e.tgT = (e.tgT || 0) - dt; if (e.tgT <= 0 || (e.tgtA && (e.tgtA.dead || g.allies.indexOf(e.tgtA) < 0))) { e.tgT = D.AGGRO[2]; e.tgtA = g.foeTarget(e, ad, los); } if (e.tgtA) { T = e.tgtA; dx = T.x - e.x; dy = T.y - e.y; ad = Math.sqrt(dx * dx + dy * dy) || 0.01; los = ad < 16 && F.los(e.x, e.y, T.x, T.y); } } else e.tgtA = null;   /* v0.13.5: it goes for whoever is nearest of you and yours, not always for you */
       g.seenFoe = true; if (g.rng() < dt * 0.8) g.alarm(e, 3.5);                                   // the alert rouse those beside them
-      if (e.st.fear) { moved = stepTo(e, e.x - dx, e.y - dy, sp * 1.2); e.act = 'walk'; e.anim += dt * 2; if (e.thief && (e.st.fear.t < 1 || ad > 14)) { e.dead = true; g.log('The ' + def.n + ' gets away with your gold.', '#ff9060'); } continue; }
+      if (e.st.fear) { e.wind = 0; moved = stepTo(e, e.x - dx, e.y - dy, sp * 1.2); e.act = 'walk'; e.anim += dt * 2; if (e.thief && (e.st.fear.t < 1 || ad > 14)) { e.dead = true; g.log('The ' + def.n + ' gets away with your gold.', '#ff9060'); } continue; }
       if (e.wind > 0) { e.wind -= dt; e.act = 'attack'; e.actT = 1 - e.wind / e.windT; e.ang = Math.atan2(dy, dx); if (e.wind <= 0) { g.foeStrike(e); e.cd = (def.ai === 'ranged' || def.ai === 'caster' ? 2.0 : 1.1) * (e.st.slow ? 1.5 : 1); } continue; }
       var reach = (def.reach || 1.15) + (def.big ? 0.9 : 0), ranged = def.ai === 'ranged' || def.ai === 'caster', want = ranged ? 6 : reach * 0.8;
       if (T === p && p.st.invis && !def.boss && ad > 2) { e.act = 'idle'; if (g.rng() < dt) e.aware = 1; continue; }

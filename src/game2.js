@@ -487,7 +487,7 @@
       case 'rats': for (var r = 0; r < 4; r++) { var rp = g.spotNear(8, 12); if (rp) { var rt = g.spawnFoe('rat', rp.x, rp.y); rt.aware = 2; } } g.log('You hear the patter of many small feet.', '#ff9060'); break;
       case 'vision': if (n.insanity > 1 && rng.chance(0.4)) { g.status(p, 'confuse', 4); } for (var v = 0; v < n.insanity; v++) { var pp = g.spotNear(4, 8) || p, ph = g.spawnFoe('phantom', pp.x, pp.y); ph.aware = 2; ph.model = COY.r3.foeModel(rng.weighted(Ar.def.foes, function (f) { return f[1]; })[0]); } g.log(rng.pick(['The walls are breathing.', 'Something is behind you.', 'You hear your own name, said wrong.', 'They are coming. Are they?']), '#c090ff'); break;
       case 'wild': g.log('The magic in the air discharges through you.', '#c080ff'); g.wild(); break;
-      case 'betray': var b = g.allies.filter(function (a) { return a.fickle && !a.dead; })[0]; if (b) { var take = Math.round(p.gold * 0.5); p.gold -= take; b.dead = true; g.log('Your fellow criminal is gone. So is ' + take + ' of your gold.', '#ff9060'); } break;
+      case 'betray': var b = g.allies.filter(function (a) { return a.fickle && !a.dead; })[0]; if (b) { var take = Math.round(p.gold * 0.5); p.gold -= take; b.dead = true; g.log((b.hired ? 'Your hired ' + b.def.n + ' is gone in the night. So is ' : 'Your fellow criminal is gone. So is ') + take + ' of your gold.', '#ff9060'); } break;
       case 'gust': var t = p.eq.offhand; t.lit = false; p.eq.offhand = null; g.recalc(); g.log('A gust snuffs your torch.', '#ff9060'); break;
     }
   };

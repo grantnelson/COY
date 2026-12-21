@@ -177,7 +177,7 @@
     var kt = g.keysTop; g.keysTop = function () { var P = COY.pressed; if (g.overlay === 'talents') { if (P.l || P.escape) { g.overlay = null; COY.pressed = {}; return; } COY.pressed = {}; return; }
       if (P.l && !g.overlay && !g.dialog && !g.shop && !g.choices && !g.run.over && !(g.modal && g.modal())) { g.overlay = 'talents'; P.l = false; return; } return kt.apply(g, arguments); };
     var dr = g.draw; g.draw = function (ctx) { dr.apply(g, arguments); var p = g.p; if (!p || !g.run) return;
-      if (!g.overlay && !g.run.over && g.HUD_Y !== undefined) { var HY = g.HUD_Y, need = p.lvl >= D.MAX_LEVEL ? 1 : D.xpNeed(p.lvl), f = p.lvl >= D.MAX_LEVEL ? 1 : Math.min(1, p.xp / need); ctx.fillStyle = '#18141c'; ctx.fillRect(96, HY + 31, 212, 3); ctx.fillStyle = '#c8a030'; ctx.fillRect(96, HY + 31, 212 * f, 3); T(ctx, 'Level ' + p.lvl, 308, HY + 21, { size: 9, align: 'right', color: '#ffd878' }); }
+      if (!g.overlay && !g.shop && !g.dialog && !g.choices && !g.run.over && g.HUD_Y !== undefined) { var HY = g.HUD_Y, need = p.lvl >= D.MAX_LEVEL ? 1 : D.xpNeed(p.lvl), f = p.lvl >= D.MAX_LEVEL ? 1 : Math.min(1, p.xp / need); ctx.fillStyle = '#18141c'; ctx.fillRect(96, HY + 31, 212, 3); ctx.fillStyle = '#c8a030'; ctx.fillRect(96, HY + 31, 212 * f, 3); T(ctx, 'Level ' + p.lvl, 308, HY + 21, { size: 9, align: 'right', color: '#ffd878' }); }
       if (g.overlay === 'talents') drawTree(ctx); };
   }
   var jh0 = COY.jailHook; COY.jailHook = function () { if (jh0) jh0(); if (!hooked) { hooked = true; install(); } };
