@@ -62,7 +62,7 @@
       case 'holysymbol': for (i = 0; i < 20; i++) { var a2 = i / 20 * PI2; sp(b, f, [cos(a2) * 0.16, 0.012, sin(a2) * 0.1 - 0.08], 0.011, GOLD); } bx(b, f, -0.02, 0.0, -0.02, 0.02, 0.022, 0.2, GOLD); bx(b, f, -0.07, 0.0, 0.06, 0.07, 0.022, 0.1, GOLD); sp(b, f, [0, 0.03, 0.08], 0.02, glass([220, 40, 50])); break;
       default: bx(b, f, -0.1, 0, -0.08, 0.1, 0.1, 0.08, WOOD); } }
   // ------------------------------------------------------------------ one thing, by kind
-  function build(it, app) { var k = it.k, def = D.ITEMS[k], cls = def.cls, h = COY.hashStr(app && app.n ? app.n : k), name = (app && app.n) || '', sc = 1.7, yaw = 0.25 + (h % 7) * 0.12, w = 60, ht = 56, fn;
+  function build(it, app, z) { z = z || 1; var k = it.k, def = D.ITEMS[k], cls = def.cls, h = COY.hashStr(app && app.n ? app.n : k), name = (app && app.n) || '', sc = 1.7, yaw = 0.25 + (h % 7) * 0.12, w = 60, ht = 56, fn;
     switch (cls) {
       case 'weapon': var T = { shockbaton: 'mace', plasmacutter: 'cleaver', railsling: 'crossbow', gutknife: 'dagger' }[k] || k, L = { dagger: 0.4, club: 0.8, mace: 0.7, shortsword: 0.65, axe: 0.8, longsword: 1.0, pickaxe: 0.9, warhammer: 1.1, greataxe: 1.25, staff: 1.6, skullstaff: 1.6, spear: 2.0, bow: 1.3, crossbow: 0.9, sling: 0.5 }[T] || 0.9, glow = k === 'shockbaton' ? [120, 200, 255] : k === 'plasmacutter' ? [255, 120, 220] : k === 'railsling' ? [120, 255, 200] : null; sc = Math.min(1.9, 1.55 / L + 0.35); w = 96; ht = 64; yaw = 0.5 + (h % 5) * 0.1;
         fn = function (b, f) { if (T === 'sling') { K.tube(b, f, [[[-0.22, 0.012, 0.05], 0.008], [[-0.04, 0.012, 0], 0.008]], LEATHER, null, { seg: 5 }); K.tube(b, f, [[[0.04, 0.012, 0], 0.008], [[0.22, 0.012, -0.06], 0.008]], LEATHER, null, { seg: 5 }); ball(b, f, [0, 0.016, 0], 0.06, 0.014, 0.04, DLEATHER); sp(b, f, [0, 0.04, 0], 0.03, STONE); return; }
@@ -87,7 +87,7 @@
       case 'key': sc = 2.1; fn = function (b, f) { key(b, f, k === 'royalkey' ? GOLD : k === 'vaultkey' ? M([110, 130, 170], 0.9, 40) : k === 'gatekey' ? BRONZE : k === 'gaolkey' ? DSTEEL : IRON, k === 'royalkey' ? [220, 30, 50] : null, k === 'gaolkey' || k === 'gatekey'); }; break;
       case 'food': sc = 1.9; fn = function (b, f) { food(b, f, k); }; break;
       default: sc = 1.9; if (k === 'torch' || k === 'rod' || k === 'legendrod') { w = 84; sc = 1.6; } fn = function (b, f) { tool(b, f, k, it); }; }
-    var b = new I.Buf(w, ht, w / 2, ht - 16), c = new I.Cam(-0.7854, sc); fn(b, K.face(c, yaw)); var out = R3.toCanvas(b); out.fs = COY.floorScale(it, sc); return out; }
+    var b = new I.Buf(Math.round(w * z), Math.round(ht * z), Math.round(w * z / 2), Math.round((ht - 16) * z)), c = new I.Cam(-0.7854, sc * z); fn(b, K.face(c, yaw)); var out = R3.toCanvas(b); out.fs = COY.floorScale(it, sc); return out; }
   // ---- how large a thing lies on the floor, against the body that picks it up (v0.13.4). The models are built large so they read in the pack;
   // on the floor a potion was half a metre long. These bring each kind to roughly its true size beside a 1.75 m prisoner, with small things
   // kept just large enough to find: a ring is still a few pixels, not one.
@@ -98,6 +98,10 @@
     if (S.kinds[it.k]) return S.kinds[it.k]; if (cls === 'armor') return S.armor[d.slot] || 0.8; return S[cls] || 0.5; };
   var cache = {};
   COY.floorSprite = function (it, run) { var app = run && run.app && run.app[it.k], key = it.k + '|' + (app ? (app.n || '') + (app.col || '') : '') + (it.lit ? 'L' : ''), c = cache[key]; if (c === undefined) { try { c = build(it, app); } catch (e) { c = null; COY.itemArtError = COY.itemArtError || e; } cache[key] = c; } return c; };
+  /* the same thing seen close, for the furniture views: built larger, not stretched (v0.22) */
+  var closeC = {};
+  COY.closeSprite = function (it, run) { var app = run && run.app && run.app[it.k], d = D.ITEMS[it.k], key = it.k + '|' + (app ? (app.n || '') + (app.col || '') : '') + (it.lit ? 'L' : ''), c = closeC[key];
+    if (c === undefined) { try { c = d && d.junk && R3.propClose ? R3.propClose('j_' + it.k, 10) : build(it, app, 2.6); } catch (e) { c = null; COY.itemArtError = COY.itemArtError || e; } closeC[key] = c; } return c || COY.floorSprite(it, run); };
   // gold: a spill of coins, three sizes
   var piles = {}; COY.goldSprite = function (n) { var sz = n >= 60 ? 2 : n >= 15 ? 1 : 0, c = piles[sz]; if (c === undefined) { try { var b = new I.Buf(52, 44, 26, 30), f = K.face(new I.Cam(-0.7854, 1.9), 0.3), r = COY.RNG(77 + sz), cnt = [4, 9, 18][sz], i; for (i = 0; i < cnt; i++) { var a = r() * PI2, d = Math.sqrt(r()) * [0.07, 0.11, 0.15][sz], lift = (1 - d / 0.16) * [0.01, 0.03, 0.06][sz] * r(); K.lathe(b, f, cos(a) * d, sin(a) * d, [[lift, 0.036], [lift + 0.012, 0.036], [lift + 0.012, 0.004]], i % 4 === 0 ? M([250, 220, 110], 0.95, 40) : GOLD, null, { seg: 10 }); } if (sz === 2) sp(b, f, [0.02, 0.08, 0.02], 0.018, lit([255, 255, 220])); c = R3.toCanvas(b); } catch (e) { c = null; COY.itemArtError = COY.itemArtError || e; } piles[sz] = c; } return c; };
   COY.floorSpriteKinds = function () { return Object.keys(D.ITEMS); };

@@ -332,6 +332,8 @@
     var tall = TALLX[id] || /tree|pine|pillar|column|banner|scaffold|ladderup|lamp|gate|throne|statue|forge|maiden|door|bars|bookshelf|shelf|stall|cage|vat/.test(id), b = new Buf(tall ? 170 : 110, tall ? 230 : 110, tall ? 85 : 55, tall ? 180 : 78);
     var organic = /tree|rock|bush|bones|stalag|crystal|mushroom|roots|pine|reeds|crop|snowdrift|treasure|campfire|statue|dummy/.test(id); R3.curV = v || 0; fn(b, new Cam(organic ? 0.9 + (v || 0) * 0.7 + (rot || 0) * 1.5708 : -0.7854 + (rot || 0) * 1.5708, 1), COY.RNG(COY.hashStr(k))); return (pcache[k] = R3.toCanvas(b));
   };
+  /* a small prop seen close: the same model through a camera z times nearer */
+  var zcache = {}; R3.propClose = function (id, z) { var k = id + '@' + z, c = zcache[k]; if (c !== undefined) return c; var fn = PROPS[id]; if (!fn) return (zcache[k] = null); var b = new Buf(230, 230, 115, 172); R3.curV = 0; fn(b, new Cam(-0.7854, z), COY.RNG(COY.hashStr(k))); return (zcache[k] = R3.toCanvas(b)); };
   R3.propFn = function (id) { return PROPS[id]; };
   R3.PROP_IDS = Object.keys(PROPS);
   R3.PROP_SOLID = { barrel: 1, crate: 1, cask: 1, pillar: 1, column: 1, statue: 1, dummy: 1, table: 1, shelf: 1, bookshelf: 1, bed: 1, rack: 1, maiden: 1, stalagmite: 1, crystal: 1, rock: 1, tree: 1, pine: 1, tent: 1, stall: 1, well: 1, cage: 1, anvil: 1, forge: 1, weaponrack: 1, vat: 1, terminal: 1, cart: 1, scaffold: 1, throne: 1, torch: 1, lamp: 1, fence: 1, grave: 1 };
