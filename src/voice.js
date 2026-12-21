@@ -60,7 +60,7 @@
       case 'scurry': for (i = 0; i < 9; i++) { o = noise(c, t + i * 0.05, 0.02); f = c.ac.createGain(); env(c, f, t + i * 0.05, 0.002, 0.02, v * 0.6); chain(c, [o, filt(c, 'highpass', 3000), f], px + i * 0.05); } break;
       case 'bell': for (i = 0; i < 3; i++) { o = osc(c, 'sine', 196 * [1, 2.76, 5.4][i], t, 3); f = c.ac.createGain(); env(c, f, t, 0.005, 3 - i * 0.8, v * [0.5, 0.25, 0.12][i]); chain(c, [o, f], px); } break;
       case 'hum': o = osc(c, 'sawtooth', 55, t, 2); env(c, g, t, 0.6, 1.4, v * 0.4); chain(c, [o, filt(c, 'lowpass', 240), g], px); break;
-      case 'beep': o = osc(c, 'square', 1320, t, 0.08); env(c, g, t, 0.003, 0.07, v * 0.2); chain(c, [o, g], px); break;
+      case 'beep': if (COY.data.KNELL && COY.data.KNELL.play) { COY.data.KNELL.play('relay', Math.min(1, v * 4)); break; } o = osc(c, 'square', 1320, t, 0.08); env(c, g, t, 0.003, 0.07, v * 0.2); chain(c, [o, g], px); break;   /* v0.29: an old relay's clack and hum, not a beep */
       case 'crow': for (i = 0; i < 2; i++) { o = osc(c, 'sawtooth', 520, t + i * 0.3, 0.2); o.frequency.exponentialRampToValueAtTime(380, t + i * 0.3 + 0.2); f = c.ac.createGain(); env(c, f, t + i * 0.3, 0.02, 0.18, v * 0.4); chain(c, [o, filt(c, 'bandpass', 1500, 4), f], px); } break;
       case 'wind': o = noise(c, t, 3); f = filt(c, 'bandpass', 400, 3); f.frequency.linearRampToValueAtTime(900, t + 1.5); f.frequency.linearRampToValueAtTime(350, t + 3); env(c, g, t, 1.2, 1.8, v * 1.2); chain(c, [o, f, g], px); break;
     }
