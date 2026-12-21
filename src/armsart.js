@@ -69,6 +69,7 @@
     plate: function (a, v, o) { mul(o, 0.78 + 0.32 * (0.5 + 0.5 * sin(a))); }
   };
   /* lacquered lames laced in rows: the cord shows as coloured bands and stitches */
+  D.ARMS.TEX = TEX;   /* v0.28: the arcanum adds its own weaves */
   function laced(lace) { return function (a, v, o) { var x = (a / PI2 * 36) % 1, y = (v * 9) % 1; if (y < 0.16 || (y > 0.5 && y < 0.58 && x < 0.3)) { set(o, lace); o.s = 0.1; o.g = 6; return; } if (x < 0.08) mul(o, 0.55); else mul(o, 0.8 + 0.35 * y); }; }
   function ringsOn(under) { return function (a, v, o) { var x = (a / PI2 * 40) % 1, y = (v * 30) % 1, d = Math.hypot(x - 0.5, y - 0.5); if (abs(d - 0.3) < 0.13) { mul(o, 0.8 + 0.4 * (0.5 - y)); return; } set(o, under); o.s = 0.25; o.g = 12; mul(o, 0.8 + 0.2 * N2(a * 5, v * 9, 3)); }; }
   /* a flat disc facing any way */
@@ -182,9 +183,9 @@
   /* v0.27: every item's pack picture is its own model, cut to what is drawn (potions, scrolls and rings by the look they have in this run) */
   if (icon0) Art.icon = function (it, run) { var d = D.ITEMS[it.k]; if (!d || !COY.floorSprite) return icon0.apply(Art, arguments);
     var app = run && run.app && run.app[it.k], key = it.k + '|' + (app ? (app.n || '') + (app.col || '') : '') + (it.lit ? 'L' : ''), c = small[key]; if (c) return c; var src = null; try { src = COY.floorSprite(it, run); } catch (e) { src = null; } if (!src) return icon0.apply(Art, arguments);
-    return (small[key] = Art.fitPic(src, 24)); };
+    return (small[key] = Art.fitPic(src, 24, d.cls === 'weapon')); };
   /* a picture fitted to a little square: cut to what is drawn, and a long thing (a sword, a pike) laid along the diagonal so that it fills the square instead of being a hair across it */
-  Art.fitPic = function (src, size) { var G = COY.gfx, out = G.mk(size, size), x = out.getContext('2d'), w = src.width, h = src.height, d = src.raw, pts = [], i;
+  Art.fitPic = function (src, size, turn) { var G = COY.gfx, out = G.mk(size, size), x = out.getContext('2d'), w = src.width, h = src.height, d = src.raw, pts = [], i;
     if (!d) { try { d = src.getContext('2d').getImageData(0, 0, w, h).data; } catch (e) { d = null; } }
     if (d) for (i = 3; i < d.length; i += 4 * 2) if (d[i] > 40) { var q = (i - 3) / 4; pts.push(q % w, (q / w) | 0); }
     x.imageSmoothingEnabled = true; if ('imageSmoothingQuality' in x) x.imageSmoothingQuality = 'high';
@@ -192,7 +193,7 @@
     var n = pts.length / 2, mx = 0, my = 0, cxx = 0, cyy = 0, cxy = 0; for (i = 0; i < pts.length; i += 2) { mx += pts[i]; my += pts[i + 1]; } mx /= n; my /= n;
     for (i = 0; i < pts.length; i += 2) { var dx = pts[i] - mx, dy = pts[i + 1] - my; cxx += dx * dx; cyy += dy * dy; cxy += dx * dy; }
     var th = 0.5 * Math.atan2(2 * cxy, cxx - cyy), tr = cxx + cyy, det = cxx * cyy - cxy * cxy, disc = Math.sqrt(Math.max(0, tr * tr / 4 - det)), l1 = tr / 2 + disc, l2 = Math.max(1e-6, tr / 2 - disc);
-    var phi = l1 / l2 > 5 ? -Math.PI / 4 - th : 0, co = Math.cos(phi), si = Math.sin(phi), x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    var phi = turn !== false && l1 / l2 > 5 ? -Math.PI / 4 - th : 0, co = Math.cos(phi), si = Math.sin(phi), x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     if (phi) { /* hilt or haft low, point high: the heavier end goes to the bottom left */ var s1 = 0; for (i = 0; i < pts.length; i += 2) { var u = (pts[i] - mx) * co - (pts[i + 1] - my) * si; s1 += u * u * u; } if (s1 > 0) phi += Math.PI; co = Math.cos(phi); si = Math.sin(phi); }
     for (i = 0; i < pts.length; i += 2) { var rx = pts[i] * co - pts[i + 1] * si, ry = pts[i] * si + pts[i + 1] * co; if (rx < x0) x0 = rx; if (rx > x1) x1 = rx; if (ry < y0) y0 = ry; if (ry > y1) y1 = ry; }
     x0 -= 1; y0 -= 1; x1 += 2; y1 += 2; var sc = Math.min((size - 2) / (x1 - x0), (size - 2) / (y1 - y0)); if (!phi) sc = Math.min(sc, size / 14);

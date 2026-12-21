@@ -53,7 +53,7 @@
   };
 
   /* what the new states mean for a creature. Unseen: it is drawn, aimed at and reckoned with only from close to, or with true sight. */
-  var cs0 = g.canSee; g.canSee = function (e) { if (e && e.st && e.st.invis && !e.isHero && e !== g.p && !(g.p.st.sight) && g.dist(e, g.p) > 2.2) return false; return cs0.apply(g, arguments); };
+  var cs0 = g.canSee; g.canSee = function (e) { if (e && e.st && e.st.invis && !e.isHero && e !== g.p && !(g.p.st.sight) && !(g.p.d && g.p.d.seeinv) && g.dist(e, g.p) > 2.2) return false;   /* v0.28: or a third eye */ return cs0.apply(g, arguments); };
   /* the ring of it on the floor, spreading and sinking in */
   D.SPLASH.draw = function (ctx, q, sx, sy, dz) { var ff = 1 - q.t / q.T, i; ctx.save(); ctx.globalAlpha = (1 - ff) * 0.55; ctx.fillStyle = q.c; ctx.beginPath(); ctx.ellipse(sx, sy, q.r * 30 * dz * (0.35 + ff * 0.65), q.r * 15 * dz * (0.35 + ff * 0.65), 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = (1 - ff) * 0.9; ctx.strokeStyle = '#f4f8ff'; ctx.lineWidth = 1.2 * dz; for (i = 0; i < 7; i++) { var a = i * 0.898 + 0.3, r0 = q.r * 30 * dz * ff * 0.5, r1 = r0 + 5 * dz; ctx.beginPath(); ctx.moveTo(sx + Math.cos(a) * r0, sy + Math.sin(a) * r0 * 0.5 - ff * 6 * dz * Math.abs(Math.sin(i * 2.1))); ctx.lineTo(sx + Math.cos(a) * r1, sy + Math.sin(a) * r1 * 0.5 - ff * 6 * dz * Math.abs(Math.sin(i * 2.1))); ctx.stroke(); } ctx.restore(); };
 })(typeof window !== 'undefined' ? window : globalThis);

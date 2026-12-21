@@ -77,7 +77,7 @@
   function shooter(e) { return e.def.ai === 'ranged' || e.def.ai === 'caster'; }
   function foeReach(e) { return (e.def.reach || 1.15) + (e.def.big ? 0.9 : 0); }
   function myReach(e) { var wd = g.weaponDef(); return (wd.reach || 1.1) + g.skill('reach') * 0.08 + (e && e.def.big ? 0.8 : 0); }
-  function bow() { var wd = g.weaponDef(); return !!(wd.ranged && g.findItem(wd.ranged)); }
+  function bow() { var wd = g.weaponDef(); return !!((wd.ranged && g.findItem(wd.ranged)) || (wd.zap && (g.p.fp >= wd.zap.cost || g.p.d.bloodcast))); }   /* v0.28: a wand looses bolts too */
   function mySpeed() { var p = g.p; return p.d.speed * (p.st.slow ? 0.6 : 1) * (1 - 0.35 * (p.cold || 0)); }
   /* can he get out from under this one's blow at all? He moves for as long as the blow takes to land; it must carry him from where the
      thing likes to stand (nearer, if it is quicker than he is and can press him) to beyond its reach. A slow man in irons with a heavy

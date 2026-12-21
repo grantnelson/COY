@@ -32,7 +32,7 @@
     ['s', 'aj', 'regen', [['of Mending', 1, 2], ['of Regrowth', 3, 5], ['of the Troll', 6, 9]]], ['s', 'a', 'stealth', [['of Dusk', 4, 8], ['of Shadows', 9, 15], ['of Night', 16, 24]]], ['s', 'a', 'warm', [['of the Hearth', 4, 8], ['of the Furnace', 9, 16]]], ['s', 'w', 'hp', [['of Blood', 3, 6], ['of the Leech', 7, 12], ['of the Vampire', 13, 20]]], ['s', 'j', 'hp', [['of Life', 5, 10], ['of the Heart', 11, 20], ['of the Colossus', 21, 34]]]
   ];
   var RN1 = ['Grim', 'Doom', 'Ash', 'Blood', 'Rune', 'Dread', 'Wraith', 'Storm', 'Bone', 'Plague', 'Gloom', 'Hex', 'Sin', 'Carrion', 'Viper', 'Raven'], RN2 = { w: ['Fang', 'Bite', 'Song', 'Thirst', 'Edge', 'Wound', 'Reaver', 'Spike'], a: ['Shroud', 'Hide', 'Carapace', 'Embrace', 'Mantle', 'Pelt', 'Ward', 'Lace'], j: ['Eye', 'Knot', 'Whorl', 'Gyre', 'Coil', 'Tear'] };
-  var STAT_N = { ench: 'power', crit: '% critical', aspd: '% attack speed', hp: ' life', cha: ' allure', fp: ' focus', str: ' Strength', spd: ' Speed', end: ' Endurance', acu: ' Acuity', lck: ' Luck', regen: ' life per minute', stealth: '% stealth', warm: ' warmth' };
+  var STAT_N = D.STAT_N = { ench: 'power', crit: '% critical', aspd: '% attack speed', hp: ' life', cha: ' allure', fp: ' focus', str: ' Strength', spd: ' Speed', end: ' Endurance', acu: ' Acuity', lck: ' Luck', regen: ' life per minute', stealth: '% stealth', warm: ' warmth' };
   function kindOf(def) { return def.cls === 'weapon' ? 'w' : def.cls === 'armor' ? 'a' : def.cls === 'ring' || def.cls === 'amulet' ? 'j' : ''; }
   // roll rarity and affixes onto an item. ilvl gates the tiers; mf (magic find, 0..1+) fattens the rare end
   g.lootify = function (it, ilvl, mf, force) {
@@ -40,7 +40,7 @@
     var R = D.RARITY_L, tot = 0, i, r, ri = 0; for (i = 0; i < R.length; i++) tot += R[i].w * (i ? 1 + mf * i + ilvl * 0.012 * i : 1); r = rng() * tot; for (i = 0; i < R.length; i++) { r -= R[i].w * (i ? 1 + mf * i + ilvl * 0.012 * i : 1); if (r <= 0) { ri = i; break; } } if (force !== undefined) ri = force;
     it.rar = ri; it.ilvl = ilvl; if (kd !== 'j') { if (g.rollQuality) g.rollQuality(it, ilvl); else { var qr = rng(); if (qr < 0.12) { it.qual = -1; it.ench -= 1; } else if (qr > 0.92) { it.qual = 1; it.ench += 1; } } }
     if (!ri) return it;
-    var n = rng.int(R[ri].aff[0], R[ri].aff[1]), pool = D.AFFIXES.filter(function (a) { return a[1].indexOf(kd) >= 0; }), used = {}, np = 0, ns = 0, sumQ = 0; it.mods = {}; it.aff = [];
+    var n = rng.int(R[ri].aff[0], R[ri].aff[1]), pool = D.AFFIXES.filter(function (a) { return a[1].indexOf(kd) >= 0 && (!a[4] || a[4](def)); })   /* v0.28: an affix may say which bases it belongs on (caster gear) */, used = {}, np = 0, ns = 0, sumQ = 0; it.mods = {}; it.aff = [];
     for (i = 0; i < n && pool.length; i++) {
       var cand = pool.filter(function (a) { return !used[a[2] + a[0]] && (ri > 1 || (a[0] === 'p' ? np < 1 : ns < 1)); }); if (!cand.length) break; var a = rng.pick(cand), maxT = Math.min(a[3].length, 1 + Math.floor(ilvl / 7)), tw = [], tt = 0, t;
       for (t = 0; t < maxT; t++) { tw.push(Math.pow(0.36, t)); tt += tw[t]; } r = rng() * tt; for (t = 0; t < maxT; t++) { r -= tw[t]; if (r <= 0) break; } t = Math.min(t, maxT - 1);
@@ -78,7 +78,7 @@
   var BASES = { w: null, a: null };
   g.lootDrop = function (e) {
     var def = e.def, rng = g.rng, ch = def.boss ? 1 : (e.fx ? 0.34 : 0.13) * (def.rig === 'human' ? 1 : 0.45) * (g.dropMul ? g.dropMul(e) : 1); if (rng() > ch) return null;
-    var ilvl = def.lv + (g.F ? g.F.tier : 0) * 0.7 + (e.fx ? 4 : 0) + (def.boss ? 8 : 0), fem = g.p.neg.gender === 1, r = rng(), cls = r < 0.4 ? 'weapon' : r < 0.84 ? 'armor' : r < 0.93 ? 'ring' : 'amulet', lim = ilvl + 2 + (g.luckyTier ? g.luckyTier(cls) : 0), pool = Object.keys(D.ITEMS).filter(function (k) { var d = D.ITEMS[k]; return d.cls === cls && (d.tier || 0) <= lim && !d.quest && k !== 'legendrod' && k !== 'rod'; }); if (!pool.length) return null;
+    var ilvl = def.lv + (g.F ? g.F.tier : 0) * 0.7 + (e.fx ? 4 : 0) + (def.boss ? 8 : 0), fem = g.p.neg.gender === 1, r = rng(), cls = r < 0.4 ? 'weapon' : r < 0.84 ? 'armor' : r < 0.93 ? 'ring' : 'amulet', lk0 = g.luckyTier ? g.luckyTier(cls) : 0, lim = ilvl + 2 + lk0, pool = Object.keys(D.ITEMS).filter(function (k) { var d = D.ITEMS[k]; return d.cls === cls && (d.tier || 0) <= lim && (!lk0 || !d.base || (d.tier || 0) > ilvl + 2) && !d.quest && k !== 'legendrod' && k !== 'rod'; }); if (!pool.length) return null;
     var it = g.mkItem(D.ARMS ? D.ARMS.pickBase(pool, lim) : rng.pick(pool)), sz = g.sizeOfFoe(def); if (cls === 'armor' && sz && rng() < 0.75) { it.size = sz[0]; it.sizeN = sz[1]; }
     g.lootify(it, ilvl, Math.max(0, g.p.d.a.lck - 5) * 0.06 + (e.fx ? 0.5 : 0) + (def.boss ? 2 : 0)); g.dropAt(it, e.x, e.y); if (it.rar > 1) g.log('Something ' + D.RARITY_L[it.rar].n.toLowerCase() + ' falls from the ' + e.n + '.', D.RARITY_L[it.rar].col); return it;
   };

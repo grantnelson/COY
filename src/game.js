@@ -275,7 +275,7 @@
       if (src && src.def && /beast/.test(src.def.tags) && g.flag('beasthate')) dmg *= 1.2;
       g.exercise('end', 0.15);
     }
-    dmg = Math.max(dt === 'dot' ? 0.2 : 1, dmg); p.hp -= dmg; if (dt !== 'dot') { p.flashT = 0.2; g.shake(Math.min(8, 2 + dmg / 4)); A.sfx('hurt'); p.hurtT = 0.2; if (p.st.sleep && g.rng() < 0.5) delete p.st.sleep; }
+    dmg = Math.max(dt === 'dot' ? 0.2 : 1, dmg); if (g.wardTake) { dmg = g.wardTake(dmg, dt); if (dmg <= 0) return 0; }   /* v0.28: an aegis takes the blow first */ p.hp -= dmg; if (dt !== 'dot') { p.flashT = 0.2; g.shake(Math.min(8, 2 + dmg / 4)); A.sfx('hurt'); p.hurtT = 0.2; if (p.st.sleep && g.rng() < 0.5) delete p.st.sleep; }
     g.text(p, Math.max(1, Math.round(dmg)), dt === 'dot' ? '#c0d050' : '#ff5040');
     if (p.hp <= 0) {
       var la = g.wearing('a_life');

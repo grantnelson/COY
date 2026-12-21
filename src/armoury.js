@@ -24,7 +24,7 @@
       kobold: 'w', koboldslinger: 'w', troll: 'w', cromagnon: 'w', cavepainter: 'w', hillgiant: 'wn', yeti: 'n', frostelf: 'cn', highelf: 'c', darkelf: 'ct', woodelf: 'w', dwarf: 's', dwarfsmith: 's', gnometinker: 's',
       skelknight: 'rc', skeleton: 'r', skelarcher: 'r', lich: 'r', inquisitor: 'r', vampire: 'c', vampiress: 'c', succubus: 'c', incubus: 'c', minotaur: 'w' },
     belong: 2.6, foreign: 0.3, other: 0.85, fade: 3, prime: 10, primeMul: 1.6, oldK: 6, oldMin: 0.15,
-    lucky: { p: 0.035, luck: 0.006, add: [3, 7] },
+    lucky: { p: 0.06, luck: 0.006, add: [3, 7] },   /* v0.28: a little likelier, now that a lucky find is always from deeper */
     /* quality: [battered, crude, fine, masterwork] chances at item level 0, and how they move per item level */
     qual: { at0: [0.09, 0.15, 0.07, 0.012], per: [-0.0025, -0.003, 0.003, 0.0012], min: [0.02, 0.05, 0.07, 0.012], max: [0.09, 0.15, 0.17, 0.05] },
     QW: { metal: 'rusted', leather: 'cracked', cloth: 'moth-eaten', wood: 'split', bone: 'split' },

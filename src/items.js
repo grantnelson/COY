@@ -40,8 +40,9 @@
     if (cls && cls.charAt(0) === '=') return g.mkItem(cls.substr(1));
     if (cls === '?potion') cls = 'potion';
     if (!cls) { var cl = []; for (k in D.CLASS_W) cl.push(k); cls = rng.weighted(cl, function (c) { return D.CLASS_W[c]; }); }
-    if (g.luckyTier) tier += g.luckyTier(cls);   /* v0.26: now and then, a find from deeper down */
+    var lk = g.luckyTier ? g.luckyTier(cls) : 0, here = tier - 2; tier += lk;   /* v0.26: now and then, a find from deeper down */
     var pool = []; for (k in D.ITEMS) { var d = D.ITEMS[k]; if (d.cls === cls && d.p > 0 && (d.tier || 0) <= tier) pool.push(d); }
+    if (lk) { var deep = pool.filter(function (d) { return (d.tier || 0) > here + 2 && d.base; }); if (deep.length) pool = deep; }   /* v0.28: a lucky find really is from deeper: before, the shallow things still crowded it out */
     if (!pool.length) return g.mkItem('bread');
     var top = 0; pool.forEach(function (d) { top = Math.max(top, d.tier || 0); }); var eff = Math.min(tier, top + 2);
     return g.mkItem(rng.weighted(pool, function (d) { return g.lootWeight ? g.lootWeight(d, eff) : d.p; }).id);   /* v0.26: weighed by where it belongs and how near its depth */
