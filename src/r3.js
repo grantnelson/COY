@@ -97,10 +97,11 @@
     var topC = P.garb === 'none' ? skinC : (P.top || [120, 104, 80]), top = metal ? mat(topC, 0.85, 36) : armored ? mat(topC, 0.5, 22) : mat(topC, 0.05, 6, P.garb === 'rags' || P.garb === 'fur' ? 0.3 : 0.1);
     var legC = P.legs || (P.garb === 'none' ? skinC : [90, 78, 60]), legM = metal ? mat(legC, 0.85, 36) : mat(legC, 0.05, 6, 0.1), hair = mat(P.hairCol || [60, 44, 30], 0.25, 10, 0.22), bootM = mat(P.garb === 'none' || P.garb === 'rags' ? mix(skinC, [60, 40, 30], 0.5) : [52, 36, 26], 0.2, 10, 0.1), beltM = mat([58, 40, 28], 0.2, 10, 0.1), armM = metal || P.garb === 'robe' || P.garb === 'fine' || armored ? top : skin;
     var legL = 0.86 * H * (P.legLen || 1), torso = 0.52 * H, hr = 0.128 * (P.head || 1) * (0.85 + H * 0.15) * (P.headW || 1), shW = 0.19 * bulk * (P.shoulder || 1), hipW = 0.1 * bulk * (P.hip || 1);
-    var amp = act === 'walk' ? 1 : 0, sneak = pose.sneak ? 1 : 0, jit = P.jit ? Math.sin(f * 37 + 1) * P.jit * 0.012 : 0;
-    var lean = (P.stoop || 0) * 0.28 + sneak * 0.45 + (act === 'attack' ? 0.25 * Math.sin(f * 3.14) : 0) + (act === 'hurt' ? -0.35 : 0) + amp * 0.08 + (act === 'cast' ? 0.1 : 0);
+    var sit = pose.sneak === 'sit' ? 1 : 0;   /* v0.23: seated: thighs level, shins down, back straight */
+    var amp = act === 'walk' ? 1 : 0, sneak = pose.sneak && !sit ? 1 : 0, jit = P.jit ? Math.sin(f * 37 + 1) * P.jit * 0.012 : 0;
+    var lean = (P.stoop || 0) * 0.28 * (1 - sit) + sit * 0.07 + sneak * 0.45 + (act === 'attack' ? 0.25 * Math.sin(f * 3.14) : 0) + (act === 'hurt' ? -0.35 : 0) + amp * 0.08 + (act === 'cast' ? 0.1 : 0);
     var twist = act === 'attack' ? (f < 0.45 ? -0.5 * f / 0.45 : -0.5 + 1.1 * (f - 0.45) / 0.55) : amp * Math.sin(ph) * 0.12;
-    var hipY = legL - sneak * 0.12 + Math.abs(Math.sin(ph)) * 0.025 * amp, ct = Math.cos(twist), st = Math.sin(twist);
+    var hipY = sit ? legL * 0.5 + 0.045 : legL - sneak * 0.12 + Math.abs(Math.sin(ph)) * 0.025 * amp, ct = Math.cos(twist), st = Math.sin(twist);
     var hip = [jit, hipY, 0], shC = [jit + 0, hipY + Math.cos(lean) * torso, Math.sin(lean) * torso], hd = [shC[0], shC[1] + hr * 1.25, shC[2] + Math.sin(lean) * hr + 0.02];
     function side(c, w, sgn) { return [c[0] + sgn * w * ct, c[1], c[2] - sgn * w * st]; }
     function dirA(a, out) { return [out || 0, -Math.cos(a), Math.sin(a)]; }
@@ -112,7 +113,7 @@
     // legs
     if (P.wisp) { for (var wi = 0; wi < 5; wi++) sph(b, cam, [Math.sin(ph + wi) * 0.04, hipY - wi * 0.17, -wi * 0.05], Math.max(0.03, 0.17 * bulk - wi * 0.03), M(topC, 0.05, 6, { a: 0.6 - wi * 0.08 })); }
     else for (var s = -1; s <= 1; s += 2) {
-      var a = s * Math.sin(ph) * 0.62 * amp + sneak * 0.5 + (P.bow ? 0 : 0), bend = (0.2 + 0.55 * Math.max(0, s * Math.cos(ph))) * amp + sneak * 0.9, hp = side(hip, hipW, s), kn = add(hp, dirA(a, s * (0.02 + (P.bow || 0) * 0.07)), legL * 0.5), ft = add(kn, dirA(a - bend, -s * (P.bow || 0) * 0.07), legL * 0.48); if (ft[1] < 0.05) ft[1] = 0.05;
+      var a = sit ? 1.46 : s * Math.sin(ph) * 0.62 * amp + sneak * 0.5 + (P.bow ? 0 : 0), bend = sit ? 1.42 : (0.2 + 0.55 * Math.max(0, s * Math.cos(ph))) * amp + sneak * 0.9, hp = side(hip, hipW, s), kn = add(hp, dirA(a, s * (0.02 + (P.bow || 0) * 0.07)), legL * 0.5), ft = add(kn, dirA(a - bend, -s * (P.bow || 0) * 0.07), legL * 0.48); if (ft[1] < 0.05) ft[1] = 0.05;
       cap(b, cam, hp, kn, 0.085 * bulk * thin, 0.065 * bulk * thin, legM); cap(b, cam, kn, ft, 0.062 * bulk * thin, 0.045 * bulk * thin, P.garb === 'rags' ? skin : legM);
       cap(b, cam, [ft[0], 0.045, ft[2] - 0.03], [ft[0] + s * 0.012, 0.036, ft[2] + 0.125], 0.046, 0.036, bootM); if (P.garb !== 'none' && P.garb !== 'rags') { cap(b, cam, [ft[0], 0.07, ft[2]], [(ft[0] + kn[0]) / 2, (ft[1] + kn[1]) / 2 - 0.03, (ft[2] + kn[2]) / 2], 0.052 * bulk * thin, 0.066 * bulk * thin, bootM); } if (armored) sph(b, cam, [kn[0], kn[1], kn[2] + 0.03], 0.062 * bulk, metal ? legM : mat(mix(topC, [255, 255, 255], 0.15), 0.7, 26));
       if (P.shackle && s > 0) { sph(b, cam, [ft[0], 0.12, ft[2]], 0.06, IRON); sph(b, cam, [ft[0] + 0.08, 0.04, ft[2] - 0.08], 0.03, IRON); sph(b, cam, [ft[0] + 0.14, 0.03, ft[2] - 0.15], 0.03, IRON); }
@@ -251,7 +252,7 @@
   };
   R3.frame = function (m, act, f, dir, sneak) {
     var n = FRAMES[act] || 1, fi = Math.min(n - 1, Math.floor((((f % 1) + 1) % 1) * n)); if (act === 'attack' || act === 'cast') fi = Math.min(n - 1, Math.floor(COY.clamp(f, 0, 0.999) * n));
-    dir = ((Math.round(dir) % 8) + 8) % 8; var key = act + fi + '_' + dir + (sneak ? 's' : ''), c = m.cache[key];
+    dir = ((Math.round(dir) % 8) + 8) % 8; var key = act + fi + '_' + dir + (sneak === 'sit' ? 't' : sneak ? 's' : ''), c = m.cache[key];
     if (!c) { if (R3.budget !== undefined && R3.budget <= 0 && m.last) return m.last; if (R3.budget !== undefined) R3.budget--; c = m.cache[key] = R3.toCanvas(R3.render(m, act, n > 1 ? fi / (act === 'walk' ? n : n - 1) : 0, dir, sneak)); m.n++; }
     m.last = c; return c;
   };

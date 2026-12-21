@@ -12,7 +12,8 @@
   'use strict';
   var COY = root.COY, D = COY.data, g = COY.game, R3 = COY.r3, A = COY.audio, UI = COY.ui, fl = Math.floor, cos = Math.cos, sin = Math.sin;
   D.REPOSE = { sitRate: 0.005, sitSpeed: 4, sleepSpeed: 8, rate: { bed: 0.034, roll: 0.026, straw: 0.024, floor: 0.016 }, base: 0.0035, depth: 2.2, dark: 0.7, awake: 0.25, noise: 0.5, lair: 0.4, quiet: 0.3, hungry: 60, thirsty: 80, groggy: 1.6, near: 3.2, see: 14, minSleep: 6,
-    seats: /^(chair|stool|bench|pew|throne|stonebench|tierbench|kneeler|strapchair|divan|lotuscouch|cushion|crate|barrel|cask|footlocker|sacks|woodstack|block|headblock|coffin|tomb|strongbox|linenbasket|contraband|ropecoil|silkbed|bed|fourposter|bearskin|rug\d?)$/,
+    seats: /^(chair|stool|bench|pew|throne|stonebench|tierbench|kneeler|strapchair|divan|lotuscouch|cushion|crate|barrel|cask|footlocker|sacks|woodstack|block|headblock|strongbox|linenbasket|contraband|ropecoil|silkbed|bed|fourposter|bearskin|rug\d?)$/,
+    bedName: { divan: 'the divan', lotuscouch: 'the couch', bearskin: 'the bearskin', sacks: 'the sacks', kennelstraw: 'the kennel straw', fourposter: 'the great bed', silkbed: 'the silk bed' },
     beds: { bed: 'bed', fourposter: 'bed', silkbed: 'bed', bedroll: 'roll', divan: 'roll', lotuscouch: 'roll', bearskin: 'roll', strawpile: 'straw', kennelstraw: 'straw', sacks: 'straw' } };   /* v0.20: anything you could rest on, you can. What is also a container is sat on with R, since E looks inside. */
   var RP = D.REPOSE, KIND = { bed: 'the bed', roll: 'the bedroll', straw: 'the straw', floor: 'the bare floor' };
   function threat(r) { var p = g.p; return g.foes.some(function (e) { return !e.dead && !e.tame && e.aware >= 2 && g.hostile(e) && g.dist(e, p) < (r || RP.see); }); }
@@ -40,9 +41,9 @@
   g.startSleep = function (pr) { var p = g.p; pr = pr || g.bedNear(); if (threat()) { g.log('You cannot sleep with enemies upon you.', '#ff9060'); return false; } if (p.mount) { g.log('Get down first.'); return false; }
     if (p.nut < RP.hungry) { g.log('You are too hungry to sleep. Your stomach would wake you before anything else did.', '#ff9060'); return false; } if (p.water !== undefined && p.water < RP.thirsty) { g.log('You are too parched to sleep.', '#ff9060'); return false; }
     if (p.hp >= p.d.maxHp && p.fp >= p.d.maxFp) { g.log('You are not tired, and this is no place to lie down for pleasure.'); return false; }
-    var kind = pr ? RP.beds[pr.id] : 'floor', risk = g.sleepRisk(), word = g.sleepRiskWord(risk);
-    p.slp = { kind: kind, x: pr ? pr.x : p.x, y: pr ? pr.y : p.y, t: 0, f: 0, hp: p.hp }; p.sit = null; p.path = null; p.tgt = null; g.restT = 0;
-    g.log('You lie down on ' + KIND[kind] + ' and shut your eyes. ' + (word === 'quiet' ? 'It is quiet here.' : word === 'uneasy' ? 'You can hear things moving, a long way off.' : 'This is a bad place to sleep, and you know it.') + ' (Any key to wake.)', word === 'dangerous' ? '#ff9060' : '#a0d0ff'); return true; };
+    var kind = pr ? RP.beds[pr.id] : 'floor', risk = g.sleepRisk(), word = g.sleepRiskWord(risk), on = (pr && RP.bedName[pr.id]) || KIND[kind];
+    p.slp = { kind: kind, name: on, x: pr ? pr.x : p.x, y: pr ? pr.y : p.y, t: 0, f: 0, hp: p.hp }; p.sit = null; p.path = null; p.tgt = null; g.restT = 0;
+    g.log('You lie down on ' + on + ' and shut your eyes. ' + (word === 'quiet' ? 'It is quiet here.' : word === 'uneasy' ? 'You can hear things moving, a long way off.' : 'This is a bad place to sleep, and you know it.') + ' (Any key to wake.)', word === 'dangerous' ? '#ff9060' : '#a0d0ff'); return true; };
   /* something found you. Those nearest come to where you lie; if the floor is empty, something crawls out of the dark. You wake with them round you. */
   g.ambush = function () { var p = g.p, F = g.F, ix = D.mainIndex ? D.mainIndex(F.id) : undefined, depth = ix === undefined ? 0.5 : ix / 115, n = 1 + (g.rng() < 0.35 + depth * 0.6 ? 1 : 0) + (g.rng() < depth * 0.7 ? 1 : 0), spots = [], t, a0 = g.rng() * 6.28;
     for (t = 0; t < 48 && spots.length < n; t++) { var a = a0 + (t % n) * 6.2832 / n + fl(t / n) * 0.5, r = 1.7 + fl(t / n) * 0.35, x = p.x + cos(a) * r, y = p.y + sin(a) * r; if (F.free(x, y, 0.32) && F.los(x, y, p.x, p.y) && !spots.some(function (s) { return Math.abs(s.x - x) < 0.7 && Math.abs(s.y - y) < 0.7; })) spots.push({ x: x, y: y }); }
@@ -65,7 +66,7 @@
     if (st && !g.overlay && !g.dialog) { st.f = (st.f || 0) + 1; var P = COY.pressed, any = false, k; for (k in P) if (P[k]) any = true; if (st.f > 3 && (any || g.moveV || (UI && UI.clicked) || p.path || p.act)) g.stand(p.slp ? 'You open your eyes.' : 'You get up.'); }
     return up0.apply(g, arguments); };
   var rs0 = g.startRest; g.startRest = function () { var p = g.p; if (p.sit || p.slp) return false; if (COY.keys.shift) return g.startSleep(); var s = g.seatNear(); if (s) return g.sit(s); return rs0.apply(g, arguments); };
-  var hurt0 = g.hurt; g.hurt = function () { var p = g.p; if (p && p.sit) g.stand('You are knocked out of your seat.'); return hurt0.apply(g, arguments); };
+  var hurt0 = g.hurt; g.hurt = function (dmg, src, kind) { var p = g.p; if (p && p.sit) g.stand(kind === 'dot' || /cold|froz|thirst|hunger|venom|chok|burn/i.test(String(src || '')) ? 'You cannot sit still through this.' : 'You are knocked out of your seat.'); return hurt0.apply(g, arguments); };   /* v0.23: the cold does not knock you off a chair */
   var ef0 = g.enterFloor; g.enterFloor = function () { if (g.p) { g.p.sit = null; g.p.slp = null; } return ef0.apply(g, arguments); };
 
   // ------------------------------------------------------------------ E lines and what you see
@@ -82,7 +83,7 @@
     var dr0 = g.draw; g.draw = function (ctx) { var p = g.p, st = p && (p.sit || p.slp); if (!st || g.run.over) return dr0.apply(g, arguments);
       var x0 = p.x, y0 = p.y, k = st.kind === 'floor' ? 0 : 0.55, r; p.x = x0 + (st.x - x0) * k; p.y = y0 + (st.y - y0) * k;   /* the crouch is drawn by render.js; the hero is not sneaking */
       try { r = dr0.apply(g, arguments); } finally { p.x = x0; p.y = y0; }
-      if (ctx && ctx.fillRect && !g.overlay) { ctx.save(); if (p.slp) { ctx.fillStyle = 'rgba(2,2,10,0.62)'; ctx.fillRect(0, 24, 960, (g.HUD_Y || 440) - 24); } ctx.font = 'bold 15px Georgia, serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillText(p.slp ? 'Asleep on ' + KIND[p.slp.kind] + '. Any key to wake.' : 'Seated. Time is passing. Move to stand.', 481, (p.slp ? 226 : (g.HUD_Y || 448) - 34) + 1); ctx.fillStyle = p.slp ? '#a8b8e0' : '#c8c0a8'; ctx.fillText(p.slp ? 'Asleep on ' + KIND[p.slp.kind] + '. Any key to wake.' : 'Seated. Time is passing. Move to stand.', 480, p.slp ? 226 : (g.HUD_Y || 448) - 34); if (p.slp) { ctx.font = 'bold 22px Georgia, serif'; ctx.fillText(['z', 'z z', 'z z z'][fl(st.t * 0.25) % 3], 480, 258); }   /* v0.22: clear of the message log, which it used to be written across */ ctx.restore(); }
+      if (ctx && ctx.fillRect && !g.overlay) { ctx.save(); if (p.slp) { ctx.fillStyle = 'rgba(2,2,10,0.62)'; ctx.fillRect(0, 24, 960, (g.HUD_Y || 440) - 24); } ctx.font = 'bold 15px Georgia, serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillText(p.slp ? 'Asleep on ' + (p.slp.name || KIND[p.slp.kind]) + '. Any key to wake.' : 'Seated. Time is passing. Move to stand.', 481, (g.HUD_Y || 448) - 34 + 1); ctx.fillStyle = p.slp ? '#a8b8e0' : '#c8c0a8'; ctx.fillText(p.slp ? 'Asleep on ' + (p.slp.name || KIND[p.slp.kind]) + '. Any key to wake.' : 'Seated. Time is passing. Move to stand.', 480, (g.HUD_Y || 448) - 34); if (p.slp) { ctx.font = 'bold 20px Georgia, serif'; ctx.fillText(['z', 'z z', 'z z z'][fl(st.t * 0.25) % 3], 480, (g.HUD_Y || 448) - 58); }   /* v0.22: clear of the message log, which it used to be written across */ ctx.restore(); }
       return r; }; }
   var jh0 = COY.jailHook; COY.jailHook = function () { if (jh0) jh0(); if (!hooked) { hooked = true; install(); } };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -102,7 +102,7 @@
     table: [14, 12, 360, 182],
     shelves: { x0: 26, x1: 362, rows: [52, 100, 148, 194], thick: 7 },
     cabinet: { x0: 84, x1: 304, rows: [66, 128, 190], thick: 7, top: 10 },
-    wardrobe: { x0: 92, x1: 296, rail: 30, floor: 188 },
+    wardrobe: { x0: 92, x1: 296, rail: 30, floor: 188, shelf: 150 },
     rack: { x0: 26, x1: 362, rails: [[20, 26], [100, 22]], pegs: 6, peg0: 50, pegStep: 48, pegY: [38, 116] },
     drawers: { x0: 18, y0: 10, cw: 88, ch: 62, cols: 4, rows: 3 },
     barrel: { cx: 194, cy: 103, R: 95, r: 80, floor: 58 },
@@ -176,6 +176,8 @@
     stones(c, 0, 0, VW, VH, r, true); softShadow(c, S.x0 - 12, 2, S.x1 - S.x0 + 24, 202, 8, 0.6);
     planks(c, S.x0, 8, S.x1 - S.x0, S.floor - 8, { r: r, v: true, bw: 26, tone: tone, k: 0.42, grey: 0.25 }); dark(c, S.x0, 8, S.x1 - S.x0, S.floor - 8, 0.3); shade(c, S.x0, 8, 20, S.floor - 8, 'right', 0.6); shade(c, S.x1 - 20, 8, 20, S.floor - 8, 'left', 0.6); shade(c, S.x0, 8, S.x1 - S.x0, 30, 'down', 0.8); shade(c, S.x0, S.floor - 30, S.x1 - S.x0, 30, 'up', 0.5);
     board(c, S.x0 - 1, S.floor, S.x1 - S.x0 + 2, 9, { r: r, v: false, tone: tone, k: 1.1, grey: 0.3, plain: true }); c.fillStyle = col(tone, 0.5); c.fillRect(S.x0, S.floor - 3, S.x1 - S.x0, 3);
+    /* a low shelf for what does not hang */
+    shade(c, S.x0, S.shelf + 5, S.x1 - S.x0, 14, 'down', 0.7); c.fillStyle = col(tone, 0.5); c.fillRect(S.x0, S.shelf - 2.5, S.x1 - S.x0, 2.5); board(c, S.x0 - 1, S.shelf, S.x1 - S.x0 + 2, 5, { r: r, v: false, tone: tone, k: 1.1, grey: 0.3, plain: true }); c.fillStyle = col(PALE, 1.15, 0.2); c.fillRect(S.x0, S.shelf + 0.5, S.x1 - S.x0, 0.7);
     /* the rail: a forged bar in two cups, sagging a hair where it has carried weight for years */
     [S.x0 + 2, S.x1 - 12].forEach(function (bx) { iron(c, [[bx, S.rail - 6], [bx + 10, S.rail - 6], [bx + 10, S.rail + 7], [bx, S.rail + 7]], r); rivet(c, bx + 5, S.rail - 2.5, 1.2); });
     c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 5; c.beginPath(); c.moveTo(S.x0 + 8, S.rail + 3); c.quadraticCurveTo((S.x0 + S.x1) / 2, S.rail + 5.5, S.x1 - 8, S.rail + 3); c.stroke(); c.strokeStyle = '#3b3a41'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(S.x0 + 8, S.rail + 1); c.quadraticCurveTo((S.x0 + S.x1) / 2, S.rail + 3.4, S.x1 - 8, S.rail + 1); c.stroke(); c.strokeStyle = 'rgba(200,198,212,0.35)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(S.x0 + 8, S.rail); c.quadraticCurveTo((S.x0 + S.x1) / 2, S.rail + 2.4, S.x1 - 8, S.rail); c.stroke();
@@ -253,26 +255,55 @@
   function hangs(it) { var d = D.ITEMS[it.k]; return d.cls === 'armor' || d.cls === 'weapon' || /rag|silkcord|cloak|robe|whip/.test(it.k); }
   /* how large a thing is shown, against the room it has: a sword is longer than a cup */
   function sizeOf(it, base, cap) { var d = D.ITEMS[it.k], k = d.cls === 'weapon' ? 1.5 : d.cls === 'armor' ? (d.slot === 'body' || d.slot === 'cloak' || d.slot === 'shield' ? 1.35 : 1.05) : d.cls === 'book' ? 1.05 : d.cls === 'ring' || d.cls === 'gem' || /coin|nails|dice|key/.test(it.k) ? 0.78 : d.junk ? 0.9 : 1; return Math.round(Math.max(18, Math.min(cap || 999, base * k))); }
-  function sorted(view, st) { var rank = function (it) { var d = D.ITEMS[it.k]; return view === 'wardrobe' ? (hangs(it) ? 0 : 1) : isTarot(it) ? 0 : d.cls === 'weapon' ? 1 : d.cls === 'armor' ? 2 : d.junk ? 4 : 3; }; return st.map(function (it, i) { return { it: it, i: i, r: rank(it) }; }).sort(function (a, b) { return a.r - b.r || a.i - b.i; }); }
   function tilt(it, i, amt) { return ((COY.hashStr(it.k + ':' + i) % 1000) / 1000 - 0.5) * 2 * amt; }
-  /* round the middle, clear of the corner plates and the end caps, nearest the sitter first */
-  var TABLE_SPOTS = [[86, 152], [302, 152], [92, 70], [296, 68], [150, 172], [240, 172], [58, 112], [330, 112], [194, 44], [128, 46], [258, 44], [194, 180]];
-  IN.layout = function (view, st) { var list = sorted(view, st), out = [], n = list.length, i, j, q;
-    if (view === 'tabletop') { var cards = list.filter(function (s) { return isTarot(s.it); }), rest = list.filter(function (s) { return !isTarot(s.it); }), nc = cards.length;
+  /* what sort of thing it is, for where it is put: like goes with like */
+  var ORDER = ['card', 'read', 'drink', 'eat', 'fine', 'tool', 'wear', 'blade'];
+  function kindOf(it) { var d = D.ITEMS[it.k], c = d.cls, k = it.k; if (isTarot(it)) return 'card';
+    if (c === 'weapon' || c === 'ammo') return 'blade'; if (c === 'armor') return 'wear';
+    if (c === 'book' || c === 'scroll' || c === 'rune' || /quill|inkpot|letter|page|note|chart/.test(k)) return 'read';
+    if (c === 'potion' || /cup|bottle|perfume|ale|waterskin|flask|goblet/.test(k)) return 'drink';
+    if (c === 'food' || /trencher|spoon/.test(k)) return 'eat';
+    if (c === 'ring' || c === 'amulet' || c === 'gem' || c === 'key' || /coin|dice|comb|key|silkcord/.test(k)) return 'fine';
+    return 'tool'; }
+  IN.kindOf = kindOf; IN.kinds = ORDER;
+  function byKind(st) { return st.map(function (it, i) { var kd = kindOf(it); return { it: it, i: i, kind: kd, r: ORDER.indexOf(kd) }; }).sort(function (a, b) { return a.r - b.r || (a.it.k < b.it.k ? -1 : a.it.k > b.it.k ? 1 : 0) || a.i - b.i; }); }
+  /* share a sorted list out over rows. plan: which kinds belong on which row; cap: how many a row holds. What will not fit goes to the nearest row with room, below first. */
+  function rowsOf(list, plan, cap) { var rows = plan.map(function () { return []; }), spill = [], i, j;
+    list.forEach(function (s) { for (i = 0; i < plan.length; i++) if (plan[i].indexOf(s.kind) >= 0) break; if (i >= plan.length) i = plan.length - 1; if (rows[i].length < cap) rows[i].push(s); else spill.push([i, s]); });
+    spill.forEach(function (q) { var home = q[0], best = -1, bd = 99; for (j = 0; j < rows.length; j++) { if (rows[j].length >= cap) continue; var d = Math.abs(j - home) - (j > home ? 0.5 : 0); if (d < bd) { bd = d; best = j; } } if (best < 0) { best = home; } rows[best].push(q[1]); });
+    rows.forEach(function (r) { r.sort(function (a, b) { return a.r - b.r || (a.it.k < b.it.k ? -1 : a.it.k > b.it.k ? 1 : 0) || a.i - b.i; }); }); return rows; }
+  /* set a row out across a width, centred, with a breath of space where one kind ends and the next begins */
+  function across(row, x0, w, maxStep, minN) { var n = row.length, gaps = 0, i; for (i = 1; i < n; i++) if (row[i].kind !== row[i - 1].kind) gaps++; var G = 0.35, step = Math.min(maxStep, w / Math.max(n + gaps * G, minN || 1)), tot = step * (n + gaps * G), x = x0 + (w - tot) / 2 + step / 2, xs = []; for (i = 0; i < n; i++) { if (i && row[i].kind !== row[i - 1].kind) x += step * G; xs.push(x); x += step; } return { xs: xs, step: step }; }
+  /* a table has sides: the middle is for a spread of cards, the left for eating and drinking, the right for writing, the far edge for small
+     things, the near edge for arms and clothing laid down. Each list is nearest-the-middle first. */
+  var ZONES = { left: [[100, 118], [72, 82], [72, 156], [122, 78]], right: [[288, 118], [316, 82], [316, 156], [266, 78]], far: [[194, 58], [150, 60], [238, 60]], near: [[194, 184], [140, 182], [248, 182]], mid: [[194, 124], [150, 124], [238, 124]] },
+    ZONE_OF = { drink: 'left', eat: 'left', read: 'right', fine: 'far', tool: 'far', blade: 'near', wear: 'near' }, ZONE_NEXT = { left: ['mid', 'far', 'near', 'right'], right: ['mid', 'far', 'near', 'left'], far: ['mid', 'right', 'left', 'near'], near: ['mid', 'left', 'right', 'far'] };
+  IN.zones = ZONES;
+  IN.layout = function (view, st) { var list = byKind(st), out = [], n = list.length, i, j, q;
+    if (view === 'tabletop') { var cards = list.filter(function (s) { return s.kind === 'card'; }), rest = list.filter(function (s) { return s.kind !== 'card'; }), nc = cards.length, used = {};
       var SP = nc === 1 ? [[194, 104]] : nc === 2 ? [[168, 104], [220, 104]] : nc <= 3 ? [[194, 104], [144, 104], [244, 104]] : nc <= 5 ? [[194, 104], [144, 104], [244, 104], [194, 54], [194, 154]] : null;
-      cards.forEach(function (s, k) { var p = SP ? SP[k] : [74 + (k % 6) * 48, k < 6 ? 78 : 132]; out.push({ it: s.it, i: s.i, x: p[0], y: p[1] + 24, s: 44, card: 1, rot: tilt(s.it, k, 0.07) }); });
-      rest.forEach(function (s, k) { var p = TABLE_SPOTS[k % TABLE_SPOTS.length]; out.push({ it: s.it, i: s.i, x: p[0], y: p[1] + 18, s: sizeOf(s.it, 40, 58), lie: 1, rot: tilt(s.it, k, 0.3) }); }); return out; }
-    if (view === 'shelves' || view === 'cabinet') { var S = GEO[view], rows = S.rows.length, per = Math.max(view === 'cabinet' ? 3 : 4, Math.ceil(n / rows)), w = S.x1 - S.x0 - 24, step = w / per, room = (S.rows[1] - S.rows[0]) - S.thick - 4;
-      for (i = 0; i < n; i++) { var rw = Math.min(rows - 1, fl(i / per)), cl = i - rw * per; out.push({ it: list[i].it, i: list[i].i, x: S.x0 + 12 + (cl + 0.5) * step, y: S.rows[rw] - 1, s: sizeOf(list[i].it, Math.min(room, 40), Math.min(room, step - 4)), stand: 1 }); } return out; }
-    if (view === 'wardrobe') { var W = GEO.wardrobe, hung = list.filter(function (s) { return hangs(s.it); }), low = list.filter(function (s) { return !hangs(s.it); }), wd = W.x1 - W.x0 - 28;
-      hung.forEach(function (s, k) { var m = Math.max(3, hung.length); out.push({ it: s.it, i: s.i, x: W.x0 + 14 + (k + 0.5) * wd / m, y: W.rail + 12, s: Math.round(Math.min(64, wd / m - 3)), hang: 1, hook: 1 }); });
-      low.forEach(function (s, k) { var m2 = Math.max(4, low.length); out.push({ it: s.it, i: s.i, x: W.x0 + 14 + (k + 0.5) * wd / m2, y: W.floor - 1, s: sizeOf(s.it, 30, Math.min(40, wd / m2 - 3)), stand: 1 }); }); return out; }
-    if (view === 'rack') { var K = GEO.rack; for (i = 0; i < n; i++) { j = i % (K.pegs * 2); out.push({ it: list[i].it, i: list[i].i, x: K.peg0 + ((j % K.pegs) + 0.5) * K.pegStep, y: K.pegY[fl(j / K.pegs)] + 9, s: fl(j / K.pegs) ? 44 : 46, hang: 1 }); } return out; }
-    if (view === 'drawers') { var Dr = GEO.drawers; for (i = 0; i < n; i++) { j = i % (Dr.cols * Dr.rows); out.push({ it: list[i].it, i: list[i].i, x: Dr.x0 + (j % Dr.cols + 0.5) * Dr.cw, y: Dr.y0 + fl(j / Dr.cols) * Dr.ch + Dr.ch - 25, s: sizeOf(list[i].it, 30, 32), lie: 1, rot: tilt(list[i].it, i, 0.2) }); } return out; }
-    if (view === 'barrel') { var B = GEO.barrel; for (i = 0; i < n; i++) { var a = i === 0 ? 0 : (i - 1) / Math.max(1, Math.min(6, n - 1)) * PI2 - 1.2 + (i > 6 ? 0.5 : 0), rr = i === 0 ? 0 : i > 6 ? 20 : 40, sz = sizeOf(list[i].it, 28, 36); out.push({ it: list[i].it, i: list[i].i, x: B.cx + cos(a) * rr, y: B.cy + sin(a) * rr + sz / 2, s: sz, lie: 1, rot: tilt(list[i].it, i, 0.5) }); } return out; }
-    /* chest, crate: packed in rows inside the walls */
-    var I = (view === 'crate' ? GEO.crate : GEO.chest).inn, cols = 4, cw = (I[2] - 16) / cols, rh = (I[3] - 8) / 3;
-    for (i = 0; i < n; i++) { q = i % 12; out.push({ it: list[i].it, i: list[i].i, x: I[0] + 8 + (q % cols + 0.5) * cw, y: I[1] + 6 + (fl(q / cols) + 1) * rh - 4, s: sizeOf(list[i].it, 40, Math.min(cw - 4, rh + 8)), lie: 1, rot: tilt(list[i].it, i, 0.28) }); } return out; };
+      cards.forEach(function (s, k) { var p = SP ? SP[k] : [74 + (k % 6) * 48, k < 6 ? 78 : 132]; out.push({ it: s.it, i: s.i, x: p[0], y: p[1] + 24, s: 44, card: 1, kind: 'card', rot: tilt(s.it, k, 0.07) }); });
+      if (nc) { used.mid = 99; if (nc > 3) { used.far = 99; used.near = 99; } }       /* a spread takes the middle, a cross takes the far and near edges with it */
+      rest.forEach(function (s, k) { var z = ZONE_OF[s.kind] || 'far', tryZ = [z].concat(ZONE_NEXT[z]), p = null, zi; for (zi = 0; zi < tryZ.length && !p; zi++) { var zn = tryZ[zi], u = used[zn] || 0; if (u < ZONES[zn].length) { p = ZONES[zn][u]; used[zn] = u + 1; } } if (!p) { var o2 = k % 8; p = [60 + o2 * 38, 40]; }
+        var wide = s.kind === 'blade' || s.kind === 'wear', busy = rest.length > 6; out.push({ it: s.it, i: s.i, x: p[0], y: p[1], s: sizeOf(s.it, busy ? 32 : 36, wide ? (busy ? 40 : 50) : (busy ? 36 : 40)), lie: 1, kind: s.kind, rot: tilt(s.it, k, 0.22) }); }); return out; }
+    if (view === 'shelves' || view === 'cabinet') { var S = GEO[view], nr = S.rows.length, w = S.x1 - S.x0 - 20, room = (S.rows[1] - S.rows[0]) - S.thick - 5, cap = Math.max(6, Math.ceil(n / nr)),
+        plan = nr === 4 ? [['read'], ['drink', 'eat'], ['fine', 'tool', 'card'], ['wear', 'blade']] : [['read', 'drink'], ['eat', 'fine', 'tool', 'card'], ['wear', 'blade']], rows = rowsOf(list, plan, cap);
+      rows.forEach(function (row, ri) { var A = across(row, S.x0 + 10, w, 54, 1); row.forEach(function (s, ci) { out.push({ it: s.it, i: s.i, x: A.xs[ci], y: S.rows[ri] - 1, s: sizeOf(s.it, Math.min(room, 38), Math.min(room, A.step - 4)), stand: 1, kind: s.kind }); }); }); return out; }
+    if (view === 'wardrobe') { var W = GEO.wardrobe, hung = list.filter(function (s) { return hangs(s.it); }), low = list.filter(function (s) { return !hangs(s.it); }), wd = W.x1 - W.x0 - 24;
+      hung.sort(function (a, b) { return (a.kind === 'wear' ? 0 : 1) - (b.kind === 'wear' ? 0 : 1) || a.r - b.r || a.i - b.i; });
+      /* what does not hang stands on the floor of it; when that is full, the first of it goes up onto the low shelf */
+      var nUp = low.length > 6 ? Math.ceil(low.length / 2) : 0, up = low.slice(0, nUp), down = low.slice(nUp), Ah = across(hung, W.x0 + 12, wd, 60, 1), Au = across(up, W.x0 + 12, wd, 40, 1), Al = across(down, W.x0 + 12, wd, 40, 1), hs = Math.round(Math.min(nUp ? 56 : 62, Ah.step - 3));
+      hung.forEach(function (s, k) { out.push({ it: s.it, i: s.i, x: Ah.xs[k], y: W.rail + 12, s: hs, hang: 1, hook: 1, kind: s.kind }); });
+      up.forEach(function (s, k) { out.push({ it: s.it, i: s.i, x: Au.xs[k], y: W.shelf - 1, s: sizeOf(s.it, 28, Math.min(30, Au.step - 3)), stand: 1, kind: s.kind }); });
+      down.forEach(function (s, k) { out.push({ it: s.it, i: s.i, x: Al.xs[k], y: W.floor - 1, s: sizeOf(s.it, 28, Math.min(nUp ? 30 : 38, Al.step - 3)), stand: 1, kind: s.kind }); }); return out; }
+    if (view === 'rack') { var K = GEO.rack, rr = rowsOf(list, [['blade', 'wear'], ['tool', 'fine', 'read', 'drink', 'eat', 'card']], K.pegs); /* arms on the top rail, the rest on the lower; each on a peg of its own, filled from the middle outward */
+      rr.forEach(function (row, ri) { var first = Math.floor((K.pegs - Math.min(K.pegs, row.length)) / 2); row.forEach(function (s, ci) { var peg = (first + ci) % K.pegs; out.push({ it: s.it, i: s.i, x: K.peg0 + (peg + 0.5) * K.pegStep, y: K.pegY[ri] + 9, s: 46 - ri * 2, hang: 1, kind: s.kind }); }); }); return out; }
+    if (view === 'drawers') { var Dr = GEO.drawers; for (i = 0; i < n; i++) { j = i % (Dr.cols * Dr.rows); out.push({ it: list[i].it, i: list[i].i, x: Dr.x0 + (j % Dr.cols + 0.5) * Dr.cw, y: Dr.y0 + fl(j / Dr.cols) * Dr.ch + Dr.ch - 25, s: sizeOf(list[i].it, 30, 32), lie: 1, kind: list[i].kind, rot: tilt(list[i].it, i, 0.2) }); } return out; }
+    if (view === 'barrel') { var B = GEO.barrel, big = list.slice().sort(function (a, b) { return sizeOf(b.it, 28, 36) - sizeOf(a.it, 28, 36); })[0], ring = list.filter(function (s) { return s !== big; }); if (big) out.push({ it: big.it, i: big.i, x: B.cx, y: B.cy + sizeOf(big.it, 28, 36) / 2, s: sizeOf(big.it, 28, 36), lie: 1, kind: big.kind, rot: tilt(big.it, 0, 0.5) });
+      ring.forEach(function (s, k) { var inner = k >= 7, m = inner ? Math.max(1, ring.length - 7) : Math.min(7, ring.length), a = (inner ? k - 7 : k) / m * PI2 - 1.5708 + (inner ? 0.4 : 0), rad = inner ? 21 : 41, sz = sizeOf(s.it, 26, 30); out.push({ it: s.it, i: s.i, x: B.cx + cos(a) * rad, y: B.cy + sin(a) * rad + sz / 2, s: sz, lie: 1, kind: s.kind, rot: tilt(s.it, k + 1, 0.5) }); }); return out; }
+    /* chest, crate: three rows inside the walls. The big things at the back, what is read or drunk in the middle, the small things at the front where a hand finds them. */
+    var I = (view === 'crate' ? GEO.crate : GEO.chest).inn, rh = (I[3] - 8) / 3, capC = Math.max(5, Math.ceil(n / 3)), rowsC = rowsOf(list, [['wear', 'blade'], ['read', 'drink', 'eat'], ['fine', 'tool', 'card']], capC);
+    rowsC.forEach(function (row, ri) { var A = across(row, I[0] + 8, I[2] - 16, 62, 1); row.forEach(function (s, ci) { out.push({ it: s.it, i: s.i, x: A.xs[ci], y: I[1] + 6 + (ri + 1) * rh - 4, s: sizeOf(s.it, 38, Math.min(A.step - 4, ri ? rh - 4 : rh + 6)), lie: 1, kind: s.kind, rot: tilt(s.it, ci + ri * 5, 0.24) }); }); }); return out; };
 
   // ------------------------------------------------------------------ one thing, drawn where it is
   var ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'];

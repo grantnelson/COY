@@ -32,8 +32,10 @@
   function dir8(ang) { return ((Math.round((ang + 0.7854) / 0.7854) % 8) + 8) % 8; }
   function sprite(ctx, c, x, y, sc) { sc = (sc || 1) * dz; ctx.drawImage(c, Math.round(x - c.ax * sc), Math.round(y - c.ay * sc), c.width * sc, c.height * sc); }
   function shadow(ctx, x, y, r) { ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.beginPath(); ctx.ellipse(x, y, r * 32 * dz, r * 16 * dz, 0, 0, 6.2832); ctx.fill(); }
+  /* a sleeper has put down what was in his hands: the same figure, with nothing held */
+  function abed(m) { if (!m || !m.P) return m; if (!m._abed) { var P = {}, k; for (k in m.P) P[k] = m.P[k]; P.weapon = null; P.shield = 0; m._abed = R3.model(m.rig, P, m.sc); } return m._abed; }
   function actor(ctx, e, act, f, o) {
-    var x = DX(e.x, e.y), y = DY(e.x, e.y), big = e.def && e.def.big, c = R3.frame(e.model, act, f, dir8(e.ang), o && o.sneak);
+    var ex = o && o.at ? o.at[0] : e.x, ey = o && o.at ? o.at[1] : e.y, x = DX(ex, ey), y = DY(ex, ey), big = e.def && e.def.big, c = R3.frame((o && o.model) || e.model, act, f, dir8(e.ang), o && o.sneak);
     if (act !== 'dead') shadow(ctx, x, y, (e.r || 0.3) * (big ? 1.6 : 1.05));
     if (o && o.ghost) ctx.globalAlpha *= 0.55;
     sprite(ctx, c, x, y - (o && o.lift ? o.lift * dz : 0));
@@ -112,7 +114,8 @@
         case 8: var act = o.st.sleep ? 'dead' : o.act === 'attack' ? 'attack' : o.act, f = o.act === 'attack' ? o.actT : o.anim; py = actor(ctx, o, act, f, { ghost: o.def.tags.indexOf('phantom') >= 0 || o.id === 'ghost' || o.id === 'frostwraith' }); marks(ctx, o, py + (o.st.sleep ? 40 * dz : 0)); if (o.def.boss || o.ally && o.life < 1e6) { /* named in the HUD */ } break;
         case 9: var pa = p.act ? (p.act.n === 'attack' ? 'attack' : p.act.n === 'cast' ? 'cast' : 'idle') : g.run.over && !g.run.won ? 'dead' : p.hurtT > 0 ? 'hurt' : p.moving ? 'walk' : 'idle', pf = p.act ? clamp(p.act.t / p.act.T, 0, 0.999) : p.anim;
           if (p.mount) { p.mount.ang = p.ang; actor(ctx, p.mount, p.moving ? 'walk' : 'idle', p.mount.anim); }
-          if (p.st.invis) ctx.globalAlpha = 0.4; py = actor(ctx, p, pa, pf, { sneak: (p.sneak || p.sit || p.slp) && pa !== 'attack' && pa !== 'cast', lift: p.mount ? 30 : (p.sit && p.sit.on && p.sit.h) || 0 }); marks(ctx, p, py - (p.mount ? 30 * dz : 0)); g.heroTop = py; break;
+          if (p.st.invis) ctx.globalAlpha = 0.4; if (p.slp && p.slp.on && pa === 'idle') pa = 'dead';   /* v0.23: asleep on a bed is lying on it */
+          var rest = p.sit && p.sit.on ? p.sit : p.slp && p.slp.on ? p.slp : null; py = actor(ctx, p, pa, pf, { sneak: pa === 'attack' || pa === 'cast' || pa === 'dead' ? false : rest && rest.pose === 'sit' ? 'sit' : (p.sneak || p.sit || p.slp), lift: p.mount ? 30 : (rest && rest.h) || 0, at: rest && rest.fx !== undefined ? [rest.fx, rest.fy] : null, model: pa === 'dead' && p.slp && p.slp.on ? abed(p.model) : null }); marks(ctx, p, py - (p.mount ? 30 * dz : 0)); g.heroTop = py; break;
         case 11: px = DX(o.x, o.y); py = DY(o.x, o.y) - 48 * dz; var tl = 0.05, bx2 = DX(o.x - o.vx * tl, o.y - o.vy * tl), by2 = DY(o.x - o.vx * tl, o.y - o.vy * tl) - 48 * dz; if (o.glow) { ctx.globalCompositeOperation = 'lighter'; var gg = ctx.createRadialGradient(px, py, 0, px, py, 16 * dz); gg.addColorStop(0, o.col); gg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gg; ctx.fillRect(px - 16 * dz, py - 16 * dz, 32 * dz, 32 * dz); ctx.globalCompositeOperation = 'source-over'; } ctx.strokeStyle = o.col; ctx.lineWidth = (o.glow ? 4 : 2) * dz; ctx.beginPath(); ctx.moveTo(bx2, by2); ctx.lineTo(px, py); ctx.stroke(); break;
       }
     }
