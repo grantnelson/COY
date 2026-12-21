@@ -7,7 +7,7 @@
     var dt = Math.min(0.05, Math.max(0, (ms - last) / 1000)); last = ms; COY.dt = dt;
     UI.begin();
     COY.state.update(dt);
-    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; if (ctx.setTransform) ctx.setTransform(COY.SCALE, 0, 0, COY.SCALE, 0, 0); ctx.imageSmoothingEnabled = true; if (COY.r3) COY.r3.budget = 2;
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; if (ctx.setTransform) ctx.setTransform(COY.SCALE, 0, 0, COY.SCALE, 0, 0); ctx.imageSmoothingEnabled = true; if (COY.r3) { COY.r3.budget = 3; COY.r3.fms = 5; COY.r3.slow = undefined; }
     COY.state.draw(ctx);
     G.post(ctx);
     fpsT += dt; fpsN++; if (fpsT >= 0.5) { fps = Math.round(fpsN / fpsT); fpsT = 0; fpsN = 0; }

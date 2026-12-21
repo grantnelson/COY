@@ -253,7 +253,7 @@
   R3.frame = function (m, act, f, dir, sneak) {
     var n = FRAMES[act] || 1, fi = Math.min(n - 1, Math.floor((((f % 1) + 1) % 1) * n)); if (act === 'attack' || act === 'cast') fi = Math.min(n - 1, Math.floor(COY.clamp(f, 0, 0.999) * n));
     dir = ((Math.round(dir) % 8) + 8) % 8; var key = act + fi + '_' + dir + (sneak === 'sit' ? 't' : sneak ? 's' : ''), c = m.cache[key];
-    if (!c) { if (R3.budget !== undefined && R3.budget <= 0 && m.last) return m.last; if (R3.budget !== undefined) R3.budget--; c = m.cache[key] = R3.toCanvas(R3.render(m, act, n > 1 ? fi / (act === 'walk' ? n : n - 1) : 0, dir, sneak)); m.n++; }
+    if (!c) { if (R3.budget !== undefined && (R3.budget <= 0 || R3.fms <= 0) && m.last) return m.last; if (R3.budget !== undefined) R3.budget--; var t0 = R3.now(); c = m.cache[key] = R3.toCanvas(R3.render(m, act, n > 1 ? fi / (act === 'walk' ? n : n - 1) : 0, dir, sneak)); m.n++; if (R3.fms !== undefined) R3.fms -= R3.now() - t0; }   /* v0.27: a count and a few milliseconds a frame; a figure keeps its last pose until its new one is drawn */
     m.last = c; return c;
   };
   var foeModels = {};
@@ -328,10 +328,12 @@
   var pcache = {}, TALLX = {};
   // other modules may add scenery: R3.addProp(id, build(b, cam, rng), { solid, light: [r, g, b, radius], tall })
   R3.addProp = function (id, fn, o) { o = o || {}; PROPS[id] = fn; if (R3.PROP_IDS.indexOf(id) < 0) R3.PROP_IDS.push(id); if (o.solid) R3.PROP_SOLID[id] = 1; if (o.light) R3.PROP_LIGHT[id] = o.light; if (o.tall) TALLX[id] = 1; };
+  R3.now = typeof performance !== 'undefined' && performance.now ? function () { return performance.now(); } : function () { return Date.now(); };
   R3.prop = function (id, v, rot) {
     var k = id + '_' + (v || 0) + '_' + (rot || 0), c = pcache[k]; if (c !== undefined) return c; var fn = PROPS[id]; if (!fn) return (pcache[k] = null);
+    if (R3.slow !== undefined && R3.slow <= 0) return null;   /* v0.27: past this frame's budget (set while the world is drawn), a new prop waits */ var t0 = R3.now();
     var tall = TALLX[id] || /tree|pine|pillar|column|banner|scaffold|ladderup|lamp|gate|throne|statue|forge|maiden|door|bars|bookshelf|shelf|stall|cage|vat/.test(id), b = new Buf(tall ? 170 : 110, tall ? 230 : 110, tall ? 85 : 55, tall ? 180 : 78);
-    var organic = /tree|rock|bush|bones|stalag|crystal|mushroom|roots|pine|reeds|crop|snowdrift|treasure|campfire|statue|dummy/.test(id); R3.curV = v || 0; fn(b, new Cam(organic ? 0.9 + (v || 0) * 0.7 + (rot || 0) * 1.5708 : -0.7854 + (rot || 0) * 1.5708, 1), COY.RNG(COY.hashStr(k))); return (pcache[k] = R3.toCanvas(b));
+    var organic = /tree|rock|bush|bones|stalag|crystal|mushroom|roots|pine|reeds|crop|snowdrift|treasure|campfire|statue|dummy/.test(id); R3.curV = v || 0; fn(b, new Cam(organic ? 0.9 + (v || 0) * 0.7 + (rot || 0) * 1.5708 : -0.7854 + (rot || 0) * 1.5708, 1), COY.RNG(COY.hashStr(k))); c = pcache[k] = R3.toCanvas(b); if (R3.slow !== undefined) R3.slow -= R3.now() - t0; return c;
   };
   /* a small prop seen close: the same model through a camera z times nearer */
   var zcache = {}; R3.propClose = function (id, z) { var k = id + '@' + z, c = zcache[k]; if (c !== undefined) return c; var fn = PROPS[id]; if (!fn) return (zcache[k] = null); var b = new Buf(230, 230, 115, 172); R3.curV = 0; fn(b, new Cam(-0.7854, z), COY.RNG(COY.hashStr(k))); return (zcache[k] = R3.toCanvas(b)); };

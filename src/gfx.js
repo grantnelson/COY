@@ -46,7 +46,8 @@
       sx.fillStyle = '#2a2630'; sx.fillRect(0, 0, 64, 64);
       for (var i = 0; i < 500; i++) { var v = 30 + r.int(0, 26); sx.fillStyle = 'rgb(' + v + ',' + (v - 4) + ',' + (v + 6) + ')'; sx.fillRect(r.int(0, 31) * 2, r.int(0, 31) * 2, 2, 2); }
     }
-    ctx.fillStyle = o.fill || ctx.createPattern(stone, 'repeat') || '#2a2630'; ctx.fillRect(x, y, w, h);
+    if (!o.fill && ctx.__stone === undefined) { try { ctx.__stone = ctx.createPattern(stone, 'repeat') || null; } catch (e) { ctx.__stone = null; } }   /* v0.27: one pattern per canvas, not one per panel per frame */
+    ctx.fillStyle = o.fill || ctx.__stone || '#2a2630'; ctx.fillRect(x, y, w, h);
     if (o.dark) { ctx.fillStyle = 'rgba(0,0,0,' + o.dark + ')'; ctx.fillRect(x, y, w, h); }
     var a = o.inset ? '#0c0a10' : '#8c8498', b = o.inset ? '#8c8498' : '#0c0a10';
     ctx.fillStyle = a; ctx.fillRect(x, y, w, 2); ctx.fillRect(x, y, 2, h);

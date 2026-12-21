@@ -40,7 +40,7 @@
   // ------------------------------------------------------------------ sleeping
   g.startSleep = function (pr) { var p = g.p; pr = pr || g.bedNear(); if (threat()) { g.log('You cannot sleep with enemies upon you.', '#ff9060'); return false; } if (p.mount) { g.log('Get down first.'); return false; }
     if (p.nut < RP.hungry) { g.log('You are too hungry to sleep. Your stomach would wake you before anything else did.', '#ff9060'); return false; } if (p.water !== undefined && p.water < RP.thirsty) { g.log('You are too parched to sleep.', '#ff9060'); return false; }
-    if (p.hp >= p.d.maxHp && p.fp >= p.d.maxFp) { g.log('You are not tired, and this is no place to lie down for pleasure.'); return false; }
+    if (p.hp >= p.d.maxHp && p.fp >= p.d.maxFp && !(p.st && p.st.sick)) { g.log('You are not tired, and this is no place to lie down for pleasure.'); return false; }   /* v0.27: the sick may lie down to sweat out a fever */
     var kind = pr ? RP.beds[pr.id] : 'floor', risk = g.sleepRisk(), word = g.sleepRiskWord(risk), on = (pr && RP.bedName[pr.id]) || KIND[kind];
     p.slp = { kind: kind, name: on, x: pr ? pr.x : p.x, y: pr ? pr.y : p.y, t: 0, f: 0, hp: p.hp }; p.sit = null; p.path = null; p.tgt = null; g.restT = 0;
     g.log('You lie down on ' + on + ' and shut your eyes. ' + (word === 'quiet' ? 'It is quiet here.' : word === 'uneasy' ? 'You can hear things moving, a long way off.' : 'This is a bad place to sleep, and you know it.') + ' (Any key to wake.)', word === 'dangerous' ? '#ff9060' : '#a0d0ff'); return true; };
@@ -60,7 +60,7 @@
       if (threat()) { var close = threat(RP.near); g.stand(close ? 'Something found you asleep.' : 'Something is coming. You scramble up.'); if (close) g.status(p, 'stun', RP.groggy * 0.6); }
       else if (p.nut < RP.hungry * 0.6) g.stand('Hunger wakes you.'); else if (p.water !== undefined && p.water < RP.thirsty * 0.6) g.stand('Thirst wakes you.');
       else if (g.rng() < g.sleepRisk() * dt) g.ambush();
-      else if (z.t >= RP.minSleep && p.hp >= d.maxHp && p.fp >= d.maxFp) { g.run.sleeps = (g.run.sleeps || 0) + 1; g.stand('You wake. Nothing found you. This time.'); } }
+      else if (z.t >= RP.minSleep && p.hp >= d.maxHp && p.fp >= d.maxFp && !(p.st.sick && z.t < (D.SICK ? D.SICK.sleep : 60))) { g.run.sleeps = (g.run.sleeps || 0) + 1; g.stand(p.st.sick ? 'You wake, still fevered.' : 'You wake. Nothing found you. This time.'); } }
     return r; };
   var up0 = g.update; g.update = function (dt) { var p = g.p, st = p && (p.sit || p.slp);
     if (st && !g.overlay && !g.dialog) { st.f = (st.f || 0) + 1; var P = COY.pressed, any = false, k; for (k in P) if (P[k]) any = true; if (st.f > 3 && (any || g.moveV || (UI && UI.clicked) || p.path || p.act)) g.stand(p.slp ? 'You open your eyes.' : 'You get up.'); }

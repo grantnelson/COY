@@ -132,6 +132,7 @@
     if (p.hp < d.maxHp * AU.potionHp) { it = p.inv.filter(function (q) { return D.ITEMS[q.k].cls === 'potion' && g.run.known[q.k] && /heal/.test(q.k); })[0]; if (it && g.run.time - (au.quaffT || -9) > 3) { au.quaffT = g.run.time; au.state = 'drinking a draught'; g.useItem(it); return true; } if (spell(null, 99)) return true; }
     if (hot && p.hp < d.maxHp * AU.gamble && g.run.time - (au.quaffT || -9) > 3) { it = p.inv.filter(function (q) { return D.ITEMS[q.k].cls === 'potion' && !g.run.known[q.k] && !(q.bknown && q.buc < 0); })[0]; if (it) { au.quaffT = g.run.time; au.state = 'drinking what he cannot name'; g.log('Autoplay: nothing else for it.', '#e8c66a'); g.useItem(it); return true; } }
     if (p.hp < Math.max(6, d.maxHp / 7) && p.prayT !== undefined && p.prayT <= 200 && (p.luckV || 0) >= 0 && (p.sin || 0) < 3 && !p.damned && !g.flag('atheist') && !au.prayed) { au.prayed = 1; au.state = 'praying'; if (g.pray(false)) return true; }
+    if (p.st.sick && g.sickCure && (!hot || g.sickStage() >= 2) && g.sickCure()) { au.state = 'treating the sickness'; return true; }   /* v0.27 */
     if (hot) return false;
     /* the books that came out of his own locker: until they are read he knows nothing of what he studied */
     it = p.inv.filter(function (q) { return q.own && D.ITEMS[q.k].cls === 'book'; })[0]; if (it && !nearThreat(8) && (it._auTry = (it._auTry || 0) + 1) < 4) { au.state = 'reading his own book'; g.useItem(it); return true; }

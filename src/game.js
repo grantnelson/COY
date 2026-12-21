@@ -399,7 +399,7 @@
     if (al && g.rng() < 0.6) { al.hp -= dmg; al.flashT = 0.15; g.text(al, Math.round(dmg), '#ffb060'); if (al.hp <= 0) g.allyDown(al); return; }
     var got = g.hurt(dmg, e, def.P.weapon && /club|mace|warhammer|staff/.test(def.P.weapon) ? 'blunt' : 'phys'); if (!got) return;
     switch (def.ab) {
-      case 'disease': if (g.rng() < 0.025 && !p.st.sick) { g.status(p, 'sick', 420); g.log('The bite festers. You feel deathly sick: find a cure, or pray.', '#ff5030'); } break;
+      case 'disease': if (g.rng() < (D.SICK ? D.SICK.bite : 0.025) && !p.st.sick) { g.status(p, 'sick', 420); g.log('The bite festers. You feel a fever coming on.', '#ff5030'); } break;
       case 'bleed': if (g.rng() < 0.35) g.status(p, 'bleed', 8, 1 + g.area.tier * 0.15); break;
       case 'drain': p.fp = Math.max(0, p.fp - 3); break;
       case 'poison': if (g.rng() < 0.4) g.status(p, 'poison', 8, 1 + g.area.tier * 0.2); break;

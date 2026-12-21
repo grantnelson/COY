@@ -179,8 +179,9 @@
 
   // ------------------------------------------------------------------ small in the pack: the model itself, brought down, not a glyph
   var Art = COY.art, icon0 = Art && Art.icon, small = {};
-  if (icon0) Art.icon = function (it, run) { var d = D.ITEMS[it.k]; if (!d || !(d.cls === 'weapon' || d.cls === 'armor' || (d.plain && (d.cls === 'ring' || d.cls === 'amulet')))) return icon0.apply(Art, arguments);
-    var key = it.k, c = small[key]; if (c) return c; var src = null; try { src = COY.floorSprite(it, run); } catch (e) { src = null; } if (!src) return icon0.apply(Art, arguments);
+  /* v0.27: every item's pack picture is its own model, cut to what is drawn (potions, scrolls and rings by the look they have in this run) */
+  if (icon0) Art.icon = function (it, run) { var d = D.ITEMS[it.k]; if (!d || !COY.floorSprite) return icon0.apply(Art, arguments);
+    var app = run && run.app && run.app[it.k], key = it.k + '|' + (app ? (app.n || '') + (app.col || '') : '') + (it.lit ? 'L' : ''), c = small[key]; if (c) return c; var src = null; try { src = COY.floorSprite(it, run); } catch (e) { src = null; } if (!src) return icon0.apply(Art, arguments);
     return (small[key] = Art.fitPic(src, 24)); };
   /* a picture fitted to a little square: cut to what is drawn, and a long thing (a sword, a pike) laid along the diagonal so that it fills the square instead of being a hair across it */
   Art.fitPic = function (src, size) { var G = COY.gfx, out = G.mk(size, size), x = out.getContext('2d'), w = src.width, h = src.height, d = src.raw, pts = [], i;

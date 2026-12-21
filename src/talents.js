@@ -111,7 +111,7 @@
     if (tal('acrobatics') && dt !== 'dot' && dt !== 'self' && dmg < 9000 && g.rng() < pick('acrobatics', [0, 0.04, 0.07, 0.1]) * (p.moving ? 2 : 1)) { g.text(p, 'dodged', '#70d0a0'); return 0; }
     if (tal('courage') && dt !== 'self' && p.hp < p.d.maxHp * 0.25 && p.fp >= 1 && dmg < 9000) { var cost = pick('courage', [0, 3, 2, 1]), take = Math.min(dmg * 0.5, p.fp / cost); if (take > 0.2) { p.fp -= take * cost; dmg -= take; g.text(p, 'courage', '#80a0ff'); } }
     return hurt0.call(g, dmg, src, dt); };
-  var sta0 = g.status; g.status = function (e, name, dur, val) { if (e === g.p && e.talents && tal('hardiness') && /poison|burn|bleed|disease|sick/.test(name) && dur) dur *= pick('hardiness', [1, 0.8, 0.6, 0.4]); return sta0.call(g, e, name, dur, val); };
+  var sta0 = g.status; g.status = function (e, name, dur, val) { if (e === g.p && e.talents && tal('hardiness') && /poison|burn|bleed|disease|sick/.test(name) && dur) dur = name === 'sick' ? dur / pick('hardiness', [1, 0.8, 0.6, 0.4]) : dur * pick('hardiness', [1, 0.8, 0.6, 0.4]);   /* v0.27: a shorter sickness only killed you sooner; hardiness now gives you longer to cure it */ return sta0.call(g, e, name, dur, val); };
   g.bloodMul = function () { return pick('bloodrite', [1, 0.88, 0.75, 0.6]); };
   var reading = 0, read0 = g.read, take0 = g.take;
   g.read = function (it) { reading = it; try { return read0.apply(g, arguments); } finally { reading = 0; } };
