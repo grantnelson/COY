@@ -64,7 +64,8 @@
 
   // ---- a cursed thing does not leave you
   var SAY = { drop: ['You try to put down the ', '. It will not leave your hand. It is cursed!'], 'throw': ['You draw back to throw the ', '. Your fingers will not open. It is cursed!'], sell: ['The keeper will not touch the ', '. "Cursed. Take it away."'] };
-  g.stuck = function (it, how) { if (!it || it.buc >= 0) return false; it.bknown = true; var m = SAY[how] || SAY.drop; g.log(m[0] + g.itemName(it, true) + m[1], '#ff9060'); if (COY.audio && COY.audio.sfx) COY.audio.sfx('deny'); return true; };
+  /* v0.26: what is only carried can be put down, left or thrown, cursed or not; the curse binds once a thing is worn or wielded. Keepers still will not buy it. */
+  g.stuck = function (it, how) { if (!it || it.buc >= 0 || how === 'drop') return false; it.bknown = true; var m = SAY[how] || SAY.drop; g.log(m[0] + g.itemName(it, true) + m[1], '#ff9060'); if (COY.audio && COY.audio.sfx) COY.audio.sfx('deny'); return true; };
   g.cursedCarried = function () { return g.p.inv.filter(function (it) { return it.buc < 0; }); };
 
   // holy water: poured over the worst curse you carry, it lifts it. With nothing cursed, it is drunk as before.

@@ -14,7 +14,7 @@
     if (run.lookSeed === undefined) run.lookSeed = run.cfg && run.cfg.lookSeed !== undefined ? run.cfg.lookSeed : COY.lookSeed();
     var rng = COY.RNG(COY.hashStr('looks' + run.lookSeed)), k, byCls = {};
     run.app = {}; run.known = {}; run.called = {};
-    for (k in D.ITEMS) { var c = D.ITEMS[k].cls; (byCls[c] = byCls[c] || []).push(k); }
+    for (k in D.ITEMS) { if (D.ITEMS[k].plain) continue; var c = D.ITEMS[k].cls; (byCls[c] = byCls[c] || []).push(k); }   /* v0.26: a plain band or chain is what it looks like, and takes no hidden look */
     var pl = rng.shuffle(D.LOOKS.potion.slice()); byCls.potion.forEach(function (id, i) { run.app[id] = { n: pl[i][0] + ' potion', col: pl[i][1] }; });
     var usedLab = {}; byCls.scroll.forEach(function (id) { var lab, t = 0; do { var s = []; for (var i = 0, n = rng.int(2, 3); i < n; i++) s.push(rng.pick(D.SYL) + (rng.chance(0.5) ? rng.pick(D.SYL) : '')); lab = s.join(' '); } while (usedLab[lab] && t++ < 50); usedLab[lab] = 1; run.app[id] = { n: 'scroll labeled ' + lab }; });
     ['wand', 'ring', 'amulet', 'book', 'rune'].forEach(function (cls) { var l = rng.shuffle(D.LOOKS[cls].slice()); byCls[cls].forEach(function (id, i) { run.app[id] = { n: l[i % l.length] + (i >= l.length ? ' ' + ['second', 'third'][Math.floor(i / l.length) - 1] : '') + ' ' + (cls === 'book' ? 'spellbook' : cls === 'rune' ? 'runestone' : cls) }; }); });
@@ -40,9 +40,11 @@
     if (cls && cls.charAt(0) === '=') return g.mkItem(cls.substr(1));
     if (cls === '?potion') cls = 'potion';
     if (!cls) { var cl = []; for (k in D.CLASS_W) cl.push(k); cls = rng.weighted(cl, function (c) { return D.CLASS_W[c]; }); }
+    if (g.luckyTier) tier += g.luckyTier(cls);   /* v0.26: now and then, a find from deeper down */
     var pool = []; for (k in D.ITEMS) { var d = D.ITEMS[k]; if (d.cls === cls && d.p > 0 && (d.tier || 0) <= tier) pool.push(d); }
     if (!pool.length) return g.mkItem('bread');
-    return g.mkItem(rng.weighted(pool, function (d) { return d.p; }).id);
+    var top = 0; pool.forEach(function (d) { top = Math.max(top, d.tier || 0); }); var eff = Math.min(tier, top + 2);
+    return g.mkItem(rng.weighted(pool, function (d) { return g.lootWeight ? g.lootWeight(d, eff) : d.p; }).id);   /* v0.26: weighed by where it belongs and how near its depth */
   };
   g.isKnown = function (it) { return !HIDDEN[D.ITEMS[it.k].cls] || !!g.run.known[it.k]; };
   g.itemName = function (it, plain) {

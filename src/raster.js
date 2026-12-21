@@ -352,7 +352,7 @@
       P.hat = eq.head ? ({ helm: 'helm', cap: 'cap', witchhat: 'witch', strawhat: 'straw', featherhat: 'feather' })[eq.head.k] || 'cap' : null;
       P.hood = eq.cloak && eq.cloak.k === 'hoodcloak' ? 1 : 0; P.cloak = null;
       P.feet = eq.feet ? (eq.feet.k === 'ironboots' ? 2 : 1) : 0; P.gloves = eq.hands ? (eq.hands.k === 'gauntlets' ? 2 : 1) : 0; P.amulet = eq.amulet ? 1 + COY.hashStr(eq.amulet.k) % 5 : 0; P.rings = (eq.ring1 ? 1 : 0) + (eq.ring2 ? 2 : 0);
-      if (P.quiver) P.quiver = eq.weapon && (eq.weapon.k === 'bow' || eq.weapon.k === 'crossbow') ? 1 : 0;
+      if (P.quiver) P.quiver = eq.weapon && D.ITEMS[eq.weapon.k] && D.ITEMS[eq.weapon.k].ranged && D.ITEMS[eq.weapon.k].ranged !== 'stone' ? 1 : 0;
       if (eq.cloak) P.cloak = eq.cloak.k === 'furcloak' ? [120, 96, 70] : eq.cloak.k === 'hoodcloak' ? (leaf.look && leaf.look.cloak) || [36, 34, 46] : [44, 40, 56];
       P.shield = eq.offhand && D.ITEMS[eq.offhand.k].slot === 'shield' ? 1 : 0;
     }

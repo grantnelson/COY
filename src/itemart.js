@@ -62,7 +62,11 @@
       case 'holysymbol': for (i = 0; i < 20; i++) { var a2 = i / 20 * PI2; sp(b, f, [cos(a2) * 0.16, 0.012, sin(a2) * 0.1 - 0.08], 0.011, GOLD); } bx(b, f, -0.02, 0.0, -0.02, 0.02, 0.022, 0.2, GOLD); bx(b, f, -0.07, 0.0, 0.06, 0.07, 0.022, 0.1, GOLD); sp(b, f, [0, 0.03, 0.08], 0.02, glass([220, 40, 50])); break;
       default: bx(b, f, -0.1, 0, -0.08, 0.1, 0.1, 0.08, WOOD); } }
   // ------------------------------------------------------------------ one thing, by kind
+  /* v0.26: the kit is shared, so the armoury can draw its own bases with the same hand */
+  COY.itemKit = { K: K, M: M, bx: bx, cp: cp, sp: sp, ball: ball, cuirass: cuirass, fold: fold, hat: hat, pair: pair, cloth: cloth, glass: glass, lit: lit, hx: hx,
+    mats: { STEEL: STEEL, DSTEEL: DSTEEL, IRON: IRON, GOLD: GOLD, BRONZE: BRONZE, WOOD: WOOD, DWOOD: DWOOD, LEATHER: LEATHER, DLEATHER: DLEATHER, PARCH: PARCH, BONE: BONE, CORK: CORK, STONE: STONE, RED: RED, WHITE: WHITE, STRAW: STRAW, ROPE: ROPE }, ringsT: ringsT };
   function build(it, app, z) { z = z || 1; var k = it.k, def = D.ITEMS[k], cls = def.cls, h = COY.hashStr(app && app.n ? app.n : k), name = (app && app.n) || '', sc = 1.7, yaw = 0.25 + (h % 7) * 0.12, w = 60, ht = 56, fn;
+    var ext = COY.artHook ? COY.artHook(it, h) : null; if (ext) { sc = ext.sc || sc; w = ext.w || w; ht = ext.ht || ht; if (ext.yaw !== undefined) yaw = ext.yaw; fn = ext.fn; } else
     switch (cls) {
       case 'weapon': var T = { shockbaton: 'mace', plasmacutter: 'cleaver', railsling: 'crossbow', gutknife: 'dagger' }[k] || k, L = { dagger: 0.4, club: 0.8, mace: 0.7, shortsword: 0.65, axe: 0.8, longsword: 1.0, pickaxe: 0.9, warhammer: 1.1, greataxe: 1.25, staff: 1.6, skullstaff: 1.6, spear: 2.0, bow: 1.3, crossbow: 0.9, sling: 0.5 }[T] || 0.9, glow = k === 'shockbaton' ? [120, 200, 255] : k === 'plasmacutter' ? [255, 120, 220] : k === 'railsling' ? [120, 255, 200] : null; sc = Math.min(1.9, 1.55 / L + 0.35); w = 96; ht = 64; yaw = 0.5 + (h % 5) * 0.1;
         fn = function (b, f) { if (T === 'sling') { K.tube(b, f, [[[-0.22, 0.012, 0.05], 0.008], [[-0.04, 0.012, 0], 0.008]], LEATHER, null, { seg: 5 }); K.tube(b, f, [[[0.04, 0.012, 0], 0.008], [[0.22, 0.012, -0.06], 0.008]], LEATHER, null, { seg: 5 }); ball(b, f, [0, 0.016, 0], 0.06, 0.014, 0.04, DLEATHER); sp(b, f, [0, 0.04, 0], 0.03, STONE); return; }
@@ -87,7 +91,10 @@
       case 'key': sc = 2.1; fn = function (b, f) { key(b, f, k === 'royalkey' ? GOLD : k === 'vaultkey' ? M([110, 130, 170], 0.9, 40) : k === 'gatekey' ? BRONZE : k === 'gaolkey' ? DSTEEL : IRON, k === 'royalkey' ? [220, 30, 50] : null, k === 'gaolkey' || k === 'gatekey'); }; break;
       case 'food': sc = 1.9; fn = function (b, f) { food(b, f, k); }; break;
       default: sc = 1.9; if (k === 'torch' || k === 'rod' || k === 'legendrod') { w = 84; sc = 1.6; } fn = function (b, f) { tool(b, f, k, it); }; }
-    var b = new I.Buf(Math.round(w * z), Math.round(ht * z), Math.round(w * z / 2), Math.round((ht - 16) * z)), c = new I.Cam(-0.7854, sc * z); fn(b, K.face(c, yaw)); var out = R3.toCanvas(b); out.fs = COY.floorScale(it, sc); return out; }
+    /* v0.26: a thing too big for its frame is drawn again a little smaller, until nothing of it is cut off at the edge */
+    var out, tries = 0; do { var b = new I.Buf(Math.round(w * z), Math.round(ht * z), Math.round(w * z / 2), Math.round((ht - 16) * z)), c = new I.Cam(-0.7854, sc * z); fn(b, K.face(c, yaw)); out = R3.toCanvas(b); if (!out.raw || !cut(out.raw, out.width, out.height)) break; sc *= 0.86; } while (++tries < 4);
+    out.fs = COY.floorScale(it, sc); return out; }
+  function cut(d, w, h) { var x, y; for (x = 0; x < w; x++) if (d[x * 4 + 3] > 40 || d[((h - 1) * w + x) * 4 + 3] > 40) return true; for (y = 0; y < h; y++) if (d[y * w * 4 + 3] > 40 || d[(y * w + w - 1) * 4 + 3] > 40) return true; return false; }
   // ---- how large a thing lies on the floor, against the body that picks it up (v0.13.4). The models are built large so they read in the pack;
   // on the floor a potion was half a metre long. These bring each kind to roughly its true size beside a 1.75 m prisoner, with small things
   // kept just large enough to find: a ring is still a few pixels, not one.

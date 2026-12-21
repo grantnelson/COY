@@ -179,7 +179,7 @@
       }, 0.6); }
     }
     return g.act('attack', wd.t / (p.d.aspd * (1 + g.skill('m_aspd') * 0.06)), function () {
-      var reach = wd.reach + g.skill('reach') * 0.08 + (p.mount ? 0.3 : 0), ts = g.foesAhead(reach + 0.3), extra = Math.floor(g.skill('cleave') / 3) + (wd.dt === 'slash' ? 1 : 0), i;
+      var reach = wd.reach + g.skill('reach') * 0.08 + (p.mount ? 0.3 : 0), ts = g.foesAhead(reach + 0.3), extra = Math.floor(g.skill('cleave') / 3) + (wd.dt === 'slash' ? 1 : 0) + (wd.cleave || 0), i;
       A.sfx('swing'); g.noise(5); g.train('m_aspd', 0.6); g.train('critchance', 0.5); g.exercise('str', 0.05);
       g.fx.push({ k: 'slash', x: p.x, y: p.y, a: p.ang, r: reach, t: 0.16, T: 0.16 });
       if (!ts.length) { g.smash(reach); return; }

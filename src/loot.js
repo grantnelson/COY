@@ -38,7 +38,7 @@
   g.lootify = function (it, ilvl, mf, force) {
     var def = D.ITEMS[it.k], kd = kindOf(def), rng = g.rng; if (!kd || it.rar !== undefined) return it; ilvl = ilvl || 1; mf = mf || 0;
     var R = D.RARITY_L, tot = 0, i, r, ri = 0; for (i = 0; i < R.length; i++) tot += R[i].w * (i ? 1 + mf * i + ilvl * 0.012 * i : 1); r = rng() * tot; for (i = 0; i < R.length; i++) { r -= R[i].w * (i ? 1 + mf * i + ilvl * 0.012 * i : 1); if (r <= 0) { ri = i; break; } } if (force !== undefined) ri = force;
-    it.rar = ri; it.ilvl = ilvl; if (kd !== 'j') { var qr = rng(); if (qr < 0.12) { it.qual = -1; it.ench -= 1; } else if (qr > 0.92) { it.qual = 1; it.ench += 1; } }
+    it.rar = ri; it.ilvl = ilvl; if (kd !== 'j') { if (g.rollQuality) g.rollQuality(it, ilvl); else { var qr = rng(); if (qr < 0.12) { it.qual = -1; it.ench -= 1; } else if (qr > 0.92) { it.qual = 1; it.ench += 1; } } }
     if (!ri) return it;
     var n = rng.int(R[ri].aff[0], R[ri].aff[1]), pool = D.AFFIXES.filter(function (a) { return a[1].indexOf(kd) >= 0; }), used = {}, np = 0, ns = 0, sumQ = 0; it.mods = {}; it.aff = [];
     for (i = 0; i < n && pool.length; i++) {
@@ -58,7 +58,7 @@
     var s = nm0(it, plain), def = D.ITEMS[it.k], cut = D.CUT[it.k], base = def.n, fem = g.p && g.p.neg && g.p.neg.gender === 1;
     if (cut) { var nb = cut[fem ? 1 : 0]; s = s.replace(base, nb); base = nb; }
     if (it.rar) { var pre = '', suf = ''; it.aff.forEach(function (a) { if (a.k === 'p' && !pre) pre = a.n; if (a.k === 's' && !suf) suf = a.n; }); s = s.replace(base, it.rar > 1 ? it.rn + ', ' + (pre ? pre.toLowerCase() + ' ' : '') + base + (suf ? ' ' + suf : '') : (pre ? pre + ' ' : '') + base + (suf ? ' ' + suf : '')); if (!plain) s += ' [' + D.RARITY_L[it.rar].n + ' ' + Math.round((it.ql || 0) * 100) + '%]'; }
-    if (it.qual) s = s.replace(base, (it.qual < 0 ? 'crude ' : 'superior ') + base);
+    if (it.qual) s = s.replace(base, (g.qualWord ? g.qualWord(it) : it.qual < 0 ? 'crude' : 'superior') + ' ' + base);
     if (it.size) s = s.replace(base, it.sizeN + '-sized ' + base);
     return s;
   };
@@ -78,8 +78,8 @@
   var BASES = { w: null, a: null };
   g.lootDrop = function (e) {
     var def = e.def, rng = g.rng, ch = def.boss ? 1 : (e.fx ? 0.34 : 0.13) * (def.rig === 'human' ? 1 : 0.45) * (g.dropMul ? g.dropMul(e) : 1); if (rng() > ch) return null;
-    var ilvl = def.lv + (g.F ? g.F.tier : 0) * 0.7 + (e.fx ? 4 : 0) + (def.boss ? 8 : 0), fem = g.p.neg.gender === 1, r = rng(), cls = r < 0.4 ? 'weapon' : r < 0.84 ? 'armor' : r < 0.93 ? 'ring' : 'amulet', pool = Object.keys(D.ITEMS).filter(function (k) { var d = D.ITEMS[k]; return d.cls === cls && (d.tier || 0) <= ilvl + 2 && !d.quest && k !== 'legendrod' && k !== 'rod'; }); if (!pool.length) return null;
-    var it = g.mkItem(rng.pick(pool)), sz = g.sizeOfFoe(def); if (cls === 'armor' && sz && rng() < 0.75) { it.size = sz[0]; it.sizeN = sz[1]; }
+    var ilvl = def.lv + (g.F ? g.F.tier : 0) * 0.7 + (e.fx ? 4 : 0) + (def.boss ? 8 : 0), fem = g.p.neg.gender === 1, r = rng(), cls = r < 0.4 ? 'weapon' : r < 0.84 ? 'armor' : r < 0.93 ? 'ring' : 'amulet', lim = ilvl + 2 + (g.luckyTier ? g.luckyTier(cls) : 0), pool = Object.keys(D.ITEMS).filter(function (k) { var d = D.ITEMS[k]; return d.cls === cls && (d.tier || 0) <= lim && !d.quest && k !== 'legendrod' && k !== 'rod'; }); if (!pool.length) return null;
+    var it = g.mkItem(D.ARMS ? D.ARMS.pickBase(pool, lim) : rng.pick(pool)), sz = g.sizeOfFoe(def); if (cls === 'armor' && sz && rng() < 0.75) { it.size = sz[0]; it.sizeN = sz[1]; }
     g.lootify(it, ilvl, Math.max(0, g.p.d.a.lck - 5) * 0.06 + (e.fx ? 0.5 : 0) + (def.boss ? 2 : 0)); g.dropAt(it, e.x, e.y); if (it.rar > 1) g.log('Something ' + D.RARITY_L[it.rar].n.toLowerCase() + ' falls from the ' + e.n + '.', D.RARITY_L[it.rar].col); return it;
   };
   g.kill = function (e) { var was = e.dead, r = kl0.apply(g, arguments); if (!was && e.dead && !e.tame && !e.looted) { e.looted = 1; g.lootDrop(e); } return r; };
