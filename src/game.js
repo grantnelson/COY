@@ -330,6 +330,7 @@
     if (/beast/.test(t)) { if (g.flag('beasthate')) r *= 1.5; var w = g.run.clim.wind; if (g.area.def.out && (e.x - p.x) * Math.cos(w.a) + (e.y - p.y) * Math.sin(w.a) > 0) r *= 1 + w.gust * 0.6; }   // your scent on the wind
     if (g.wearing('r_aggr')) r *= 1.8; if (p.neg.imbued && /undead|demon/.test(t)) r *= 1 + p.neg.imbued * 0.15;
     if (g.airs) r *= g.airs.seen(e);   /* v0.21: the weather hides you, or carries you to them */
+    if (e.st.blind) r *= 0.15;         /* v0.25: blinded, it finds you by touch and by sound */
     return r;
   }
   function stepTo(e, tx, ty, sp) { var dx = tx - e.x, dy = ty - e.y, l = Math.sqrt(dx * dx + dy * dy); if (l < 0.05) return false; e.ang = Math.atan2(dy, dx); var m = Math.min(sp, l) / l; return g.move(e, dx * m, dy * m, e.r); }
@@ -352,7 +353,7 @@
       if (e.tame) continue;
       if (e.def.ab === 'regen' && !e.st.burn && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.03 * dt);
       if (e.st.sleep || e.st.stun || e.st.held) { e.act = 'idle'; continue; }
-      var def = e.def, sp = def.spd * (e.st.slow ? 0.5 : 1) * dt, moved = false, los = ad < 16 && F.los(e.x, e.y, p.x, p.y);
+      var def = e.def, sp = def.spd * (e.st.slow ? 0.5 : 1) * (e.st.haste ? 1.4 : 1) * dt,   /* v0.25: a creature splashed with speed */ moved = false, los = ad < 16 && F.los(e.x, e.y, p.x, p.y);
       if (!g.hostile(e)) { e.aware = 0; e.act = 'idle'; continue; }
       if (e.aware < 2) {
         if (los) { var sr = sightOf(e), facing = Math.cos(Math.atan2(dy, dx) - e.ang) > 0.1; if (ad < sr * (facing ? 1 : 0.45)) { e.aware += dt * (ad < sr * 0.4 ? 4 : 1.6); if (e.aware >= 2) { e.aware = 2; g.notice(e); g.alarm(e, 5); if (def.ab === 'alarm') { g.noise(30); g.log('The ' + def.n + ' bellows an alarm!', '#ff9060'); } } else if (!p.sneak) g.train('silence', dt * 0.5); } else if (ad < sr * 1.8 && ad > 1) { g.train('skulking', dt * (p.sneak ? 0.8 : 0.3)); if (p.sneak) g.train('silence', dt * 0.5); } }
@@ -462,7 +463,7 @@
           if (b.boom) { dead = true; break; }
           var o = { pierce: b.ranged ? g.skill('r_pierce') * 0.08 : 0, burn: b.burn, slow: b.slow, magic: b.magic, shot: 1 }; if (b.ranged && e.def.ac > 2) g.train('r_pierce', 1.5);
           var un = e.aware < 2 || e.st.sleep, dm = b.dmg * (un ? 1.5 + g.skill('stalking') * 0.2 : 1); if (b.ranged && g.rng() < g.p.d.crit) { dm *= g.p.d.critMul; o.crit = true; }
-          if (b.potion) { g.potionHit(e, b.potion); b.potion = null; dead = true; break; }
+          if (b.potion) { g.potionHit(e, b.potion, 0, 0, b.item); b.potion = null; b.item = null; dead = true; break; }   /* v0.25: broken is broken: it used to land whole at the creature's feet seven times in ten, after doing its work */
           g.hit(e, dm, b.dt, o); (b.hitL = b.hitL || []).push(e); if (b.ranged && b.hitL.length > 1) g.train('penetration', 6);
           if ((b.pen || 0) <= 0) { dead = true; break; } b.pen--; b.dmg *= 0.75;
         } }
@@ -474,7 +475,7 @@
       if (dead) {
         var bx = b.x - b.vx * dt, by = b.y - b.vy * dt;
         if (b.boom) { g.burstAt(bx, by, b.boom, b.dmg, b.dt); g.shake(5); A.sfx('boom'); }
-        if (b.potion) g.potionHit(null, b.potion, bx, by);
+        if (b.potion) g.potionHit(null, b.potion, bx, by, b.item);
         else if (b.item && g.rng() < 0.7) g.dropAt(b.item, bx, by);
         else if (b.ammo && (!(b.hitL && b.hitL.length) && !b.struck || g.rng() < D.AMMO_KEEP)) g.dropAt(g.mkItem(b.ammo, { q: 1 }), bx, by);   /* an arrow that misses is never lost; one that strikes home breaks a little more often than not */
         g.burst(bx, by, b.col, 3); ps.splice(i, 1);

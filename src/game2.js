@@ -56,7 +56,7 @@
     if (g.overlay || g.dialog || g.shop || g.choices) { g.running = false; g.follow(dt); return; }
     g.input();
     var helpless = p.st.sleep || p.st.held || p.st.stun;
-    g.running = !!(p.act || p.path || g.moveV || g.waiting || helpless || g.restT > 0 || p.sit || p.slp);
+    g.running = !!(p.act || p.path || g.moveV || g.waiting || helpless || g.restT > 0 || p.sit || p.slp || g.projs.some(function (b) { return b.side === 'p'; }));   /* v0.25: what he has thrown or loosed finishes its flight: it does not hang in the air until he next moves */
     if (g.running) { g.sim(dt); if (g.restT > 0 && !p.act) { g.sim(dt); g.sim(dt); g.sim(dt); } var more = p.slp ? D.REPOSE.sleepSpeed - 1 : p.sit ? D.REPOSE.sitSpeed - 1 : 0; while (more-- > 0 && (p.sit || p.slp) && !g.run.over) g.sim(dt);   /* v0.19: seated, time runs four times as fast; asleep, eight */ }
     g.follow(dt);
   };
@@ -128,7 +128,7 @@
     if (F.deep && g.canSwim && !g.canSwim() && !F.deep[ty * F.n + tx] && !F.deep[here]) { var held = [], q2; for (q2 = 0; q2 < F.deep.length; q2++) if (F.deep[q2] && !F.block[q2]) { F.block[q2] = 1; held.push(q2); } if (held.length) { F.bfs(tx, ty, F.field2, 0, pass); for (q2 = 0; q2 < held.length; q2++) F.block[held[q2]] = 0; dry = F.field2[here] >= 0; if (!dry && (!g.wetWay || g.run.time - g.wetWay > 6)) { g.wetWay = g.run.time; g.log('The only way there is through deep water, and you would sink.', '#ff9060'); } } }
     if (!dry) F.bfs(tx, ty, F.field2, 0, pass);   /* a blocked way can be cleared: the path runs up to it, and walking into it starts the work */
     t = F.field2[here]; if (t < 0) { if (!g.noWay || g.run.time - g.noWay > 2) { g.noWay = g.run.time; g.log('You see no way to get there.'); } return false; }
-    p.path = { x: x, y: y, tx: tx, ty: ty, then: then, stop: stop === undefined ? 0.25 : stop, F: F }; return true;
+    p.path = { x: x, y: y, tx: tx, ty: ty, then: then, stop: stop === undefined ? 0.25 : stop, F: F, dry: dry }; return true;   /* dry: the way was laid round deep water, and no short cut may go through it */
   };
 
   g.heroTick = function (dt) {
@@ -175,7 +175,8 @@
         var pd = Math.hypot(path.x - p.x, path.y - p.y);
         if (pd <= path.stop || (Math.floor(p.x) === path.tx && Math.floor(p.y) === path.ty && pd < Math.max(path.stop, 0.25))) { p.path = null; if (path.then) path.then(); p.moving = false; return; }
         if (Math.floor(p.x) === path.tx && Math.floor(p.y) === path.ty) mv = { x: (path.x - p.x) / pd, y: (path.y - p.y) / pd };
-        else { mv = pd < 5 && F.los(p.x, p.y, path.x, path.y) && F.free((p.x + path.x) / 2, (p.y + path.y) / 2, 0.3) ? { x: (path.x - p.x) / pd, y: (path.y - p.y) / pd } : F.descend(F.field2, p.x, p.y); if (!mv) { p.path = null; if (path.then && pd < 1.6) path.then(); } }
+        /* v0.24.1: straight for it only if the whole line is clear at his own width (a table or a corner in the way is not seen through); otherwise the furthest point along the way that he can walk straight to */
+        else { mv = pd < 7 && g.lineFree(p.x, p.y, path.x, path.y, 0, path.dry) ? { x: (path.x - p.x) / pd, y: (path.y - p.y) / pd } : g.steer(F.field2, p.x, p.y, path.dry) || F.descend(F.field2, p.x, p.y); if (!mv) { p.path = null; if (path.then && pd < 1.6) path.then(); } }
       }
     }
     p.moving = false;
@@ -183,12 +184,40 @@
   };
   function eqLit(p) { return p.eq.offhand && p.eq.offhand.lit; }
 
+  /* v0.24.1: walking that does not catch on corners.
+     lineFree: can a body his width walk the straight line? steer: follow the way down the distance field, but aim at the furthest tile on
+     it that he can walk straight to, so that he rounds a corner in one line instead of from tile centre to tile centre; if not even the
+     next tile can be walked straight to (he is pressed against a wall beside a corner), he first comes back to the middle of his own.
+     sidestep: pushing at the edge of something, find the short step sideways that lets him past it. */
+  var SX = [1, -1, 0, 0, 1, 1, -1, -1], SY = [0, 0, 1, -1, 1, -1, 1, -1], BODY = 0.3;
+  g.lineFree = function (x0, y0, x1, y1, r, dry) { var F = g.F, d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(d / 0.2)), i; r = r || BODY + 0.01; dry = dry && F.deep; for (i = 1; i <= n; i++) { var t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t; if (!F.free(x, y, r)) return false; if (dry && (F.deep[Math.floor(y - 0.16) * F.n + Math.floor(x - 0.16)] || F.deep[Math.floor(y - 0.16) * F.n + Math.floor(x + 0.16)] || F.deep[Math.floor(y + 0.16) * F.n + Math.floor(x - 0.16)] || F.deep[Math.floor(y + 0.16) * F.n + Math.floor(x + 0.16)])) return false; } return true; };   /* with a margin: grazing the corner of a deep tile is being in it */
+  g.steer = function (field, x, y, dry) { var F = g.F, n = F.n, cx = Math.floor(x), cy = Math.floor(y), ax = 0, ay = 0, got = false, k, d;
+    if (cx < 0 || cy < 0 || cx >= n || cy >= n) return null;
+    for (k = 0; k < 12; k++) { var here = field[cy * n + cx], best = -1, bd = here > 0 ? here : 32000; if (here === 0) break;
+      for (d = 0; d < 8; d++) { var nx = cx + SX[d], ny = cy + SY[d]; if (F.solid(nx, ny)) continue; if (d > 3 && (F.solid(cx + SX[d], cy) || F.solid(cx, cy + SY[d]))) continue; var v = field[ny * n + nx]; if (v >= 0 && v < bd) { bd = v; best = d; } }
+      if (best < 0) break; cx += SX[best]; cy += SY[best]; if (g.lineFree(x, y, cx + 0.5, cy + 0.5, 0, dry)) { ax = cx + 0.5; ay = cy + 0.5; got = true; } else break; }
+    if (!got) { ax = Math.floor(x) + 0.5; ay = Math.floor(y) + 0.5; if (Math.hypot(ax - x, ay - y) < 0.04) return null; }
+    var l = Math.hypot(ax - x, ay - y); return l < 1e-6 ? null : { x: (ax - x) / l, y: (ay - y) / l }; };
+  function sidestep(p, F, alongX, sgn, pref) { var k, j; for (k = 0.05; k <= 0.5001; k += 0.05) for (j = 0; j < 2; j++) { var s = j ? -pref : pref, ox = alongX ? 0 : s * k, oy = alongX ? s * k : 0; if (!F.free(p.x + ox, p.y + oy, BODY) || !F.free(p.x + ox * 0.5, p.y + oy * 0.5, BODY)) continue; if (F.free(p.x + ox + (alongX ? sgn * 0.08 : 0), p.y + oy + (alongX ? 0 : sgn * 0.08), BODY)) return s * k; } return 0; }
+
   g.walk = function (v, dt) {
     var p = g.p, d = p.d, F = g.F, w = D.WEATHER[g.weather()], sp = (p.mount ? p.mount.def.spd * 0.85 : d.speed) * (p.sneak ? 0.5 / (p.mount ? 1 : D.WALK_BOOST) : 1) * (p.st.haste ? 1 + p.st.haste.v : 1) * (p.st.slow ? 0.6 : 1) * (1 - 0.35 * p.cold) * (1 - (F.def.out ? (w.slow || 0) : 0)), i;
     if (F.inWater(p.x, p.y) && !p.st.levit) sp *= p.mount ? 0.8 : 0.55;
     p.ang = Math.atan2(v.y, v.x); var ox = p.x, oy = p.y, st = sp * dt, nx = p.x + v.x * st, ny = p.y + v.y * st;
     for (i = 0; i < g.foes.length && !g.ghost; i++) { var e = g.foes[i]; if (e.dead || e.tame || /forgotten/.test(e.def.tags) || (!g.hostile(e) && !e.st.sleep && !/neutral/.test(e.def.tags))) continue;   /* v0.17: the forgotten do not hold a corridor against you; you step past */ var rr = 0.34 + e.r, ex = nx - e.x, ey = ny - e.y; if (ex * ex + ey * ey < rr * rr && (ox - e.x) * (ox - e.x) + (oy - e.y) * (oy - e.y) >= ex * ex + ey * ey) { st = 0; break; } }
-    if (st > 0) { if (!g.move(p, v.x * st, v.y * st, 0.3)) { g.bump(p.x + v.x * 0.6, p.y + v.y * 0.6); if (!g.move(p, v.x * st, 0, 0.3) && !g.move(p, 0, v.y * st, 0.3)) st = 0; } }
+    if (st > 0) { if (!g.move(p, v.x * st, v.y * st, 0.3)) { g.bump(p.x + v.x * 0.6, p.y + v.y * 0.6); if (!g.move(p, v.x * st, 0, 0.3) && !g.move(p, 0, v.y * st, 0.3)) st = 0; }
+      /* v0.24.1: what a wall took of the step is not simply lost. Sliding along it, he keeps his pace; pushing at the edge of a corner or a
+         piece of furniture, he steps sideways round it. Flat against a wall with nowhere to slide, he still stands. */
+      var went = Math.hypot(p.x - ox, p.y - oy), rem = sp * dt - went;
+      if (rem > sp * dt * 0.12) { var bX = Math.abs(v.x) > 0.02 && Math.abs(p.x - ox) < 1e-9, bY = Math.abs(v.y) > 0.02 && Math.abs(p.y - oy) < 1e-9, sgx = v.x > 0 ? 1 : -1, sgy = v.y > 0 ? 1 : -1, side, f;
+        /* first right up to it: a whole step did not fit, part of one may */
+        for (f = 0.5; f > 0.1; f *= 0.5) { if (bX && F.free(p.x + v.x * sp * dt * f, p.y, 0.3)) p.x += v.x * sp * dt * f; if (bY && F.free(p.x, p.y + v.y * sp * dt * f, 0.3)) p.y += v.y * sp * dt * f; }
+        rem = sp * dt - Math.hypot(p.x - ox, p.y - oy);
+        if (bX && !bY && Math.abs(v.y) > 0.3) g.move(p, 0, sgy * rem, 0.3);                                   /* sliding along a wall across his way */
+        else if (bY && !bX && Math.abs(v.x) > 0.3) g.move(p, sgx * rem, 0, 0.3);
+        else if (bX && (!bY || Math.abs(v.x) >= Math.abs(v.y))) { side = sidestep(p, F, true, sgx, Math.abs(v.y) > 0.02 ? sgy : (p.y - Math.floor(p.y) < 0.5 ? 1 : -1)); if (side) g.move(p, 0, (side > 0 ? 1 : -1) * Math.min(rem, Math.abs(side)), 0.3); }
+        else if (bY) { side = sidestep(p, F, false, sgy, Math.abs(v.x) > 0.02 ? sgx : (p.x - Math.floor(p.x) < 0.5 ? 1 : -1)); if (side) g.move(p, (side > 0 ? 1 : -1) * Math.min(rem, Math.abs(side)), 0, 0.3); }
+        if (Math.hypot(p.x - ox, p.y - oy) > 1e-6) st = sp * dt; } }
     var moved = Math.hypot(p.x - ox, p.y - oy); if (moved < Math.max(0.0005, sp * dt * 0.2)) { p.moving = false;   /* pushing at a wall is not walking */ if (p.path) { p.stuckT = (p.stuckT || 0) + dt; if (p.stuckT > 0.5) { p.path = null; p.stuckT = 0; } } return; } p.stuckT = 0;
     p.moving = true; p.walkAnim = (p.walkAnim || 0) + moved * 0.42; p.anim = p.walkAnim; g.walked = (g.walked || 0) + moved;
     for (i = 0; i < F.traps.length; i++) { var t = F.traps[i]; if (t.sprung || t.mine || p.st.levit || Math.abs(t.x - p.x) > 0.45 || Math.abs(t.y - p.y) > 0.45) continue; if (t.found && !p.st.confuse && !p.st.blind && !p.path) continue; if (t.found && p.path && !p.st.confuse && !p.st.blind) { continue; } g.spring(t); return; }

@@ -49,9 +49,9 @@
     windUp: 0.33,         /* how long a blow takes to land once begun, less a little: the time there is to get clear */
     margin: 0.12,         /* seconds of safety it wants after its own swing before the enemy can swing again */
     band: [0.12, 0.3],    /* how far outside an enemy's reach it likes to stand while that enemy is ready to strike */
-    lootR: 14, lootPress: 7, chase: 18, stuck: 7, panel: [344, 24, 236, 188], hot: [414, 1, 94, 20] };
+    lootR: 14, lootPress: 7, chase: 18, stuck: 5, speeds: [1, 2, 3, 4], panel: [344, 24, 236, 212], hot: [414, 1, 94, 20] };
   var AU = D.AUTO;
-  function set() { var s = COY.settings.auto; if (!s) { s = COY.settings.auto = {}; } AU.toggles.forEach(function (t) { if (s[t.id] === undefined) s[t.id] = AU.def[t.id]; }); return s; }
+  function set() { var s = COY.settings.auto; if (!s) { s = COY.settings.auto = {}; } AU.toggles.forEach(function (t) { if (s[t.id] === undefined) s[t.id] = AU.def[t.id]; }); if (AU.speeds.indexOf(s.speed) < 0) s.speed = 1; return s; }
   g.autoSet = set;
   var au = g.auto = { on: false, open: false, state: '', why: '', said: -99, flash: 0 };
   function fresh() { au.spent = false; au.locks = false; au.prayed = 0; au.creepOf = null; au.chokeBan = au.fleeBan = au.kiteBan = -9; au.goal = null; au.crumbs = []; au.bad = {}; au.planT = -9; au.stuckT = 0; au.sx = au.sy = -99; au.kiting = false; au.windAt = -9; au.windOf = null; au.floor = g.F && g.F.id; au.lost = 0; au.done = false; au.heardAt = -99; }
@@ -62,7 +62,7 @@
   // ------------------------------------------------------------------ on and off
   function known() { g.foes.forEach(function (e) { if (!e.dead && g.canSee(e)) e._auS = 1; }); }
   /* begun again, he gives another chance to everything he had given up on: you may have moved him, or cleared what stopped him */
-  function scrub() { var F = g.F, k, wipe = function (o) { if (!o) return; o._auSkip = 0; o._auTry = 0; o._auIgn = 0; o._auWay = 0; o._auGone = 0; o._auAt = null; }; if (!F) return; g.foes.forEach(wipe); F.items.forEach(wipe); (F.gold || []).forEach(wipe); F.objs.forEach(wipe); F.portals.forEach(wipe); for (k in F.doors) wipe(F.doors[k]); F._auBoss = F._auBoss ? 1 : 0; }
+  function scrub() { var F = g.F, k, wipe = function (o) { if (!o) return; o._auSkip = 0; o._auTry = 0; o._auIgn = 0; o._auWay = 0; o._auGone = 0; o._auAt = null; o._auFrom = null; }; if (!F) return; g.foes.forEach(wipe); F.items.forEach(wipe); (F.gold || []).forEach(wipe); F.objs.forEach(wipe); F.portals.forEach(wipe); for (k in F.doors) wipe(F.doors[k]); F._auBoss = F._auBoss ? 1 : 0; }
   g.autoplay = function (on, why) { if (on === undefined) on = !au.on; if (on === au.on) return au.on;
     if (on) { if (!g.p || g.run.over) return false; au.on = true; au.why = ''; au.state = 'starting'; fresh(); scrub(); known(); g.log('Autoplay: the hero goes on alone. (Move, or press ' + AU.key.toUpperCase() + ', to take over.)', '#e8c66a'); if (A.fx) A.fx('lever'); }
     else { au.on = false; au.state = ''; au.why = why || ''; var p = g.p; if (p) { p.path = null; p.tgt = null; } g.moveV = null; if (why) { g.log('Autoplay stops: ' + why, '#ffb060'); au.flash = 2.5; } }
@@ -210,6 +210,8 @@
     for (i = 0; i < F.objs.length; i++) { var o = F.objs[i]; if (o.type !== 'chest' || o.open || o.gone || o._auSkip) continue; if (!F.seen[fl(o.y) * F.n + fl(o.x)]) continue; var d2 = g.dist(o, p) + 1; if (d2 < bd) { bd = d2; best = o; } }
     var gold = F.gold || []; for (i = 0; i < gold.length; i++) { var gq = gold[i]; if (gq._auSkip || !F.seen[fl(gq.y) * F.n + fl(gq.x)]) continue; var d3 = g.dist(gq, p); if (d3 < bd) { bd = d3; best = gq; } }
     if (!best) return false;
+    /* v0.25: a thing he has stood a second and a half short of, without moving, he cannot get at: it is left */
+    var fr = best._auFrom, nowL = g.run.time; if (fr && nowL - fr.c < 0.3 && Math.hypot(fr.x - p.x, fr.y - p.y) < 0.15) { fr.c = nowL; if (nowL - fr.t > 1.5) { best._auSkip = 1; return false; } } else best._auFrom = { x: p.x, y: p.y, t: nowL, c: nowL };
     if (best.v !== undefined && !best.it) { au.state = 'picking up coin'; best._auTry = (best._auTry || 0) + 1; if (best._auTry > 400) { best._auSkip = 1; return false; } if (p.path && p.path.au === best) return true; if (go(best.x, best.y, null, 0.15)) { p.path.au = best; return true; } best._auSkip = 1; return false; }
     if (best.type === 'chest') { au.state = 'opening a chest'; if (g.dist(best, p) < 1.4) { p.path = null; best._auTry = (best._auTry || 0) + 1; if (best._auTry > 3) { best._auSkip = 1; return false; } if (best.lock && !s.keys) { best._auSkip = 1; return false; } if (!g.useObj(best)) best._auSkip = 1; return true; } if (p.path && p.path.au === best) return true; if (go(best.x, best.y, null, 1.1)) { p.path.au = best; return true; } best._auSkip = 1; return false; }
     au.state = 'picking up ' + (g.itemName ? g.itemName(best.it) : 'something');
@@ -304,11 +306,11 @@
     /* 1. the warning: given at once, even with his hands full */
     for (i = 0; i < list.length; i++) if (!list[i]._auS) { list[i]._auS = 1; if (s.warn) { stop(name(list[i]) + (onto(list[i]) ? ' has seen you.' : list[i].st.sleep ? ' lies asleep ahead.' : ' is in sight, and has not seen you.'), true); return; } }
     var heard = hearing(); if (heard) { if (s.warn) { stop(heard, true); return; } if (g.run.time - au.said > 12) { au.said = g.run.time; g.log('You hear ' + heard, '#c8b0e0'); } }
-    if (p.act || p.st.sleep || p.st.stun) { au.stuckT = g.run.time; return; }   /* busy is not stuck */
+    if (p.act || p.st.sleep || p.st.stun || p.st.held || p.st.web) { au.stuckT = g.run.time; return; }   /* busy, or caught in something, is not stuck */
     /* 0. has he gone anywhere? */
     if (Math.hypot(p.x - au.sx, p.y - au.sy) > 0.35 || g.restT > 0 || p.sit || p.slp) { au.sx = p.x; au.sy = p.y; au.stuckT = g.run.time; }
     else if (list.some(function (e) { return onto(e) && e._d < 3; })) au.stuckT = g.run.time;   /* nor is standing his ground */
-    else if (g.run.time - au.stuckT > AU.stuck) { au.stuckT = g.run.time; au.lost++; (au.trail = au.trail || []).push(Math.round(g.run.time) + 's ' + au.state + ' @' + p.x.toFixed(1) + ',' + p.y.toFixed(1) + (au.goal ? ' goal ' + (au.goal.door ? 'door ' : '') + au.goal.x + ',' + au.goal.y : '') + (p.path ? ' path' : '') + (p.tgt ? ' tgt ' + p.tgt.id : '')); if (au.trail.length > 12) au.trail.shift(); if (au.goal) { au.bad[au.goal.door ? au.goal.di : au.goal.i] = 1; au.goal = null; } p.path = null; p.tgt = null; list.forEach(function (e) { if (onto(e)) return; if (e._d < 1.7 && F.los(p.x, p.y, e.x, e.y) && !e.def.boss) { e._auWay = 1; e._auSkip = 0; e._auIgn = 0; au.lost = Math.max(0, au.lost - 1); } else e._auSkip = 1; }); F.items.forEach(function (q) { if (g.dist(q, p) < AU.lootR) q._auSkip = 1; }); if (au.lost > 3) { if (s.press && !au.spent) { au.spent = true; au.lost = 1; } else { stop('it is at a loss here. Take him a little way and begin again.'); return; } } }
+    else if (g.run.time - au.stuckT > AU.stuck) { au.stuckT = g.run.time; au.lost++; (au.trail = au.trail || []).push(Math.round(g.run.time) + 's ' + au.state + ' @' + p.x.toFixed(1) + ',' + p.y.toFixed(1) + (au.goal ? ' goal ' + (au.goal.door ? 'door ' : '') + au.goal.x + ',' + au.goal.y : '') + (p.path ? ' path' : '') + (p.tgt ? ' tgt ' + p.tgt.id : '')); if (au.trail.length > 12) au.trail.shift(); if (au.goal) { au.bad[au.goal.door ? au.goal.di : au.goal.i] = 1; au.goal = null; } p.path = null; p.tgt = null; list.forEach(function (e) { if (onto(e)) return; if (e._d < 1.7 && F.los(p.x, p.y, e.x, e.y) && !e.def.boss) { e._auWay = 1; e._auSkip = 0; e._auIgn = 0; au.lost = Math.max(0, au.lost - 1); } else e._auSkip = 1; }); F.items.forEach(function (q) { if (g.dist(q, p) < AU.lootR) q._auSkip = 1; }); (F.gold || []).forEach(function (q) { if (g.dist(q, p) < AU.lootR) q._auSkip = 1; }); F.objs.forEach(function (q) { if (q.type === 'chest' && !q.open && g.dist(q, p) < AU.lootR) q._auSkip = 1; }); if (au.lost > 3) { if (s.press && !au.spent) { au.spent = true; au.lost = 1; } else { stop('it is at a loss here. Take him a little way and begin again.'); return; } } }
     /* resting: stay down until mended or disturbed */
     if (g.restT > 0 || p.sit || p.slp) { if (list.some(onto) || nearThreat(10)) { if (p.sit || p.slp) g.stand(); g.restT = 0; } else if (p.hp >= p.d.maxHp * 0.97 && (p.fp >= p.d.maxFp * 0.9 || !(g.spells && g.spells.length))) { if (p.sit || p.slp) g.stand(); g.restT = 0; }   /* whole again: up */ else { au.state = 'resting'; return; } }
     /* 2. himself, 3. enemies, 4. his own things, 5. loot, 6. the level, 7. the way on */
@@ -318,7 +320,9 @@
     if (list.length && (s.bold ? bold(list) : careful(list))) return;
     p.tgt = null;
     /* fallen stone or a barricade across the way he is walking: he has come to a stop against it, and sets to work */
-    if (p.path && g.run.time - (au.mvT || 0) > 0.8) { var bw = blockedBy(); if (bw && (bw._auTry = (bw._auTry || 0) + 1) < 5) { au.state = 'clearing the way'; if (g.useDoor(bw)) return; } }
+    if (p.path && g.run.time - (au.mvT || 0) > 0.8) { var bw = blockedBy(); if (bw && (bw._auTry = (bw._auTry || 0) + 1) < 5) { au.state = 'clearing the way'; if (g.useDoor(bw)) return; }
+      /* v0.24.1: or something that has not noticed him lies across the way: he does not stand and wait seven seconds to find that out */
+      if (g.run.time - (au.mvT || 0) > 1.2) list.forEach(function (e) { if (!onto(e) && !e.def.boss && e._d < 1.6 && F.los(p.x, p.y, e.x, e.y)) { e._auWay = 1; e._auSkip = 0; e._auIgn = 0; } }); }
     if (jailKit()) return;
     if (s.keys && (p.ball || p.manacled) && spare('cellkey') && g.unlockIrons && !g.lockedIn() && !nearThreat(6) && (au.ironTry = (au.ironTry || 0) + 1) < 4) { au.state = 'unlocking his irons'; if (g.unlockIrons()) return; }
     if (s.loot && loot(s.press ? AU.lootPress : AU.lootR)) return;
@@ -346,8 +350,17 @@
   (COY.saveHooks = COY.saveHooks || {}).auto = { get: function () { return 0; }, set: function () { reset(); } };
   var die0 = g.die; if (die0) g.die = function () { au.on = false; return die0.apply(g, arguments); };
 
+  /* v0.25: speed. While he is on his own the frame's step is simply taken so many times: the same step, the same size, nothing skipped
+     and nothing made coarser, so the game that results is the game there would have been. Keys and clicks belong to the first step
+     only. It ends the moment he stops, a screen opens, or the game has a question. */
+  g.autoSpeed = function () { return au.on ? set().speed || 1 : 1; };
+  var up0 = g.update; g.update = function (dt) { var n = g.autoSpeed(), r = up0.apply(g, arguments), i; if (n <= 1) return r;
+    var P0 = COY.pressed, c0 = UI.clicked, r0 = UI.rclicked, w0 = COY.wheel; COY.pressed = {}; UI.clicked = false; UI.rclicked = false; COY.wheel = 0;
+    try { for (i = 1; i < n && au.on && g.p && !g.run.over && !g.overlay && !g.dialog && !g.shop && !g.choices && COY.stateName === 'play'; i++) up0.call(g, dt); } finally { COY.pressed = P0; UI.clicked = c0; UI.rclicked = r0; COY.wheel = w0; }
+    return r; };
+
   // ------------------------------------------------------------------ the panel: under the time indicator, out of the way
-  function layout() { var P = AU.panel, x = P[0], y = P[1], rows = [], i; for (i = 0; i < AU.toggles.length; i++) rows.push({ id: AU.toggles[i].id, x: x + 10, y: y + 50 + i * 22, w: P[2] - 20, h: 20 }); return { go: { x: x + 10, y: y + 22, w: P[2] - 20, h: 22 }, rows: rows, status: y + P[3] - 25 }; }
+  function layout() { var P = AU.panel, x = P[0], y = P[1], rows = [], sp = [], i, sy = y + 50 + AU.toggles.length * 22 + 3, bw = 34, gap = 4, sx = x + P[2] - 10 - AU.speeds.length * bw - (AU.speeds.length - 1) * gap; for (i = 0; i < AU.toggles.length; i++) rows.push({ id: AU.toggles[i].id, x: x + 10, y: y + 50 + i * 22, w: P[2] - 20, h: 20 }); for (i = 0; i < AU.speeds.length; i++) sp.push({ v: AU.speeds[i], x: sx + i * (bw + gap), y: sy, w: bw, h: 18 }); return { go: { x: x + 10, y: y + 22, w: P[2] - 20, h: 22 }, rows: rows, speedY: sy, speed: sp, status: y + P[3] - 25 }; }
   AU.layout = layout;
   /* clicks are taken here, before the world sees them */
   var kt0 = g.keysTop; g.keysTop = function () { var P = COY.pressed, H = AU.hot, Pn = AU.panel, L, i, s;
@@ -358,7 +371,7 @@
       /* a click on the world takes the hero back, and then does what a click does */
       if (au.on && (UI.clicked || UI.rclicked) && UI.my > 24 && UI.my < g.HUD_Y && !overPanel()) { g.autoplay(false); g.log('You take him back.', '#e8c66a'); }
       if (UI.clicked && UI.over(H[0], H[1], H[2], H[3])) { UI.clicked = false; au.open = !au.open; if (A.sfx) A.sfx('click'); }
-      else if (au.open && UI.clicked) { if (UI.over(Pn[0], Pn[1], Pn[2], Pn[3])) { UI.clicked = false; L = layout(); s = set(); if (UI.over(L.go.x, L.go.y, L.go.w, L.go.h)) g.autoplay(); else for (i = 0; i < L.rows.length; i++) if (UI.over(L.rows[i].x, L.rows[i].y, L.rows[i].w, L.rows[i].h)) { s[L.rows[i].id] = s[L.rows[i].id] ? 0 : 1; COY.saveSettings(); if (A.sfx) A.sfx('click'); if (au.on) { au.goal = null; au.done = false; } } }
+      else if (au.open && UI.clicked) { if (UI.over(Pn[0], Pn[1], Pn[2], Pn[3])) { UI.clicked = false; L = layout(); s = set(); if (UI.over(L.go.x, L.go.y, L.go.w, L.go.h)) g.autoplay(); else { for (i = 0; i < L.speed.length; i++) if (UI.over(L.speed[i].x, L.speed[i].y, L.speed[i].w, L.speed[i].h)) { s.speed = L.speed[i].v; COY.saveSettings(); if (A.sfx) A.sfx('click'); } } for (i = 0; i < L.rows.length; i++) if (!(UI.over(L.go.x, L.go.y, L.go.w, L.go.h)) && UI.over(L.rows[i].x, L.rows[i].y, L.rows[i].w, L.rows[i].h)) { s[L.rows[i].id] = s[L.rows[i].id] ? 0 : 1; COY.saveSettings(); if (A.sfx) A.sfx('click'); if (au.on) { au.goal = null; au.done = false; } } }
         else if (!au.on) au.open = false; else if (UI.my <= 24 || UI.my >= g.HUD_Y) au.open = false; } }
     return kt0.apply(g, arguments); };
   function tick(ctx, x, y, on, hot) { ctx.fillStyle = '#0b0a0c'; ctx.fillRect(x, y, 13, 13); ctx.strokeStyle = hot ? '#e8c66a' : '#6a5a3a'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, 12, 12); if (on) { ctx.strokeStyle = '#ffd878'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x + 3, y + 6.8); ctx.lineTo(x + 5.6, y + 9.6); ctx.lineTo(x + 10.2, y + 3.4); ctx.stroke(); ctx.lineCap = 'butt'; } }
@@ -375,6 +388,9 @@
     G.text(ctx, au.on ? 'STOP' : 'BEGIN', go.x + go.w / 2 + 6, go.y + 5, { size: 11, kind: 'serif', color: au.on ? '#ffb090' : '#ffe9a0', align: 'center' });
     ctx.fillStyle = au.on ? '#ffb090' : '#ffe9a0'; if (au.on) ctx.fillRect(go.x + go.w / 2 - 28, go.y + 7, 8, 8); else { ctx.beginPath(); ctx.moveTo(go.x + go.w / 2 - 32, go.y + 6); ctx.lineTo(go.x + go.w / 2 - 23, go.y + 11); ctx.lineTo(go.x + go.w / 2 - 32, go.y + 16); ctx.closePath(); ctx.fill(); }
     var tip = null; for (i = 0; i < L.rows.length; i++) { var r = L.rows[i], t = AU.toggles[i], hot = UI.over(r.x, r.y, r.w, r.h); if (hot) { ctx.fillStyle = 'rgba(232,198,106,0.09)'; ctx.fillRect(r.x - 3, r.y, r.w + 6, r.h); tip = s[t.id] ? t.on : t.off; } tick(ctx, r.x, r.y + 3, !!s[t.id], hot); G.text(ctx, t.n, r.x + 20, r.y + 4, { size: 11, kind: 'serif', color: s[t.id] ? '#e8e0c8' : '#8e8676' }); }
+    /* speed: for watching, not for playing. Everything runs so many times as fast while he is on his own, and nothing else changes */
+    G.text(ctx, 'Speed', P[0] + 30, L.speedY + 3, { size: 11, kind: 'serif', color: s.speed > 1 ? '#e8e0c8' : '#8e8676' });
+    for (i = 0; i < L.speed.length; i++) { var b = L.speed[i], cur = s.speed === b.v, hb = UI.over(b.x, b.y, b.w, b.h); if (hb) tip = b.v === 1 ? 'The pace of the game as it is played.' : 'Everything ' + b.v + ' times as fast while he is on his own.'; ctx.fillStyle = cur ? '#4a3a1c' : '#0b0a0c'; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.strokeStyle = cur ? '#ffd878' : hb ? '#e8c66a' : '#6a5a3a'; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1); G.text(ctx, b.v + '\u00d7', b.x + b.w / 2, b.y + 3, { size: 10, kind: 'serif', color: cur ? '#ffe9a0' : '#a89a7c', align: 'center' }); }
     ctx.fillStyle = 'rgba(150,118,56,0.4)'; ctx.fillRect(P[0] + 10, L.status - 6, P[2] - 20, 1);
     var line = tip || (au.on ? (g.choices || g.dialog || g.shop || g.overlay ? 'waiting for you' : au.state || 'thinking') : au.why ? 'Stopped: ' + au.why : 'Move or click to take over at any time.'), lines = AU.wrap(ctx, line.charAt(0).toUpperCase() + line.slice(1), P[2] - 22);
     for (i = 0; i < lines.length; i++) G.text(ctx, lines[i], P[0] + 11, L.status - 2 + i * 11, { size: 9, kind: 'serif', color: tip ? '#c8c0a8' : au.on ? '#ffd878' : '#e0a070' }); };

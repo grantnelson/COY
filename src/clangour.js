@@ -46,6 +46,8 @@
     chair: function (c, t) { tn(c, 'sawtooth', 130, 100, t, 0.22, 0.04, { vib: 17, depth: 0.08 }); nz(c, t + 0.2, 0.05, 0.08, 500, 1); },
     bedding: function (c, t) { nz(c, t, 0.22, 0.09, 800, 0.8, 'bandpass', 1500); nz(c, t + 0.18, 0.2, 0.06, 1100, 0.8); },
     clay: function (c, t) { tn(c, 'sine', 980 + R() * 200, 760, t, 0.07, 0.1); nz(c, t, 0.025, 0.08, 2000, 2); },
+    /* v0.25: a flask breaking: the crack, the bright scatter of the pieces, and the wet of what was in it */
+    shatter: function (c, t) { nz(c, t, 0.035, 0.34, 5200, 1.5); tn(c, 'triangle', 2600, 1400, t, 0.05, 0.12); for (var i = 0; i < 6; i++) ring(c, t + 0.02 + i * 0.028 + R() * 0.02, 2300 + R() * 3600, 0.16 + R() * 0.12, 0.05); nz(c, t + 0.04, 0.22, 0.12, 900, 1, 'lowpass', 300); },
     cork: function (c, t) { tn(c, 'sine', 420, 1300, t, 0.035, 0.2); nz(c, t, 0.02, 0.1, 1500, 2); },
     rungs: function (c, t) { for (var i = 0; i < 4; i++) { tn(c, 'triangle', 170 + i * 12, 110, t + i * 0.17, 0.08, 0.18); nz(c, t + i * 0.17, 0.03, 0.07, 800, 1); } },
     treads: function (c, t) { for (var i = 0; i < 4; i++) { tn(c, 'sine', 110, 60, t + i * 0.2, 0.09, 0.2); nz(c, t + i * 0.2, 0.05, 0.1, 1800, 1.2); } },
