@@ -68,7 +68,7 @@
   I('pie', 'food', 'meat pie', { nut: 460, cost: 16, p: 2, keep: 1500 }); I('ale', 'food', 'mug of ale', { nut: 60, drink: 320, cost: 5, p: 3 });
   function vendorWrath(n, why) {   // the keeper of a room stops being polite
     if (n.dead) return null; n.dead = true; var e = g.spawnFoe(n.id, n.x, n.y, {}); if (!e) return null; e.aware = 2; e.vendor = n.ev || null; e.asleep = false; g.area.angry = g.area.angry || {}; g.area.angry[e.id] = true; if (n.ev) n.ev.angry = 1;
-    g.log(why === 'theft' ? '"THIEF!" The ' + n.def.n.toLowerCase() + ' saw that.' : 'The ' + n.def.n.toLowerCase() + ' rises, and is suddenly not a shopkeeper at all.', '#ff3020'); if (g.shake) g.shake(5); A.sfx('gate'); return e;
+    g.log(why === 'theft' ? '"THIEF!" The ' + n.def.n.toLowerCase() + ' saw that.' : 'The ' + n.def.n.toLowerCase() + ' rises, and is suddenly not a shopkeeper at all.', '#ff3020'); if (g.shake) g.shake(5); if (A.fx) A.fx('rumble'); return e;
   }
   g.vendorWrath = vendorWrath;
   var svc = function (l, cost, can, f) { var c = g.price(cost); return { l: l + ' (' + c + 'g)', off: g.p.gold < c || !can, f: function () { g.p.gold -= c; return f(); } }; };

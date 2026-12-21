@@ -241,8 +241,8 @@
   g.searchAround = function (r, sure, mult) {
     var p = g.p, F = g.F, n = 0, c = (0.3 + g.attr('acu') * 0.05 + g.skill('trapping') * 0.06 + (g.wearing('r_search') ? 0.5 : 0) + (p.st.sight ? 1 : 0)) * (mult === undefined ? 1 : mult), k;
     F.traps.forEach(function (t) { if (!t.found && g.dist(t, p) <= r && (sure || g.rng() < c)) { t.found = true; n++; g.train('trapping', 8); g.log('You spot a ' + t.type + ' trap.', '#ffd060'); } });
-    for (k in F.doors) { var d = F.doors[k]; if (!d.found && Math.hypot(d.x + 0.5 - p.x, d.y + 0.5 - p.y) <= r && (sure || g.rng() < c * 0.8)) { d.found = true; d.state = g.rng() < 0.3 ? 'locked' : 'open'; n++; g.exercise('acu', 1); g.log('You find a hidden door!', '#ffd060'); A.sfx('pickup'); g.look(); } }
-    F.portals.forEach(function (o) { if (!o.found && g.dist(o, p) <= r && (sure || g.rng() < c * 0.8)) { o.found = true; o.open = true; n++; g.exercise('acu', 1); g.log('Under the dust, a trapdoor: a hidden way to ' + g.portalName(o) + '!', '#ffd060'); A.sfx('pickup'); } });
+    for (k in F.doors) { var d = F.doors[k]; if (!d.found && Math.hypot(d.x + 0.5 - p.x, d.y + 0.5 - p.y) <= r && (sure || g.rng() < c * 0.8)) { d.found = true; d.state = g.rng() < 0.3 ? 'locked' : 'open'; n++; g.exercise('acu', 1); g.log('You find a hidden door!', '#ffd060'); A.fx('hollow'); g.look(); } }
+    F.portals.forEach(function (o) { if (!o.found && g.dist(o, p) <= r && (sure || g.rng() < c * 0.8)) { o.found = true; o.open = true; n++; g.exercise('acu', 1); g.log('Under the dust, a trapdoor: a hidden way to ' + g.portalName(o) + '!', '#ffd060'); A.fx('hollow'); } });
     return n;
   };
 

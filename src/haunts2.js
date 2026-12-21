@@ -47,7 +47,7 @@
   D.ROOMS.book.forEach(function (z, i) { z[2] = z[1].length + 1; var a = ADD.filter(function (q) { return q[0].source === z[0].source; })[0] || ADD[i]; if (a) a[1].forEach(function (k) { if (z[1].indexOf(k) < 0) z[1].push(k); }); });
   D.ROOMS.hiddenBook = [[/^cells|closet/, ['wardenshoard', 'smugglercache', 'cultcell']], [/torture/, ['cultcell', 'poisonpantry', 'gallery']], [/lab/, ['poisonpantry', 'cultcell']], [/overseer|halls/, ['loversnest', 'wardenshoard', 'gallery']], [/cellar|workshop|^pit|pitch/, ['smugglercache', 'wardenshoard', 'poisonpantry']], [/fancy|royal|throne/, ['loversnest', 'gallery', 'cultcell']], [/temple|chamber/, ['cultcell', 'gallery']], [/./, ['smugglercache', 'wardenshoard']]];
   D.ROOMS.hidden = { loversnest: 1, smugglercache: 1, cultcell: 1, wardenshoard: 1, poisonpantry: 1, gallery: 1 };
-  var MK = D.ROOMS.marks; MK.fightpit = ['bloodsand', 'bloodsand']; MK.wellroom = ['mosspatch', 'wishcoins']; MK.bathhouse = ['bathpool', 'bathpool', 'puddle']; MK.kennel = ['kennelstraw', 'kennelstraw']; MK.laundry = ['puddle']; MK.brandroom = ['soot']; MK.theatre = ['puddle']; MK.execution = ['sawdust']; MK.tastingvault = ['puddle'];
+  var MK = D.ROOMS.marks; MK.fightpit = ['bloodsand', 'bloodsand']; MK.wellroom = ['mosspatch', 'wishcoins']; MK.bathhouse = ['bathpool', 'puddle']; MK.kennel = ['kennelstraw', 'kennelstraw']; MK.laundry = ['puddle']; MK.brandroom = ['soot']; MK.theatre = ['puddle']; MK.execution = ['sawdust']; MK.tastingvault = ['puddle'];
 
   // ---- things that hold things
   var HOLD = { offertory: ['offertory box', [0.3, 0.9, 2]], reliquary: ['reliquary', [0.2, 0.8, 2]], jewelbox: ['jewel box', [0.1, 0.6, 2]], trophycase: ['trophy case', [0.2, 0.7, 2]], pillchest: ['chest of little drawers', [0.2, 0.8, 3]], linenbasket: ['basket of linen', [0.5, 0.95, 2]], loveletters: ['box of letters', [0, 1, 1]], contraband: ['unmarked crates', [0, 0.35, 2]], strongbox: ['strongbox', [0, 0, 1]], weaponbarrel: ['barrel of weapons', [0.4, 0.8, 1]] };
@@ -80,6 +80,21 @@
   ACTS.bathpool = ['Bathe', ACTS.tub[1], ACTS.tub[2]]; ACTS.tallmirror = ['Look in the mirror', ACTS.vanity[1], ACTS.vanity[2]]; ACTS.mirrorstand = ACTS.tallmirror;
   ACTS.crackedmirror = ['Look into the cracked mirror', function (pr) { return act(2, pr, function (p) { pr.used = 1; if (g.rng() < 0.5) { g.luck(1); g.log('Your face, in pieces, and every piece is smiling. You decide to take that as a good sign.', '#a0d0ff'); } else { g.luck(-1); g.log('Your face, in pieces. One of the pieces blinks late.', '#c090ff'); } }); }, once];
 
+  // ---- floors: a room has a floor of its own, wall to wall (v0.21)
+  /* A patch of tiles in the middle of a stone room made no sense. Now the whole room is floored with what such a room would have:
+     boards where people live and work, carpet where they are entertained, marble where they wash or pray, sand in the pit, earth in the pens.
+     The cells and corridors keep the bare flags of the gaol. Colours are taken a shade darker and are the same for a whole floor. */
+  var FLOOR = { plank: 'guardroom turnkey mess bunkroom barracks office study joinery weaving scriptorium gamingden trophyhall apothecary laundry toolstore store dining larder kitchen stillroom specimen wardenshoard smugglercache poisonpantry tastingvault',
+    carpet: 'bedchamber boudoir salon seraglio lotusden loversnest gallery mirrorhall', marble: 'bath bathhouse washroom shrine chapel confessional theatre mortuary', sand: 'fightpit', dirt: 'kennel holding ossuary crypt charnel', cobble: 'smithy brandroom execution question wellroom', cave: 'cultcell blackchapel' };
+  var FLOOR_OF = {}; Object.keys(FLOOR).forEach(function (m) { FLOOR[m].split(' ').forEach(function (k) { FLOOR_OF[k] = m; }); }); D.ROOMS.floorOf = FLOOR_OF;
+  var TINT = { plank: [74, 54, 36], carpet: [70, 14, 24], marble: [128, 124, 132], sand: [150, 128, 88], dirt: [78, 62, 46], cobble: [84, 80, 80], cave: [44, 36, 46] }, CARPETS = [[70, 14, 24], [52, 18, 60], [22, 42, 54], [74, 48, 16]];   /* wine, plum, deep teal, old gold: all of them dark */
+  function floors(F) { var rk = F.roomKinds || [], n = F.n, did = 0, rng = COY.RNG((F.seed ^ 0x7f10) >>> 0); if (!rk.length) return 0; var carpet = CARPETS[rng.int(0, CARPETS.length - 1)];
+    rk.forEach(function (q) { var m = FLOOR_OF[q.kind]; if (!m) return; var gi = R3.GIDS.indexOf(m); if (gi < 0) return; if (!F.gcol[gi]) { var c = m === 'carpet' ? carpet : TINT[m]; F.gcol[gi] = [c[0] + rng.int(-6, 6), c[1] + rng.int(-6, 6), c[2] + rng.int(-6, 6)]; }
+      var x0 = fl(q.x) - (q.w >> 1), y0 = fl(q.y) - (q.h >> 1), x, y; for (y = y0; y < y0 + q.h; y++) for (x = x0; x < x0 + q.w; x++) { if (x < 1 || y < 1 || x >= n - 1 || y >= n - 1) continue; var i = y * n + x; if (F.wall[i] || F.water[i] || F.doors[i]) continue; F.ground[i] = gi; did++; } q.floor = m; });
+    if (did && F.tex) { F.tex = null; if (COY.buildTex) COY.buildTex(F); } return did; }
+  D.ROOMS.layFloors = floors;
+  ['kitchen', 'washroom', 'bath'].forEach(function (k) { if (MK[k]) MK[k] = MK[k].filter(function (id) { return id !== 'checker'; }); });
+
   // ---- progression: what the early floors do not have
   var MAINIDX = null; D.mainIndex = function (fid) { if (!MAINIDX) { MAINIDX = {}; var k = 0; D.MAIN.forEach(function (a) { for (var i = 0; i < D.floorsOf(a); i++) MAINIDX[a + '#' + i] = k++; }); } return MAINIDX[fid]; };
   D.isStart = function (run, fid) { return fid === ((run && run.startFid) || 'cells#0') || fid === 'cells#0'; };
@@ -88,5 +103,6 @@
       if (early) { F.traps = (F.traps || []).filter(function (t) { return t.type !== 'teleport'; }); if (F.perils) F.perils = F.perils.filter(function (q) { return q.type !== 'telepad'; }); }
       if (D.isStart(run, fid)) { F.spawn.npcs = F.spawn.npcs.filter(function (q) { return q.fixed; }); F.spawn.foes = F.spawn.foes.filter(function (q) { return !q.forgotten; }); }   /* nobody friendly wanders the wake-up floor */
       F.props.forEach(function (pr) { if (!pr.room) return; if (pr.id === 'strongbox') pr.stashSet = null; if (pr.id === 'loveletters') pr.stashSet = [{ k: 'loveletter', q: 1 }, { k: 'loveletter', q: 1 }].concat(pr.x * 7 % 2 < 1 ? [{ k: 'perfume', q: 1 }] : [{ k: 'silkcord', q: 1 }]); if (pr.id === 'weaponbarrel' && pr.stashSet && pr.stashSet.length) pr.stashSet = [{ k: 'club', q: 1 }]; });
+      floors(F);
     } catch (e) { COY.hauntsError = COY.hauntsError || e; } return F; };
 })(typeof window !== 'undefined' ? window : globalThis);

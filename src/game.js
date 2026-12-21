@@ -329,6 +329,7 @@
     if (g.flag('overlooked')) r *= 0.7; if (t.indexOf('guard') >= 0) { if (g.flag('hated')) r *= 1.3; if (p.neg.gender === 0) r *= 1.15; }
     if (/beast/.test(t)) { if (g.flag('beasthate')) r *= 1.5; var w = g.run.clim.wind; if (g.area.def.out && (e.x - p.x) * Math.cos(w.a) + (e.y - p.y) * Math.sin(w.a) > 0) r *= 1 + w.gust * 0.6; }   // your scent on the wind
     if (g.wearing('r_aggr')) r *= 1.8; if (p.neg.imbued && /undead|demon/.test(t)) r *= 1 + p.neg.imbued * 0.15;
+    if (g.airs) r *= g.airs.seen(e);   /* v0.21: the weather hides you, or carries you to them */
     return r;
   }
   function stepTo(e, tx, ty, sp) { var dx = tx - e.x, dy = ty - e.y, l = Math.sqrt(dx * dx + dy * dy); if (l < 0.05) return false; e.ang = Math.atan2(dy, dx); var m = Math.min(sp, l) / l; return g.move(e, dx * m, dy * m, e.r); }
@@ -455,7 +456,7 @@
   g.updateProjs = function (dt) {
     var p = g.p, F = g.F, ps = g.projs, w = g.run.clim.wind, out = g.area.def.out, i, j;
     for (i = ps.length - 1; i >= 0; i--) {
-      var b = ps[i], ox = b.x, oy = b.y; b.life -= dt; if (out && b.ranged) { b.vx += Math.cos(w.a) * w.gust * 3 * dt; b.vy += Math.sin(w.a) * w.gust * 3 * dt; } b.x += b.vx * dt; b.y += b.vy * dt; var dead = b.life <= 0 || F.opaque(Math.floor(b.x), Math.floor(b.y));
+      var b = ps[i], ox = b.x, oy = b.y; b.life -= dt; var drift = g.airs ? g.airs.drift() : (out ? 1 : 0); if (drift && b.ranged) { b.vx += Math.cos(w.a) * Math.max(w.gust, out ? 0 : 0.35) * 3 * drift * dt; b.vy += Math.sin(w.a) * Math.max(w.gust, out ? 0 : 0.35) * 3 * drift * dt; } b.x += b.vx * dt; b.y += b.vy * dt; var dead = b.life <= 0 || F.opaque(Math.floor(b.x), Math.floor(b.y));
       if (!dead && b.side === 'p') {
         for (j = 0; j < g.foes.length; j++) { var e = g.foes[j]; if (e.dead || e.tame || (b.hitL && b.hitL.indexOf(e) >= 0)) continue; var sx = b.x - ox, sy = b.y - oy, sl = sx * sx + sy * sy, st = sl > 0 ? Math.max(0, Math.min(1, ((e.x - ox) * sx + (e.y - oy) * sy) / sl)) : 1, ex = e.x - (ox + sx * st), ey = e.y - (oy + sy * st), er = 0.5 + (e.def.big ? 0.5 : 0); if (ex * ex + ey * ey < er * er) {   // swept: a quick arrow must not pass through a foe between two frames
           if (b.boom) { dead = true; break; }

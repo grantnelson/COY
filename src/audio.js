@@ -18,6 +18,7 @@
     } catch (e) { ac = null; }
   };
   A._ctx = function () { return ac ? { ac: ac, out: sfxG, noise: noiseBuf } : null; };
+  A._music = function () { return musG; };
   A.volumes = function () {
     if (!ac) return; var s = COY.settings;
     master.gain.value = s.master; sfxG.gain.value = s.sfx; musG.gain.value = s.music * 0.5;

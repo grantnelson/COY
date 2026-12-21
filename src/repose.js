@@ -55,7 +55,7 @@
   // ------------------------------------------------------------------ time
   var sim0 = g.sim; g.sim = function (dt) { var p = g.p, r = sim0.apply(g, arguments); if (!p || g.run.over || !(dt > 0)) return r; var s = p.sit, z = p.slp, d = p.d, fed = p.nut > 50 ? 1 : 0.2;
     if (s) { s.t += dt; p.hp = Math.min(d.maxHp, p.hp + d.maxHp * RP.sitRate * dt * fed); p.fp = Math.min(d.maxFp, p.fp + d.maxFp * RP.sitRate * dt); if (threat()) g.stand('Something is coming. You are on your feet.'); }
-    else if (z) { z.t += dt; if (p.hp < z.hp - 0.5) { g.stand('You are hurt awake.'); g.status(p, 'stun', RP.groggy * 0.5); return r; } p.hp = Math.min(d.maxHp, p.hp + d.maxHp * RP.rate[z.kind] * dt * fed); p.fp = Math.min(d.maxFp, p.fp + d.maxFp * RP.rate[z.kind] * dt); z.hp = p.hp;
+    else if (z) { z.t += dt; if (p.nut < RP.hungry * 0.6) { g.stand('Hunger wakes you.'); return r; } if (p.water !== undefined && p.water < RP.thirsty * 0.6) { g.stand('Thirst wakes you.'); return r; } if (p.hp < z.hp - 0.5) { g.stand('You are hurt awake.'); g.status(p, 'stun', RP.groggy * 0.5); return r; } var air = g.airs ? g.airs.rest() : 1; p.hp = Math.min(d.maxHp, p.hp + d.maxHp * RP.rate[z.kind] * dt * fed * air); p.fp = Math.min(d.maxFp, p.fp + d.maxFp * RP.rate[z.kind] * dt * air); z.hp = p.hp;
       if (threat()) { var close = threat(RP.near); g.stand(close ? 'Something found you asleep.' : 'Something is coming. You scramble up.'); if (close) g.status(p, 'stun', RP.groggy * 0.6); }
       else if (p.nut < RP.hungry * 0.6) g.stand('Hunger wakes you.'); else if (p.water !== undefined && p.water < RP.thirsty * 0.6) g.stand('Thirst wakes you.');
       else if (g.rng() < g.sleepRisk() * dt) g.ambush();
