@@ -28,6 +28,10 @@
     ghost: function (c, t) { nz(c, t, 0.35, 0.05, 3000, 0.7, 'highpass'); tn(c, 'sine', 480, 700, t, 0.4, 0.035, { vib: 6, att: 0.08 }); },
     edge: function (c, t) { nz(c, t, 0.07, 0.16, 5200, 3, 'bandpass', 8000); },                           /* a blade's own sound on top */
     weight: function (c, t) { tn(c, 'sine', 80, 38, t, 0.18, 0.3); },                                   /* a club's */
+    /* v0.35: a whip. The thong hisses out, then the tip breaks the air: a hard, dry crack with nothing under it */
+    whipCrack: function (c, t) { nz(c, t, 0.13, 0.05, 500, 1.2, 'bandpass', 3600); nz(c, t + 0.13, 0.03, 0.42, 4800, 0.7, 'highpass'); nz(c, t + 0.132, 0.09, 0.16, 2200, 1.5, 'bandpass', 900); },
+    /* a war cry: one rough throat, low, pushed, falling off */
+    warCry: function (c, t) { tn(c, 'sawtooth', 150, 118, t, 0.55, 0.16, { vib: 9, depth: 0.03 }); tn(c, 'sawtooth', 226, 170, t + 0.02, 0.5, 0.07, { vib: 11, depth: 0.04 }); nz(c, t, 0.5, 0.07, 900, 0.9, 'bandpass', 600); },
     swingLight: function (c, t) { nz(c, t, 0.1, 0.1, 1400, 1.4, 'bandpass', 3200); }, swingHeavy: function (c, t) { nz(c, t, 0.2, 0.14, 500, 1.2, 'bandpass', 1500); },
     // ---- voices
     moan: function (c, t, fem) { var b = fem ? 290 : 150; if (A._vox) A._vox(t, b * 1.15, b, b * 0.72, 0.34 + R() * 0.2, 0.11, fem, 0.05, R() < 0.5 ? [650, 1100] : [520, 1400], false); },
@@ -85,7 +89,7 @@
     if (name === 'lever') return play('throwLever'); if (name === 'chest') return false;   /* heard when the lid comes up, not when you reach for it */ if (name === 'locker' && g.stashAt && g.peekView) return play(FURN[g.peekView(g.stashAt)] || 'knock'); if (FX[name] && OLD.indexOf(name) < 0) return play(name, a, b); A.heard.push(name); if (A.heard.length > 60) A.heard.shift(); return fx0.apply(A, arguments); };
   A.sfx = function (n) { if (n === 'pickup') { if (g.shop) { play('i:coin'); return; } last.pick = tick; return; }   /* no chirp: at the end of the frame, if nothing has sounded for it yet, the thing itself is heard */
     if (n === 'hit') { last.hit = tick; return; }                                                   /* decided at the end of the frame: was it flesh, or a table? */
-    if (n === 'hurt') return; if (n === 'die') return play('bodyfall'); if (n === 'potion') { play('cork'); return fx0.call(A, 'gulp'); } if (n === 'swing') { var wd = g.weaponDef ? g.weaponDef() : null; return play(wd && (wd.two || wd.w >= 4) ? 'swingHeavy' : 'swingLight'); }
+    if (n === 'hurt') return; if (n === 'die') return play('bodyfall'); if (n === 'potion') { play('cork'); return fx0.call(A, 'gulp'); } if (n === 'swing') { var wd = g.weaponDef ? g.weaponDef() : null, wk = g.p && g.p.eq && g.p.eq.weapon ? g.p.eq.weapon.k : ''; if (/whip|scourge|lash/.test(wk)) return play('whipCrack'); return play(wd && (wd.two || wd.w >= 4) ? 'swingHeavy' : 'swingLight'); }
     if (n === 'gate') { var nx = last.next && tick <= last.next.until ? last.next.name : null; last.next = null; if (!last.gate && nx === 'chestOpen') { play('lid'); return play('i:coin'); } return play(last.gate || nx || 'bolt'); }                                             /* the old low buzz stood for every door, lock and lever alike: each now says what it is */
     return sfx0.apply(A, arguments); };
   var hit0 = g.hit; g.hit = function (e, dmg, dt, o) { var h0 = e ? e.hp : 0, r = hit0.apply(g, arguments); try { if (e && e.def && !(o && o.dot) && dt !== 'dot' && e.hp < h0 && g.p && g.dist(e, g.p) < 16 && last.mat !== tick) { last.mat = tick; var m = g.hitMaterial(e); play(m); if (dt === 'slash' || dt === 'pierce') play('edge'); else if (dt === 'blunt') play('weight'); var v = g.painVoice(e); if (v && !e.dead && tick - last.pain > 14 && R() < D.CLANGOUR.pain) { last.pain = tick; play(v, /woman|witch|maid|nun|queen|priestess|succub|harpy|dryad/.test(e.id + ' ' + (e.n || ''))); } } } catch (x) { /* a sound must never break a blow */ } return r; };

@@ -109,7 +109,8 @@
       burning: 'fire', frozen: 'frost', shocking: 'storm', toxic: 'vial', poisoning: 'vial', trapping: 'spring', stealing: 'coins', silence: 'cloak', stalking: 'cloak', skulking: 'cloak', lockpick: 'tumblers',
       dealing: 'coins', charisma: 'coins', eccentricity: 'dice', castdist: 'angler', castspeed: 'angler', fishsense: 'angler' }[id] || { melee: 'blade', ranged: 'twang', rogue: 'cloak', barter: 'coins', fishing: 'angler', acuity: 'arcane' }[sc] || 'arcane'; }
   KN.skillSound = skillSound;
-  var TALENT = { firstaid: 'leather', gastronomy: 'swallow', acrobatics: 'whoosh', nightmare: 'dark', vigor: 'heart', courage: 'breath', fury: 'chop', hardiness: 'vial', precision: 'blade', mighty: 'anvil', cleave: 'chop', knowledge: 'whet',
+  var TALENT = { thickskin: 'leather', clotting: 'leather', secondwind: 'breath', constitution: 'vial', warcry: 'breath', unbowed: 'heart', openveins: 'blade', opportunist: 'blade', rupture: 'chop', coupdegrace: 'blade', whirlwind: 'whoosh', bloodbath: 'chop', scrounging: 'swallow', ambush: 'cloak', poisoner: 'vial', apothecary: 'vial', vanish: 'cloak', cutthroat: 'blade', thrift: 'vial', wardcraft: 'shield', hexcraft: 'dark', soultithe: 'dark', nova: 'storm', overchannel: 'heart',
+    firstaid: 'leather', gastronomy: 'swallow', acrobatics: 'whoosh', nightmare: 'dark', vigor: 'heart', courage: 'breath', fury: 'chop', hardiness: 'vial', precision: 'blade', mighty: 'anvil', cleave: 'chop', knowledge: 'whet',
     marksman: 'twang', quick: 'leather', parry: 'shield', battlemage: 'storm', commerce: 'coins', literacy: 'pages', mycology: 'flesh', larceny: 'coins', burglary: 'tumblers', sense: 'cloak', beast: 'leather', inspiration: 'holy',
     wizardry: 'arcane', spellcraft: 'arcane', magicprec: 'storm', bloodrite: 'blood', meditation: 'bowl', wandcraft: 'fire', dweomery: 'dark', scribing: 'pages' };
   KN.TALENT = TALENT;

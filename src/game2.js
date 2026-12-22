@@ -144,7 +144,7 @@
     if (was >= 150 && p.nut < 150) g.log('You are hungry.', '#ffd060'); if (was >= 50 && p.nut < 50) { g.log('You are weak with hunger.', '#ff9060'); g.recalc(); }
     if (p.nut <= 0) { p.nut = 0; p.starve = (p.starve || 0) + dt; if (p.starve > 1) { p.starve = 0; g.hurt(1 + d.maxHp * 0.02, 'Starved to death', 'dot'); if (g.run.over) return; } }
     // regeneration
-    if (p.nut > 50 && !st.poison && !st.sick) p.hp = Math.min(d.maxHp, p.hp + (0.16 + g.attr('end') * 0.02 + (g.wearing('r_regen') ? 1 : 0) + (p.warm ? 0.3 : 0)) * (1 - n.cancer * 0.2) * dt);
+    if (p.nut > 50 && !st.poison && !st.sick && !st.bleed) p.hp = Math.min(d.maxHp, p.hp + (0.16 + g.attr('end') * 0.02 + (g.wearing('r_regen') ? 1 : 0) + (p.warm ? 0.3 : 0)) * (1 - n.cancer * 0.2) * dt);
     p.fp = Math.min(d.maxFp, p.fp + (0.45 + g.attr('div') * 0.11 + g.attr('int') * 0.03) * (D.FOCUS_REGEN || 1) * dt);
     // temperature
     var warmBy = false; for (i = 0; i < Ar.lights.length; i++) { var L = Ar.lights[i]; if (L.warm && g.dist(L, p) < 2.6) { warmBy = true; break; } } p.warm = warmBy;

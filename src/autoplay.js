@@ -36,9 +36,21 @@
       { id: 'trade', n: 'Trade', on: 'Sells what he has outgrown; buys food, water, bandages, draughts, better arms.', off: 'Walks past every merchant.' },
       { id: 'band', n: 'Gather a band', on: 'Frees prisoners to fight beside him, takes up with crooks, buys goblins.', off: 'Goes alone.' },
       { id: 'side', n: 'Side areas', on: 'Goes into side areas he passes and comes out again. Never a contaminated one.', off: 'Walks past every side door.' },
+      { id: 'talents', n: 'Choose talents', on: 'Spends each talent point as it comes, after a plan suited to what he is.', off: 'Leaves talent points for you to spend (L).' },
       { id: 'again', n: 'Begin again', on: 'When he dies, a new quickplay begins and he goes on alone.', off: 'When he dies, it ends there.' }],
-    groups: [['In a fight', ['warn', 'bold']], ['On the way', ['loot', 'keys', 'press', 'side']], ['Among people', ['trade', 'band']], ['When he dies', ['again']]],
-    def: { warn: 1, bold: 0, loot: 1, keys: 1, press: 0, trade: 1, band: 1, again: 0, side: 0 },
+    groups: [['In a fight', ['warn', 'bold']], ['On the way', ['loot', 'keys', 'press', 'side']], ['Among people', ['trade', 'band']], ['As he grows', ['talents']], ['When he dies', ['again']]],
+    def: { warn: 1, bold: 0, loot: 1, keys: 1, press: 0, trade: 1, band: 1, again: 0, side: 0, talents: 1 },
+    /* v0.35: what he makes of himself. Each plan is an order of preference; a talent that needs another first sends him to that one. Which plans suit which knowledge is below; one is chosen for each sentence. */
+    builds: {
+      ironside: { n: 'an ironside', d: 'hard to kill', order: ['thickskin', 'vigor', 'firstaid', 'clotting', 'secondwind', 'courage', 'precision', 'mighty', 'hardiness', 'constitution', 'unbowed', 'gastronomy', 'quick'] },
+      butcher: { n: 'a butcher', d: 'wounds and what follows them', order: ['openveins', 'precision', 'opportunist', 'thickskin', 'mighty', 'rupture', 'vigor', 'coupdegrace', 'cleave', 'bloodbath', 'quick', 'whirlwind', 'clotting'] },
+      duelist: { n: 'a duellist', d: 'quick, exact blows', order: ['precision', 'quick', 'thickskin', 'acrobatics', 'mighty', 'vigor', 'coupdegrace', 'parry', 'opportunist', 'secondwind', 'whirlwind'] },
+      deadeye: { n: 'a deadeye', d: 'the shot from far off', order: ['marksman', 'precision', 'quick', 'thickskin', 'openveins', 'opportunist', 'acrobatics', 'vigor', 'ambush', 'coupdegrace', 'rupture'] },
+      shadow: { n: 'a shadow', d: 'the blow not seen coming', order: ['ambush', 'precision', 'thickskin', 'acrobatics', 'quick', 'openveins', 'poisoner', 'vigor', 'cutthroat', 'opportunist', 'vanish', 'apothecary'] },
+      warden: { n: 'a warden', d: 'shield and Focus before all', order: ['thrift', 'vigor', 'wardcraft', 'meditation', 'thickskin', 'wizardry', 'spellcraft', 'clotting', 'constitution', 'soultithe', 'nova'] },
+      magus: { n: 'a magus', d: 'the spell that ends it', order: ['spellcraft', 'thrift', 'wizardry', 'magicprec', 'meditation', 'thickskin', 'hexcraft', 'vigor', 'soultithe', 'overchannel', 'nova'] },
+      provisioner: { n: 'a provisioner', d: 'never short of what is needed', order: ['scrounging', 'thickskin', 'vigor', 'firstaid', 'clotting', 'commerce', 'gastronomy', 'mighty', 'precision', 'apothecary', 'secondwind', 'beast'] } },
+    buildsFor: { melee: ['ironside', 'butcher', 'duelist'], ranged: ['deadeye', 'ironside', 'butcher'], rogue: ['shadow', 'duelist', 'butcher'], acuity: ['shadow', 'warden', 'duelist'], barter: ['provisioner', 'ironside'], fishing: ['provisioner', 'butcher', 'ironside'], elem: ['magus', 'warden'], death: ['magus', 'warden'] },
     bandHp: 0.55, packFull: 28, idle: 20,   /* v0.33: the pack is sorted at this many things (it holds 30); seconds of nothing done before he drops what he is set on */
     bandMax: 4,           /* companions he will gather; past this a freed prisoner is told to run */
     again: 6, card: 3,    /* seconds a death is shown before the next sentence; seconds an opening card or a sign is left up before he puts it by */
@@ -100,8 +112,8 @@
   function swingT() { var p = g.p, wd = g.weaponDef(), sk = wd.ranged ? 'r_aspd' : 'm_aspd'; return Math.max(0.05, (wd.t || 0.4) / ((p.d.aspd || 1) * (1 + g.skill(sk) * 0.06)) * (p.st.haste ? 0.7 : 1) * (p.st.slow ? 1.4 : 1)) + 0.03; }
   /* how hard a fight this is: the health they would take off him before he could put them all down */
   function odds(list) { var p = g.p, wd = g.weaponDef(), mine = ((wd.dmg ? (wd.dmg[0] + wd.dmg[1]) / 2 : 2) + 1) / Math.max(0.3, wd.t || 0.4) * 0.75, theirs = 0, work = 0; list.forEach(function (e) { theirs += (e.def.dmg[0] + e.def.dmg[1]) / 2 * (e.dmgMul || 1) / 1.5 * 0.7; work += Math.max(1, e.hp) / mine; }); return theirs * work * (list.length > 1 ? 0.6 : 1) / Math.max(1, p.hp); }
-  function spell(target, d) { var p = g.p, i; if (!g.spells || !g.spells.length) return false; for (i = 0; i < g.spells.length; i++) { var sp = g.spells[i]; if (!sp || sp.id === 'terrify' || sp.id === 'raise') continue; if (sp.id === 'mend') { if (p.hp < p.d.maxHp * 0.5 && p.fp >= sp.fp) { if (g.cast(i)) return true; } continue; } if (!target || d > 6.5) continue; if (sp.hp ? p.hp > p.d.maxHp * 0.6 : p.fp >= sp.fp) { p.ang = g.angTo(p, target); p.tgt = null; if (g.cast(i)) return true; } } return false; }
-  function hasSpell() { var p = g.p; return !!(g.spells && g.spells.some(function (sp) { return sp && sp.id !== 'terrify' && sp.id !== 'raise' && sp.id !== 'mend' && !sp.hp && p.fp >= sp.fp; })); }
+  function spell(target, d) { var p = g.p, i; if (!g.spells || !g.spells.length) return false; for (i = 0; i < g.spells.length; i++) { var sp = g.spells[i]; if (!sp || sp.tech || sp.id === 'terrify' || sp.id === 'raise') continue; if (sp.id === 'mend') { if (p.hp < p.d.maxHp * 0.5 && p.fp >= sp.fp) { if (g.cast(i)) return true; } continue; } if (!target || d > 6.5) continue; if (sp.hp ? p.hp > p.d.maxHp * 0.6 : p.fp >= sp.fp) { p.ang = g.angTo(p, target); p.tgt = null; if (g.cast(i)) return true; } } return false; }
+  function hasSpell() { var p = g.p; return !!(g.spells && g.spells.some(function (sp) { return sp && !sp.tech && sp.id !== 'terrify' && sp.id !== 'raise' && sp.id !== 'mend' && !sp.hp && p.fp >= sp.fp; })); }
 
   /* a walk asked for by autoplay does not fill the log with 'You see no way to get there': it tries, and if there is no way it thinks again */
   function go(x, y, then, st) { g.noWay = g.run.time; g.wetWay = g.run.time; return g.goTo(x, y, then, st); }
@@ -139,7 +151,21 @@
 
   // ------------------------------------------------------------------ looking after himself
   function nearThreat(r) { var p = g.p; return g.foes.some(function (e) { return alive(e) && g.hostile(e) && onto(e) && g.dist(e, p) < r; }); }
+  /* v0.35: the plan for this sentence, and the next talent it asks for */
+  g.autoBuildOf = function () { var run = g.run, sc = g.school && g.school.id, c = AU.buildsFor[sc] || ['ironside']; if (AU.forceBuild && AU.builds[AU.forceBuild]) return AU.forceBuild; if (!run.build || !AU.builds[run.build]) run.build = c[Math.abs(COY.hashStr('build' + run.seed)) % c.length]; return run.build; };
+  function wantTal(id, depth) { if (!D.TALENT[id] || !g.talentOpen(id)) return false; if (!g.talentBar(id)) { g.talentUp(id); return true; } var rq = g.talentReq(id); if (rq && g.tal(rq.id) < 1 && depth < 6) return wantTal(rq.id, depth + 1); return false; }
+  g.autoBuild = function () { var p = g.p, id = g.autoBuildOf(), b = AU.builds[id], guard = 0, n = 0; if (!g.run.buildSaid) { g.run.buildSaid = 1; g.log('Autoplay: he means to be ' + b.n + ': ' + b.d + '.', '#e8c66a'); }
+    while (p.tp > 0 && guard++ < 60) { var done = false, i; for (i = 0; i < b.order.length && !done; i++) done = wantTal(b.order[i], 0); if (!done) D.TALENTS.some(function (t) { if (t.id !== 'nightmare' && !g.talentBar(t.id)) { g.talentUp(t.id); done = true; } return done; }); if (!done) break; n++; } return n; };
+  /* the skills a talent gave him: used when they are worth their Focus */
+  function tech(list) { var p = g.p, i, now = g.run.time; if (!g.spells || !g.techNear || p.act) return false;
+    for (i = 0; i < g.spells.length; i++) { var sp = g.spells[i]; if (!sp || !sp.tech || p.fp < sp.fp) continue; var k = sp.id, low = p.hp < p.d.maxHp * 0.4, use = false;
+      if (k === 'warcry') use = now - (au.cryT || -99) > 8 && (g.techNear(3.5).length >= 3 || (low && g.techNear(2.5).length >= 1));
+      else if (k === 'whirlwind') use = now - (au.whirlT || -99) > 1.5 && g.techNear(1.6).length >= 2;
+      else if (k === 'nova') use = now - (au.novaT || -99) > 3 && (g.techNear(2.8).length >= 2 || (low && g.techNear(2.2).length >= 1));
+      else if (k === 'vanish') use = now - (au.vanT || -99) > 15 && p.hp < p.d.maxHp * 0.3 && g.techNear(3).length >= 1;
+      if (use && g.cast(i)) { au[{ warcry: 'cryT', whirlwind: 'whirlT', nova: 'novaT', vanish: 'vanT' }[k]] = now; au.state = k === 'warcry' ? 'roaring' : k === 'whirlwind' ? 'turning his weapon through them' : k === 'nova' ? 'unbinding' : 'vanishing'; return true; } } return false; }
   function care(list) { var p = g.p, d = p.d, s = set(), it, hot = list.some(onto);
+    if (hot && tech(list)) return true;
     if (p.hp < d.maxHp * AU.potionHp) { it = p.inv.filter(function (q) { return D.ITEMS[q.k].cls === 'potion' && g.run.known[q.k] && /heal/.test(q.k); })[0]; if (it && g.run.time - (au.quaffT || -9) > 3) { au.quaffT = g.run.time; au.state = 'drinking a draught'; g.useItem(it); return true; } if (spell(null, 99)) return true; }
     if (hot && p.hp < d.maxHp * AU.gamble && g.run.time - (au.quaffT || -9) > 3) { it = p.inv.filter(function (q) { return D.ITEMS[q.k].cls === 'potion' && !g.run.known[q.k] && !(q.bknown && q.buc < 0); })[0]; if (it) { au.quaffT = g.run.time; au.state = 'drinking what he cannot name'; g.log('Autoplay: nothing else for it.', '#e8c66a'); g.useItem(it); return true; } }
     if (p.hp < Math.max(6, d.maxHp / 7) && p.prayT !== undefined && p.prayT <= 200 && (p.luckV || 0) >= 0 && (p.sin || 0) < 3 && !p.damned && !g.flag('atheist') && !au.prayed) { au.prayed = 1; au.state = 'praying'; if (g.pray(false)) return true; }
@@ -461,6 +487,7 @@
     if (au.floor !== F.id) { fresh(); known(); }
     if (!F.seen[fl(p.y) * F.n + fl(p.x)] && g.look) g.look();   /* set down somewhere he has never been: he looks about him first */
     if (g.choices || g.dialog || g.shop || g.overlay) { au.state = 'waiting for you'; return; }
+    if (s.talents && p.tp > 0 && g.talentUp) g.autoBuild();   /* v0.35 */
     if (g.run.time - (au.plT || -9) > 0.5) { au.plT = g.run.time; plates(true); }
     crumb(); list = seen(); if (Math.hypot(p.x - (au.mx || 0), p.y - (au.my || 0)) > 0.1) { au.mx = p.x; au.my = p.y; au.mvT = g.run.time; }
     /* 1. the warning: given at once, even with his hands full */

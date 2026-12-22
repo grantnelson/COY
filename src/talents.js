@@ -2,7 +2,7 @@
    Experience comes only from killing blows you land yourself (a pet's kill teaches you nothing), each kind of creature is worth less the more of
    it you have killed, and thirty is as high as anyone goes. A level gives a little health and Focus and one talent point. The tree holds
    thirty-two talents of three ranks, but no one may learn them all: which are open depends on your crime and your knowledge, as a class decides
-   it in WazHack, and each sentence sees thirteen to twenty of them. You may not take a talent's second or third rank until some other talent
+   it in WazHack, and each sentence sees a part of them. v0.35: fifty-six talents, a bough to a tab, three veins and five tiers in each. You may not take a talent's second or third rank until some other talent
    stands at the rank below it, so you must spread before you deepen. L opens the tree. */
 (function (root) {
   'use strict';
@@ -55,8 +55,34 @@
     Tl('meditation', 'Meditation', 3, 0, 1, 'focusp', ['death', 'elem', 'acuity', 'fishing'], 0, ['+6 Focus.', '+12 Focus.', '+20 Focus.']),
     Tl('wandcraft', 'Wandcraft', 3, 1, 1, 'w_fire', ['death', 'elem', 'acuity', 'rogue', 'barter'], { never: ['wildling_barbarian'] }, ['15% of zaps spend no charge.', '30%.', '45%.']),
     Tl('dweomery', 'Dweomery', 3, 2, 1, 'a_esp', ['death', 'elem', 'acuity', 'barter'], 0, ['Every two minutes, one thing you carry shows whether it is blessed or cursed.', 'Every minute.', 'Every half minute.']),
-    Tl('scribing', 'Scribing', 3, 3, 1, 'identify', ['elem', 'acuity', 'death', 'barter'], { never: ['wildling_barbarian', 'mental_handicap'] }, ['15% of the scrolls you read are not used up.', '30%.', '45%.'])
+    Tl('scribing', 'Scribing', 3, 3, 1, 'identify', ['elem', 'acuity', 'death', 'barter'], { never: ['wildling_barbarian', 'mental_handicap'] }, ['15% of the scrolls you read are not used up.', '30%.', '45%.']),
+    /* v0.35: a third vein in every bough, whose first talents help most in the first hour, and a fifth tier of single-rank talents, some of which are a new skill */
+    Tl('thickskin', 'Thick Hide', 0, 0, 2, 'leather', ALL, 0, ['Every blow does 1 less harm to you, though never less than two thirds of it.', '2 less.', '3 less.']),
+    Tl('clotting', 'Quick Clotting', 0, 1, 2, 'rag', ALL, 0, ['A light wound on you closes by itself in 30 seconds.', 'In 15 seconds; a heavy wound bleeds a quarter less.', 'In 8 seconds; a heavy wound bleeds half as much.']),
+    Tl('secondwind', 'Second Wind', 0, 2, 2, 'water', ['melee', 'ranged', 'rogue', 'fishing', 'barter'], { crime: ['wildling_barbarian', 'war_criminal', 'manslaughterer'] }, ['Once a floor, when a blow leaves you under a quarter of your life, 15% of it returns.', '25%.', '35%.']),
+    Tl('constitution', 'Iron Constitution', 0, 3, 2, 'garlic', ALL, 0, ['Poisons, diseases and curses take hold of you 20% less often.', '40% less often.', '60% less often.']),
+    Tl('warcry', 'War Cry', 0, 4, 1, 'warhammer', ['melee', 'fishing', 'death'], { crime: ['wildling_barbarian', 'war_criminal', 'manslaughterer', 'anarchist'] }, ['A new skill: War Cry (5 Focus). All within four paces are staggered; the weaker of them run.']),
+    Tl('unbowed', 'Unbowed', 0, 4, 2, 'a_life', ALL, 0, ['The blow that should have killed you may be survived twice in a sentence, not once.']),
+    Tl('openveins', 'Open Veins', 1, 0, 2, 'gutknife', ['melee', 'ranged', 'rogue', 'fishing'], { crime: ['assassin', 'manslaughterer'] }, ['5% more of your blows and shots open a light wound in what can bleed.', '10% more.', '15% more.']),
+    Tl('opportunist', 'Opportunist', 1, 1, 2, 'scimitar', ['melee', 'ranged', 'rogue', 'fishing', 'barter'], { crime: ['assassin'] }, ['8% more harm to anything bleeding, poisoned, slowed, stunned or exposed.', '16% more.', '25% more.']),
+    Tl('rupture', 'Rupture', 1, 2, 2, 'bcleaver', ['melee', 'ranged', 'rogue', 'fishing'], { crime: ['assassin', 'manslaughterer'] }, ['The wounds you open bleed 25% harder.', '50% harder, and 2 seconds longer.', '75% harder, and 4 seconds longer.']),
+    Tl('coupdegrace', 'Coup de Grace', 1, 3, 2, 'claymore', ['melee', 'ranged', 'rogue'], { crime: ['assassin', 'war_criminal'] }, ['15% more harm to anything under a third of its life.', '30% more.', '45% more.']),
+    Tl('whirlwind', 'Whirlwind', 1, 4, 1, 'scythe', ['melee', 'rogue', 'fishing'], { crime: ['wildling_barbarian', 'war_criminal'] }, ['A new skill: Whirlwind (4 Focus). One turn of the weapon strikes everything within reach for four fifths of a blow.']),
+    Tl('bloodbath', 'Bloodbath', 1, 4, 2, 'greataxe', ['melee', 'ranged', 'rogue', 'fishing'], { crime: ['assassin', 'manslaughterer'] }, ['Your criticals always open a wound in what can bleed. What dies bleeding by your hand returns 4% of your life.']),
+    Tl('scrounging', 'Scrounging', 2, 0, 2, 'bread', ALL, 0, ['6% of what you kill had a rag, a crust or a bandage on it.', '12%.', '18%.']),
+    Tl('ambush', 'Ambush', 2, 1, 2, 'dagger', ['rogue', 'ranged', 'acuity', 'barter'], { crime: ['assassin', 'armed_robber'] }, ['Blows on those who have not seen you do 20% more.', '40% more.', '60% more.']),
+    Tl('poisoner', 'Poisoner', 2, 2, 2, 'antivenom', ['rogue', 'death', 'fishing', 'acuity'], { crime: ['witch', 'assassin', 'supplier_dealer'] }, ['Venom on your weapon bites on half of your blows and lasts a third longer.', 'On three in five; lasts two thirds longer.', 'On three in four; lasts twice as long.']),
+    Tl('apothecary', 'Apothecary', 2, 3, 2, 'theriac', ['acuity', 'fishing', 'death', 'barter', 'elem', 'rogue'], { crime: ['witch', 'supplier_dealer'] }, ['Afflictions that pass leave you 15% sooner; a bandage mends 3 more life.', '30% sooner; 6 more.', '45% sooner; 10 more.']),
+    Tl('vanish', 'Vanish', 2, 4, 1, 'boots', ['rogue', 'acuity', 'ranged'], { crime: ['assassin', 'saboteur'] }, ['A new skill: Vanish (8 Focus). Everything forgets it saw you. Your next blow lands as on the unaware.']),
+    Tl('cutthroat', 'Cutthroat', 2, 4, 2, 'shortsword', ['rogue', 'ranged', 'acuity', 'barter'], { crime: ['assassin', 'armed_robber'] }, ['Every blow on one who has not seen you is a critical.']),
+    Tl('thrift', 'Arcane Thrift', 3, 0, 2, 'focusp', ['death', 'elem', 'acuity'], { never: ['wildling_barbarian'] }, ['Spells cost 8% less Focus, to the nearest point.', '16% less.', 'A quarter less.']),
+    Tl('wardcraft', 'Wardcraft', 3, 1, 2, 'kite', ['death', 'elem', 'acuity', 'barter'], 0, ['Your energy shield is 15% larger.', '30% larger.', 'Half again as large.']),
+    Tl('hexcraft', 'Hexcraft', 3, 2, 2, 'skullstaff', ['death', 'elem'], { crime: DARK }, ['12% of your spells leave what they strike hexed: its blows do a fifth less for 8 seconds.', '24%.', '36%.']),
+    Tl('soultithe', 'Soul Tithe', 3, 3, 2, 'book_blood', ['death', 'elem', 'acuity'], 0, ['What dies by your spell returns 2 Focus.', '4 Focus.', '6 Focus.']),
+    Tl('nova', 'Unbinding', 3, 4, 1, 'rune_shocking', ['death', 'elem', 'acuity'], 0, ['A new skill: Unbinding (9 Focus). A ring of force strikes everything within three paces and staggers it.']),
+    Tl('overchannel', 'Overchannel', 3, 4, 2, 'sapphire', ['death', 'elem'], { crime: DARK }, ['When you have not the Focus for a spell, the rest is paid in life: 2 life a point.'])
   ];
+  D.TALENT_TIERS = 5; D.TALENT_COLS = 3;
   D.TALENT = {}; D.TALENTS.forEach(function (t) { D.TALENT[t.id] = t; });
   D.talentOpen = function (t, leaf, school) { if (typeof t === 'string') t = D.TALENT[t]; if (!t) return false; if (t.never && t.never.indexOf(leaf) >= 0) return false; if (!t.know) return true; return t.know.indexOf(school) >= 0 || !!(t.crime && t.crime.indexOf(leaf) >= 0); };
   D.talentsFor = function (leaf, school) { return D.TALENTS.filter(function (t) { return D.talentOpen(t, leaf, school); }); };
@@ -68,7 +94,7 @@
   function pick(id, a) { return a[tal(id)]; }
   g.talentsSpent = function () { var n = 0, k, t = g.p.talents || {}; for (k in t) n += t[k]; return n; };
   // why a talent cannot be raised; null if it can
-  g.talentBar = function (id) { var p = g.p, t = D.TALENT[id], r = tal(id), k, other = false; if (!t) return 'No such talent.'; if (!g.talentOpen(id)) return 'Closed to ' + D.talentWho() + '.'; if (r >= 3) return 'Mastered.'; if (!(p.tp > 0)) return 'No talent point to spend. One comes with each level.'; var rq = g.talentReq(id); if (rq && tal(rq.id) < 1) return 'First learn ' + rq.n + '.';
+  g.talentBar = function (id) { var p = g.p, t = D.TALENT[id], r = tal(id), k, other = false; if (!t) return 'No such talent.'; if (!g.talentOpen(id)) return 'Closed to ' + D.talentWho() + '.'; if (r >= t.d.length) return 'Mastered.'; if (!(p.tp > 0)) return 'No talent point to spend. One comes with each level.'; var rq = g.talentReq(id); if (rq && tal(rq.id) < 1) return 'First learn ' + rq.n + '.';
     if (r >= 1) { for (k in p.talents) if (k !== id && p.talents[k] >= r) other = true; if (!other) return 'Spread before you deepen: some other talent must stand at rank ' + r + ' first.'; } return null; };
   D.talentWho = function () { var a = g.leaf ? g.leaf.n : 'you', b = g.school ? g.school.n : ''; return /^[aeiou]/i.test(a) ? 'an ' + a + (b ? ' of ' + b : '') : 'a ' + a + (b ? ' of ' + b : ''); };
   g.talentUp = function (id) { var p = g.p, why = g.talentBar(id); if (why) return why; p.talents[id] = tal(id) + 1; p.tp--; if (id === 'beast') petBoost(); g.recalc(); p.hp = Math.min(p.d.maxHp, p.hp + (id === 'vigor' ? 8 : 0)); if (A.fx) A.fx('learn'); g.log(D.TALENT[id].n + ', rank ' + p.talents[id] + ': ' + D.TALENT[id].d[p.talents[id] - 1], '#ffd878'); return null; };
@@ -134,7 +160,7 @@
     var n0 = p.nut, w0 = p.water, f0 = p.fp, h0 = p.hp, rest = g.restT > 0, r = up0.apply(g, arguments), ga = pick('gastronomy', [0, 0.12, 0.25, 0.4]);
     if (ga) { if (p.nut < n0) p.nut += (n0 - p.nut) * ga; if (w0 !== undefined && p.water < w0) p.water += (w0 - p.water) * ga; }
     var wz = pick('wizardry', [0, 0.25, 0.5, 1]); if (wz && p.fp > f0 && p.fp - f0 < p.d.maxFp * 0.05) p.fp = Math.min(p.d.maxFp, p.fp + (p.fp - f0) * wz);
-    var fa = tal('firstaid'); if (fa) { if (rest && p.hp > h0 && p.hp - h0 < p.d.maxHp * 0.1) p.hp = Math.min(p.d.maxHp, p.hp + (p.hp - h0) * pick('firstaid', [0, 0.2, 0.4, 0.7])); else if (fa >= 2 && g.running && p.hp < p.d.maxHp) p.hp = Math.min(p.d.maxHp, p.hp + p.d.maxHp * 0.0006 * (fa - 1) * (dt || 0)); if (fa >= 3 && p.st.bleed) delete p.st.bleed; }
+    var fa = tal('firstaid'); if (fa) { if (rest && p.hp > h0 && p.hp - h0 < p.d.maxHp * 0.1) p.hp = Math.min(p.d.maxHp, p.hp + (p.hp - h0) * pick('firstaid', [0, 0.2, 0.4, 0.7])); else if (fa >= 2 && g.running && p.hp < p.d.maxHp) p.hp = Math.min(p.d.maxHp, p.hp + p.d.maxHp * 0.0006 * (fa - 1) * (dt || 0));  }   /* v0.35: the third rank no longer ends a wound the instant it opens; the wound clots after twelve seconds, as the affliction rules say */
     if (g.running) { var ins = pick('inspiration', [0, 0.15, 0.3, 0.5]); if (ins && p.prayT > 0) p.prayT -= (dt || 0) * ins; var dw = tal('dweomery'); if (dw) { dweT += dt || 0; if (dweT >= [0, 120, 60, 30][dw]) { dweT = 0; var un = p.inv.filter(function (it) { return !it.bknown; }); if (un.length) { var it = un[fl(g.rng() * un.length)]; it.bknown = true; g.log('Something about the ' + g.itemName(it) + ' declares itself.', '#80a0ff'); } } }
       var se = tal('sense'); if (se) { senseT += dt || 0; if (senseT > 0.5) { senseT = 0; var rad = [0, 3, 5, 7][se]; (g.F.traps || []).forEach(function (t) { if (!t.found && !t.mine && g.dist(t, p) <= rad) { t.found = true; g.log('You sense a ' + t.type + ' trap before you reach it.', '#70d0a0'); } }); if (se >= 3) for (var k in g.F.doors) { var dr = g.F.doors[k]; if (dr.state === 'secret' && !dr.found && Math.hypot(dr.x + 0.5 - p.x, dr.y + 0.5 - p.y) < 3) { dr.found = true; g.log('There is a door here that was not meant to be seen.', '#70d0a0'); } } } } }
     return r; };
@@ -146,36 +172,55 @@
       if (x1 < 0) return c; var o = document.createElement('canvas'); o.width = x1 - x0 + 3; o.height = y1 - y0 + 3; o.getContext('2d').drawImage(c, x0 - 1, y0 - 1, o.width, o.height, 0, 0, o.width, o.height); return o; } catch (e) { return c; } }
   function icon(t) { var c = icons[t.id]; if (c === undefined) { try { c = t.icon === '$' ? COY.goldSprite(100) : COY.floorSprite({ k: t.icon }, null); if (c) c = crop(c); } catch (e) { c = null; } icons[t.id] = c || null; } return c; }
   var X0 = W / 2 - 446, Y0 = 26, NS = 44;
-  function nodeAt(t) { return { x: X0 + 26 + t.br * 216 + 34 + t.col * 92, y: Y0 + 86 + t.tier * 76 }; }
+  /* v0.35: one bough to a tab. Three veins across and five tiers down, the name and what the next rank gives written beside each talent,
+     so nothing has to be hovered to be read. The fifth tier is set apart: single talents that end a vein. */
+  g.talTab = 0;
+  function nodeAt(t) { return { x: X0 + 48 + t.col * 278, y: Y0 + 80 + t.tier * 61 }; }
   D.talentNodeAt = nodeAt;
+  function clip(ctx, str, w, size, kind) { ctx.font = G.font(size, kind); if (ctx.measureText(str).width <= w) return str; var n = str.length; while (n > 4 && ctx.measureText(str.slice(0, n) + '\u2026').width > w) n--; return str.slice(0, n).replace(/[ ,.;:]+$/, '') + '\u2026'; }
   function chain(ctx, q) { ctx.strokeStyle = '#4a4450'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(q.x + 6, q.y + 6); ctx.lineTo(q.x + NS - 6, q.y + NS - 6); ctx.moveTo(q.x + NS - 6, q.y + 6); ctx.lineTo(q.x + 6, q.y + NS - 6); ctx.stroke(); ctx.fillStyle = '#2a2630'; ctx.fillRect(q.x + NS / 2 - 6, q.y + NS / 2 - 4, 12, 10); ctx.strokeStyle = '#6a6470'; ctx.lineWidth = 1.5; ctx.strokeRect(q.x + NS / 2 - 6, q.y + NS / 2 - 4, 12, 10); ctx.beginPath(); ctx.arc(q.x + NS / 2, q.y + NS / 2 - 4, 4, Math.PI, 0); ctx.stroke(); }
-  function drawTree(ctx) { var p = g.p, i, hov = null, tt = Date.now() / 1000 % 1000, nOpen = 0;
-    ctx.fillStyle = 'rgba(0,0,0,0.78)'; ctx.fillRect(0, 0, W, H); G.panel(ctx, X0, Y0, 892, 488, { gold: true, dark: 0.45 }); G.title(ctx, 'WHAT YOU HAVE BECOME', W / 2, Y0 + 10, 22);
-    T(ctx, 'LEVEL ' + p.lvl + (p.lvl >= D.MAX_LEVEL ? '  (none higher)' : '   ' + fl(p.xp) + ' / ' + D.xpNeed(p.lvl) + ' experience'), X0 + 24, Y0 + 16, { size: 10, color: '#ffd878' });
-    T(ctx, p.tp > 0 ? p.tp + (p.tp > 1 ? ' points to spend' : ' point to spend') : 'no points to spend', X0 + 868, Y0 + 16, { size: 10, align: 'right', color: p.tp > 0 ? '#80ff90' : '#8a8490' });
-    BR.forEach(function (b, bi) { var bx = X0 + 26 + bi * 216; G.panel(ctx, bx, Y0 + 42, 204, 344, { inset: true, fill: '#100c16' }); T(ctx, b[1], bx + 102, Y0 + 48, { size: 11, kind: 'title', align: 'center', color: b[2] }); ctx.fillStyle = b[2]; ctx.globalAlpha = 0.5; ctx.fillRect(bx + 30, Y0 + 64, 144, 1); ctx.globalAlpha = 1; });
-    // the boughs: a line from each talent to the one above it that this sentence can learn
-    D.TALENTS.forEach(function (t) { if (!g.talentOpen(t.id)) return; var rq = g.talentReq(t.id); if (!rq) return; var a = nodeAt(rq), b = nodeAt(t), on = tal(rq.id) >= 1; ctx.strokeStyle = on ? '#d6aa46' : '#3a3440'; ctx.lineWidth = on ? 2 : 1.5; ctx.beginPath(); ctx.moveTo(a.x - 5, a.y + NS / 2); ctx.lineTo(a.x - 11, a.y + NS / 2); ctx.lineTo(b.x - 11, b.y + NS / 2); ctx.lineTo(b.x - 5, b.y + NS / 2); ctx.stroke(); if (on) { ctx.fillStyle = '#ffd878'; ctx.beginPath(); ctx.moveTo(b.x - 1, b.y + NS / 2); ctx.lineTo(b.x - 7, b.y + NS / 2 - 4); ctx.lineTo(b.x - 7, b.y + NS / 2 + 4); ctx.closePath(); ctx.fill(); } });
-    D.TALENTS.forEach(function (t) { var q = nodeAt(t), avail = g.talentOpen(t.id), r = tal(t.id), why = g.talentBar(t.id), can = !why, col = BR[t.br][2], rq = avail && g.talentReq(t.id), open = avail && (!rq || tal(rq.id) >= 1), ic = icon(t); if (avail) nOpen++;
-      if (UI.button(ctx, q.x, q.y, NS, NS, '', { id: 'tal_' + t.id, off: !can })) { var res = g.talentUp(t.id); if (res) g.log(res, '#a8a0b0'); }
+  g.talentTabOf = function (id) { var t = D.TALENT[id]; return t ? t.br : 0; };
+  function drawTree(ctx) { var p = g.p, i, hov = null, tt = Date.now() / 1000 % 1000, nOpen = 0, tab = g.talTab = Math.max(0, Math.min(BR.length - 1, g.talTab || 0));
+    ctx.fillStyle = 'rgba(0,0,0,0.78)'; ctx.fillRect(0, 0, W, H); G.panel(ctx, X0, Y0, 892, 488, { gold: true, dark: 0.45 }); G.title(ctx, 'WHAT YOU HAVE BECOME', W / 2, Y0 + 8, 20);
+    T(ctx, 'LEVEL ' + p.lvl + (p.lvl >= D.MAX_LEVEL ? '  (none higher)' : '   ' + fl(p.xp) + ' / ' + D.xpNeed(p.lvl) + ' experience'), X0 + 24, Y0 + 14, { size: 10, color: '#ffd878' });
+    T(ctx, p.tp > 0 ? p.tp + (p.tp > 1 ? ' points to spend' : ' point to spend') : 'no points to spend', X0 + 868, Y0 + 14, { size: 10, align: 'right', color: p.tp > 0 ? '#80ff90' : '#8a8490' });
+    D.TALENTS.forEach(function (t) { if (g.talentOpen(t.id)) nOpen++; });
+    /* the tabs */
+    BR.forEach(function (b, bi) { var tx = X0 + 26 + bi * 211, ty = Y0 + 36, tw = 207, th = 26, on = bi === tab, spent = 0, ready = false, hot = UI.over(tx, ty, tw, th);
+      D.TALENTS.forEach(function (t) { if (t.br !== bi) return; spent += tal(t.id); if (!g.talentBar(t.id)) ready = true; });
+      if (UI.button(ctx, tx, ty, tw, th, '', { id: 'taltab' + bi })) { g.talTab = bi; }
+      ctx.fillStyle = on ? '#1c1626' : hot ? '#15101c' : '#0c090f'; ctx.fillRect(tx, ty, tw, th + (on ? 2 : 0)); ctx.strokeStyle = on ? b[2] : '#3a3440'; ctx.lineWidth = 1; ctx.strokeRect(tx + 0.5, ty + 0.5, tw - 1, th - 1 + (on ? 2 : 0)); if (on) { ctx.fillStyle = '#1c1626'; ctx.fillRect(tx + 1, ty + th - 1, tw - 2, 4); ctx.fillStyle = b[2]; ctx.fillRect(tx, ty, tw, 2); }
+      T(ctx, String(bi + 1), tx + 8, ty + 9, { size: 8, kind: 'mono', color: on ? '#c8ae6a' : '#6a6470' });
+      T(ctx, b[1], tx + tw / 2, ty + 7, { size: 11, kind: 'title', align: 'center', color: on ? b[2] : hot ? '#c8c0b0' : '#8a8490' });
+      if (spent) T(ctx, String(spent), tx + tw - 10, ty + 9, { size: 9, kind: 'mono', align: 'right', color: on ? '#ffd878' : '#a89060' });
+      if (ready) { ctx.fillStyle = 'rgba(128,255,144,' + (0.7 + 0.3 * Math.sin(tt * 5)).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(tx + 24, ty + 13, 3, 0, 6.2832); ctx.fill(); } });
+    G.panel(ctx, X0 + 26, Y0 + 64, 840, 322, { inset: true, fill: '#100c16' });
+    /* the fifth tier stands apart */
+    var my = Y0 + 80 + 4 * 61 - 9; ctx.fillStyle = BR[tab][2]; ctx.globalAlpha = 0.35; ctx.fillRect(X0 + 40, my, 812, 1); ctx.globalAlpha = 1;
+    var mine = D.TALENTS.filter(function (t) { return t.br === tab; });
+    /* the veins: a line from each talent to the one above it that this sentence can learn */
+    mine.forEach(function (t) { if (!g.talentOpen(t.id)) return; var rq = g.talentReq(t.id); if (!rq) return; var a = nodeAt(rq), b = nodeAt(t), on = tal(rq.id) >= 1, cx = a.x + NS / 2; ctx.strokeStyle = on ? '#d6aa46' : '#3a3440'; ctx.lineWidth = on ? 2 : 1.5; ctx.beginPath(); ctx.moveTo(cx, a.y + NS + 1); ctx.lineTo(cx, b.y - 1); ctx.stroke(); if (on) { ctx.fillStyle = '#ffd878'; ctx.beginPath(); ctx.moveTo(cx, b.y - 1); ctx.lineTo(cx - 4, b.y - 7); ctx.lineTo(cx + 4, b.y - 7); ctx.closePath(); ctx.fill(); } });
+    mine.forEach(function (t) { var q = nodeAt(t), avail = g.talentOpen(t.id), r = tal(t.id), mx = t.d.length, why = g.talentBar(t.id), can = !why, col = BR[t.br][2], rq = avail && g.talentReq(t.id), open = avail && (!rq || tal(rq.id) >= 1), ic = icon(t), lx = q.x + NS + 10;
+      if (UI.button(ctx, q.x, q.y, NS + 216, NS, '', { id: 'tal_' + t.id, off: !can })) { var res = g.talentUp(t.id); if (res) g.log(res, '#a8a0b0'); }
+      var hot = UI.over(q.x - 4, q.y - 4, NS + 224, NS + 8); if (hot) { hov = t; ctx.fillStyle = 'rgba(232,198,106,0.06)'; ctx.fillRect(q.x - 4, q.y - 4, NS + 224, NS + 8); }
       G.panel(ctx, q.x, q.y, NS, NS, { inset: true, fill: r ? '#1c1626' : avail ? '#0e0a12' : '#08060a' });
       if (ic) { var k = Math.min((NS - 10) / ic.width, (NS - 10) / ic.height, 3); ctx.globalAlpha = r ? 1 : open ? 0.62 : avail ? 0.3 : 0.1; ctx.drawImage(ic, q.x + NS / 2 - ic.width * k / 2, q.y + NS / 2 - ic.height * k / 2, ic.width * k, ic.height * k); ctx.globalAlpha = 1; }
       if (!avail) chain(ctx, q);
-      ctx.lineWidth = r >= 3 ? 2 : 1; ctx.strokeStyle = r >= 3 ? '#ffd878' : can ? 'rgba(128,255,144,' + (0.75 + 0.25 * Math.sin(tt * 5 + q.x)).toFixed(2) + ')' : r ? col : open ? '#5a5462' : '#2a2630'; ctx.strokeRect(q.x + 0.5, q.y + 0.5, NS - 1, NS - 1);
-      if (avail) for (i = 0; i < 3; i++) { var px = q.x + NS / 2 - 12 + i * 12, py = q.y + NS + 6; ctx.fillStyle = i < r ? '#ffd878' : '#2a2630'; ctx.beginPath(); ctx.moveTo(px, py - 4); ctx.lineTo(px + 4, py); ctx.lineTo(px, py + 4); ctx.lineTo(px - 4, py); ctx.closePath(); ctx.fill(); if (i >= r) { ctx.strokeStyle = '#5a5462'; ctx.lineWidth = 1; ctx.stroke(); } }
-      ctx.fillStyle = '#100c16'; ctx.fillRect(q.x + NS / 2 - t.n.length * 2.6 - 3, q.y - 15, t.n.length * 5.2 + 6, 10);
-      T(ctx, t.n, q.x + NS / 2, q.y - 11, { size: 8, kind: 'sans', align: 'center', color: !avail ? '#3e3a44' : r ? '#f0e6c8' : open ? '#a8a0b0' : '#6a6470' });
-      if (UI.over(q.x - 4, q.y - 12, NS + 8, NS + 24)) hov = t; });
+      ctx.lineWidth = r >= mx ? 2 : 1; ctx.strokeStyle = r >= mx ? '#ffd878' : can ? 'rgba(128,255,144,' + (0.75 + 0.25 * Math.sin(tt * 5 + q.x)).toFixed(2) + ')' : r ? col : open ? '#5a5462' : '#2a2630'; ctx.strokeRect(q.x + 0.5, q.y + 0.5, NS - 1, NS - 1);
+      T(ctx, t.n, lx, q.y + 2, { size: 11, kind: 'serif', color: !avail ? '#3e3a44' : r ? '#f0e6c8' : open ? '#b8b0c0' : '#6a6470' });
+      if (avail) for (i = 0; i < mx; i++) { var px = lx + 4 + i * 11, py = q.y + 22; ctx.fillStyle = i < r ? '#ffd878' : '#2a2630'; ctx.beginPath(); ctx.moveTo(px, py - 4); ctx.lineTo(px + 4, py); ctx.lineTo(px, py + 4); ctx.lineTo(px - 4, py); ctx.closePath(); ctx.fill(); if (i >= r) { ctx.strokeStyle = '#5a5462'; ctx.lineWidth = 1; ctx.stroke(); } }
+      var line = !avail ? 'Another life\u2019s.' : t.d[Math.min(r, mx - 1)]; T(ctx, clip(ctx, line, 200, 8, 'sans'), lx, q.y + 31, { size: 8, kind: 'sans', color: !avail ? '#3e3a44' : r >= mx ? '#a89060' : can ? '#a0d8a8' : open ? '#8a8490' : '#5a5462' }); });
     G.panel(ctx, X0 + 26, Y0 + 392, 840, 80, { inset: true, fill: '#100c16' });
-    if (hov) { var hr = tal(hov.id), hw = g.talentBar(hov.id), ha = g.talentOpen(hov.id); T(ctx, hov.n.toUpperCase(), X0 + 40, Y0 + 399, { size: 11, kind: 'title', color: ha ? BR[hov.br][2] : '#6a6470' }); T(ctx, hr >= 3 ? 'Mastered.' : hw ? hw : 'Click to learn rank ' + (hr + 1) + '.', X0 + 852, Y0 + 401, { size: 9, align: 'right', color: hr >= 3 ? '#ffd878' : !ha ? '#8a8490' : hw ? '#ff9070' : '#80ff90' });
-      for (i = 0; i < 3; i++) T(ctx, ['I', 'II', 'III'][i] + '   ' + hov.d[i], X0 + 40, Y0 + 418 + i * 16, { size: 10, kind: 'serif', color: !ha ? '#5a5462' : i < hr ? '#ffd878' : i === hr ? '#f0e6c8' : '#6a6470' }); }
-    else { G.wrap(ctx, 'One point a level and thirty levels: you cannot have it all. Of the thirty-two talents, ' + nOpen + ' are open to ' + D.talentWho() + '; the chained ones belong to other lives. A talent needs the one above it in its bough. None may take its second or third rank until some other talent stands at the rank below. Experience comes only from killing blows you land yourself, and each kind of creature teaches less the more of it you kill.', X0 + 40, Y0 + 400, 812, 15, { size: 10, kind: 'serif', color: '#a8a0b0' }); }
-    T(ctx, 'L or ESC to close', W / 2, Y0 + 476, { size: 8, align: 'center', color: '#6a6470' }); }
+    if (hov) { var hr = tal(hov.id), hw = g.talentBar(hov.id), ha = g.talentOpen(hov.id), hm = hov.d.length; T(ctx, hov.n.toUpperCase(), X0 + 40, Y0 + 399, { size: 11, kind: 'title', color: ha ? BR[hov.br][2] : '#6a6470' }); T(ctx, hr >= hm ? 'Mastered.' : hw ? hw : 'Click to learn' + (hm > 1 ? ' rank ' + (hr + 1) : '') + '.', X0 + 852, Y0 + 401, { size: 9, align: 'right', color: hr >= hm ? '#ffd878' : !ha ? '#8a8490' : hw ? '#ff9070' : '#80ff90' });
+      if (hm === 1) G.wrap(ctx, hov.d[0], X0 + 40, Y0 + 418, 812, 15, { size: 10, kind: 'serif', color: !ha ? '#5a5462' : hr ? '#ffd878' : '#f0e6c8' });
+      else for (i = 0; i < hm; i++) T(ctx, ['I', 'II', 'III'][i] + '   ' + hov.d[i], X0 + 40, Y0 + 418 + i * 16, { size: 10, kind: 'serif', color: !ha ? '#5a5462' : i < hr ? '#ffd878' : i === hr ? '#f0e6c8' : '#6a6470' }); }
+    else { G.wrap(ctx, 'One point a level, and a second every fifth: you cannot have it all. Of the ' + D.TALENTS.length + ' talents, ' + nOpen + ' are open to ' + D.talentWho() + '; the chained ones belong to other lives. A talent needs the one above it in its vein. None may take its second or third rank until some other talent stands at the rank below. The fifth tier holds single talents that end a vein; some are a new skill, used like a spell.', X0 + 40, Y0 + 400, 812, 15, { size: 10, kind: 'serif', color: '#a8a0b0' }); }
+    T(ctx, '1\u20134 or Tab: the boughs      L or ESC: close', W / 2, Y0 + 476, { size: 8, align: 'center', color: '#6a6470' }); }
   g.drawTalents = drawTree;
   var hooked = false;
   function install() {
-    var kt = g.keysTop; g.keysTop = function () { var P = COY.pressed; if (g.overlay === 'talents') { if (P.l || P.escape) { g.overlay = null; COY.pressed = {}; return; } COY.pressed = {}; return; }
-      if (P.l && !g.overlay && !g.dialog && !g.shop && !g.choices && !g.run.over && !(g.modal && g.modal())) { g.overlay = 'talents'; P.l = false; return; } return kt.apply(g, arguments); };
+    var kt = g.keysTop; g.keysTop = function () { var P = COY.pressed; if (g.overlay === 'talents') { if (P.l || P.escape) { g.overlay = null; COY.pressed = {}; return; } for (var ti = 0; ti < BR.length; ti++) if (P[String(ti + 1)]) g.talTab = ti; if (P.tab || P.arrowright) g.talTab = ((g.talTab || 0) + 1) % BR.length; if (P.arrowleft) g.talTab = ((g.talTab || 0) + BR.length - 1) % BR.length; COY.pressed = {}; return; }
+      if (P.l && !g.overlay && !g.dialog && !g.shop && !g.choices && !g.run.over && !(g.modal && g.modal())) { g.overlay = 'talents'; P.l = false; /* open on a bough with something to learn, if the one last looked at has nothing */ if (g.p.tp > 0 && !D.TALENTS.some(function (t) { return t.br === g.talTab && !g.talentBar(t.id); })) { var rd = D.TALENTS.filter(function (t) { return !g.talentBar(t.id); })[0]; if (rd) g.talTab = rd.br; } return; } return kt.apply(g, arguments); };
     var dr = g.draw; g.draw = function (ctx) { dr.apply(g, arguments); var p = g.p; if (!p || !g.run) return;
       if (!g.hudV2 && !g.overlay && !g.shop && !g.dialog && !g.choices && !g.run.over && g.HUD_Y !== undefined) { var HY = g.HUD_Y, need = p.lvl >= D.MAX_LEVEL ? 1 : D.xpNeed(p.lvl), f = p.lvl >= D.MAX_LEVEL ? 1 : Math.min(1, p.xp / need); ctx.fillStyle = '#18141c'; ctx.fillRect(96, HY + 31, 212, 3); ctx.fillStyle = '#c8a030'; ctx.fillRect(96, HY + 31, 212 * f, 3); T(ctx, 'Level ' + p.lvl, 308, HY + 21, { size: 9, align: 'right', color: '#ffd878' }); }
       if (g.overlay === 'talents') drawTree(ctx); };

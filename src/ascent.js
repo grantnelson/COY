@@ -50,9 +50,9 @@
      you flinches. It is spent then, and says so. It does not answer to traps, falls, boulders, hunger, poison, disease or a doom. */
   D.SPITE = { life: 0.2, flinch: 1.6, r: 3 };
   D.START_EASE = [0.8, 0.77];   /* v0.34: on the row you wake on, they bite a little less still (was 0.8): fewer sentences end in the first three minutes */
-  var die0 = g.die; g.die = function (cause) { var run = g.run, p = g.p; if (run && p && !run.over && !run.spite && /^Killed by /.test(String(cause || '')) && !/curse|cautery/.test(String(cause))) { run.spite = 1; p.hp = Math.max(1, Math.round(p.d.maxHp * D.SPITE.life));
+  var die0 = g.die; g.die = function (cause) { var run = g.run, p = g.p; if (run && p && !run.over && (run.spite || 0) < 1 + (g.tal && g.tal('unbowed') ? 1 : 0) && /^Killed by /.test(String(cause || '')) && !/curse|cautery/.test(String(cause))) { run.spite = (run.spite || 0) + 1; p.hp = Math.max(1, Math.round(p.d.maxHp * D.SPITE.life));
       g.foes.forEach(function (e) { if (!e.dead && !e.tame && g.dist(e, p) < D.SPITE.r) { e.wind = 0; e.cd = Math.max(e.cd || 0, D.SPITE.flinch); } }); if (g.shake) g.shake(8); g.flash = 0.4; g.text(p, 'NOT YET', '#ffd060', true);
-      g.log('That should have killed you. It did not: this once. There will not be another.', '#ffd060'); return; } return die0.apply(g, arguments); };
+      g.log('That should have killed you. It did not: this once. ' + (run.spite < 1 + (g.tal && g.tal('unbowed') ? 1 : 0) ? 'There will be one more.' : 'There will not be another.'), '#ffd060'); return; } return die0.apply(g, arguments); };
   var lu0 = g.levelUp; g.levelUp = function (quiet) { var p = g.p, l0 = p ? p.lvl : 0, r = lu0.apply(g, arguments); if (!p || p.lvl <= l0) return r;
     var L = p.lvl, grew = [];
     if (L % AS.prime === 0) { var k = g.leanAttr(); if ((p.attrs[k] || 0) < 18) { p.attrs[k] = (p.attrs[k] || 0) + 1; grew.push(nameOf(k)); } }
