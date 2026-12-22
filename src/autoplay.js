@@ -147,6 +147,9 @@
     if (hot) return false;
     /* the books that came out of his own locker: until they are read he knows nothing of what he studied */
     it = p.inv.filter(function (q) { return q.own && D.ITEMS[q.k].cls === 'book'; })[0]; if (it && !nearThreat(8) && (it._auTry = (it._auTry || 0) + 1) < 4) { au.state = 'reading his own book'; g.useItem(it); return true; }
+    /* v0.34: a wound does not close by itself: bound with the best he has; and what he carries that cures what he has, he takes */
+    if (p.st.bleed && g.tend && !nearThreat(4) && g.run.time - (au.tendT || -9) > 1.2) { au.tendT = g.run.time; au.state = 'binding a wound'; if (g.tend()) return true; }
+    if (p.woes && g.woeList && g.run.time - (au.cureT || -9) > 5) { var wl = g.woeList(), ci; for (ci = 0; ci < wl.length; ci++) { var wq = wl[ci], cure = p.inv.filter(function (q) { var k = q.k === 'water' ? (q.buc > 0 && q.bknown ? 'holywater' : 'water') : D.ITEMS[q.k].cls === 'potion' && /heal/.test(q.k) ? (g.run.known[q.k] ? 'heal' : null) : q.k === 'uncurse' ? (g.run.known[q.k] ? 'uncurse' : null) : q.k, c = k && D.WOE_CURES[k]; return c && c[wq.def.kind] >= wq.def.deg && !(q.bknown && q.buc < 0); })[0]; if (cure) { au.cureT = g.run.time; au.state = 'treating the ' + wq.def.n; g.useItem(cure); return true; } } }
     if (p.st.bleed || (p.hp < d.maxHp * AU.bandHp && !nearThreat(9) && g.run.time - (au.bandT || -9) > 2.5)) { it = g.findItem('bandage'); if (it) { au.bandT = g.run.time; au.state = 'binding a wound'; g.useItem(it); return true; } }   /* v0.33: a bandage mends as well as staunches: used when he is well down and nothing is near */
     if (p.nut < AU.eat) { it = p.inv.filter(function (q) { return D.ITEMS[q.k].cls === 'food' && !(q.bknown && q.buc < 0); })[0]; if (it && g.run.time - (au.ateT || -9) > 4) { au.ateT = g.run.time; au.state = 'eating'; g.useItem(it); return true; } }
     if (p.water !== undefined && p.water < AU.drink) { it = p.inv.filter(function (q) { var dd = D.ITEMS[q.k]; return dd.drink || q.k === 'water'; })[0]; if (it && g.run.time - (au.drankT || -9) > 4) { au.drankT = g.run.time; au.state = 'drinking'; g.useItem(it); return true; } }
@@ -514,7 +517,7 @@
   var st0 = g.start; if (st0) g.start = function () { au.on = false; var r = st0.apply(g, arguments); reset(); return r; };
   /* a loaded game begins with the hero in your hands, whatever he was doing when it was saved */
   (COY.saveHooks = COY.saveHooks || {}).auto = { get: function () { return 0; }, set: function () { reset(); } };
-  var die0 = g.die; if (die0) g.die = function () { if (au.on) au.diedRun = g.run; au.on = false; return die0.apply(g, arguments); };
+  var die0 = g.die; if (die0) g.die = function () { var was = au.on, r = die0.apply(g, arguments); if (g.run && g.run.over) { if (was) au.diedRun = g.run; au.on = false; } return r; };   /* v0.34: only if he did die */
 
   /* v0.25: speed. While he is on his own the frame's step is simply taken so many times: the same step, the same size, nothing skipped
      and nothing made coarser, so the game that results is the game there would have been. Keys and clicks belong to the first step

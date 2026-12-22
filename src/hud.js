@@ -54,32 +54,43 @@
     // message line(s), NetHack style
     var logW = (!g.overlay && !g.dialog && !g.shop && COY.settings.automap !== false ? W - 176 : W) - 26;   // wrap short of the corner map, so nothing runs under it or off the edge
     var ly = 28; for (i = Math.max(0, g.msgs.length - 5); i < g.msgs.length; i++) { var m = g.msgs[i]; if (m.t <= 0) continue; ctx.globalAlpha = Math.min(1, m.t); ly += G.wrap(ctx, m.s + (m.n > 1 ? '  (x' + m.n + ')' : ''), 10, ly, logW, 14, { size: 11, color: m.c }); } ctx.globalAlpha = 1;
-    // bottom panel
-    G.panel(ctx, 0, HY, W, H - HY, {});
-    G.panel(ctx, 6, HY + 5, 82, 82, { inset: true, fill: '#14101c' });
-    var fr = COY.r3.frame(p.model, 'idle', 0, 2); ctx.imageSmoothingEnabled = true; ctx.drawImage(fr, 22, 4, 80, 74, 10, HY + 9, 77, 70);
-    Tx(ctx, g.run.name, 96, HY + 4, { size: 13, kind: 'serif', color: '#ffe9a0' });
-    Tx(ctx, g.leaf.n + '  \u00b7  ' + g.school.n + '', 96, HY + 21, { size: 9, color: '#a8a0b0' });
-    G.bar(ctx, 96, HY + 35, 212, 14, p.hp / d.maxHp, '#b01818', Math.max(0, Math.ceil(p.hp)) + ' / ' + d.maxHp + (d.aegis ? '  \u00b7  shield ' + Math.floor(p.aegis || 0) + '/' + d.aegis : ''));
-    if (d.aegis) { var wf = Math.max(0, Math.min(1, (p.aegis || 0) / d.aegis)); ctx.fillStyle = 'rgba(10,20,40,0.9)'; ctx.fillRect(96, HY + 30, 212, 5); ctx.fillStyle = p.aegisCalm < 0 ? 'rgba(120,150,190,0.7)' : 'rgba(150,210,255,0.95)'; ctx.fillRect(97, HY + 31, Math.round(210 * wf), 3); ctx.fillStyle = 'rgba(150,210,255,0.14)'; ctx.fillRect(97, HY + 36, Math.round(210 * wf), 12); }   /* v0.31: the energy shield, a second life: a bar of its own just above the life bar */   /* v0.28: the aegis (an energy shield), a pale band along the top of the life bar */
-    G.bar(ctx, 96, HY + 51, 212, 12, p.fp / d.maxFp, '#2848c0', Math.floor(p.fp) + ' / ' + d.maxFp + ' Focus');
+    // bottom panel (v0.34): three zones on one grid. YOU (who, how whole, what ails you) | HERE (what is at hand) | HANDS (autoplay, spells or keys).
+    // Two voices only: serif for names and captions, the plain face for numbers and what is said. Captions are one size and one colour throughout.
+    var CAP = { size: 8, kind: 'serif', color: '#9a8a64' }, VAL = { size: 10, color: '#e8e0c8' }, Z1 = 6, Z2 = 318, Z3 = 646, ZT = HY + 6, ZH = H - HY - 12, BX = 92, BW = 220;
+    g.hudV2 = 1; G.panel(ctx, 0, HY, W, H - HY, {});
+    function zone(x, w, cap) { G.panel(ctx, x, ZT, w, ZH, { inset: true, dark: 0.45 }); if (cap) Tx(ctx, cap, x + w - 8, ZT + 4, { size: 8, kind: 'serif', color: '#6a5e44', align: 'right' }); }
+    function chip(x, y, t, col) { ctx.font = G.font(8); var w = Math.ceil(ctx.measureText(t).width) + 10; ctx.fillStyle = 'rgba(10,8,12,0.85)'; ctx.fillRect(x, y, w, 12); ctx.globalAlpha = 0.16; ctx.fillStyle = col; ctx.fillRect(x, y, w, 12); ctx.globalAlpha = 0.7; ctx.fillRect(x, y, 2, 12); ctx.globalAlpha = 1; Tx(ctx, t, x + 6, y + 2, { size: 8, color: col }); return w; }
+    function keycap(x, y, k, label) { ctx.font = G.font(8, 'mono'); var kw = Math.max(14, Math.ceil(ctx.measureText(k).width) + 8); ctx.fillStyle = '#1c1820'; ctx.fillRect(x, y, kw, 12); ctx.strokeStyle = '#5a4e38'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, kw - 1, 11); Tx(ctx, k, x + kw / 2, y + 2, { size: 8, kind: 'mono', align: 'center', color: '#ffe9a0' }); Tx(ctx, label, x + kw + 4, y + 2, { size: 8, kind: 'serif', color: '#a89c80' }); ctx.font = G.font(8, 'serif'); return kw + 4 + Math.ceil(ctx.measureText(label).width) + 10; }
+    // ---- YOU
+    zone(Z1, 310, '');
+    ctx.fillStyle = '#100c16'; ctx.fillRect(Z1 + 4, ZT + 4, 74, ZH - 8); var fr = COY.r3.frame(p.model, 'idle', 0, 2); ctx.imageSmoothingEnabled = true; ctx.drawImage(fr, 22, 4, 80, 74, Z1 + 5, ZT + 5, 72, ZH - 10); ctx.strokeStyle = '#5a4e38'; ctx.lineWidth = 1; ctx.strokeRect(Z1 + 4.5, ZT + 4.5, 73, ZH - 9);
+    var nm = String(g.run.name); Tx(ctx, nm.length > 24 ? nm.slice(0, 23) + '\u2026' : nm, BX, ZT + 2, { size: 12, kind: 'serif', color: '#ffe9a0' });
+    Tx(ctx, 'LEVEL ' + p.lvl, BX + BW, ZT + 4, { size: 8, kind: 'serif', color: '#ffd878', align: 'right' });
+    var sub = g.leaf.n + '  \u00b7  ' + g.school.n; Tx(ctx, sub.length > 44 ? sub.slice(0, 43) + '\u2026' : sub, BX, ZT + 16, CAP);
+    var need = D.xpNeed ? (p.lvl >= D.MAX_LEVEL ? 1 : D.xpNeed(p.lvl)) : 1, xf = D.xpNeed ? (p.lvl >= D.MAX_LEVEL ? 1 : Math.min(1, (p.xp || 0) / need)) : 0; ctx.fillStyle = '#18141c'; ctx.fillRect(BX, ZT + 26, BW, 2); ctx.fillStyle = '#c8a030'; ctx.fillRect(BX, ZT + 26, Math.round(BW * xf), 2);   /* experience: a hairline under the name */
+    var by = ZT + 30, sh = d.aegis ? 1 : 0; if (sh) { var wf = Math.max(0, Math.min(1, (p.aegis || 0) / d.aegis)); G.bar(ctx, BX, by, BW, 5, wf, p.aegisCalm < 0 ? '#5878a0' : '#78b8f0'); by += 6; }
+    G.bar(ctx, BX, by, BW, sh ? 10 : 13, p.hp / d.maxHp, '#b01818', Math.max(0, Math.ceil(p.hp)) + ' / ' + d.maxHp + (sh ? '  \u00b7  shield ' + Math.floor(p.aegis || 0) + '/' + d.aegis : '')); by += (sh ? 10 : 13) + 1;
+    G.bar(ctx, BX, by, BW, sh ? 9 : 11, p.fp / d.maxFp, '#2848c0', Math.floor(p.fp) + ' / ' + d.maxFp + ' Focus'); by = ZT + 57;
     var fq = COY.clamp(p.nut / 1200, 0, 1), wq = COY.clamp((p.water === undefined ? 1000 : p.water) / 1000, 0, 1);   // food and water, where you look for health
-    G.bar(ctx, 96, HY + 65, 104, 8, fq, p.nut < 150 ? '#c03020' : '#a8842c'); G.bar(ctx, 204, HY + 65, 104, 8, wq, wq < 0.25 ? '#c03020' : '#2f86a8'); Tx(ctx, 'FOOD', 99, HY + 65, { size: 6, color: '#f4ecd0' }); Tx(ctx, 'WATER', 207, HY + 65, { size: 6, color: '#e0f0f8' });
+    Tx(ctx, 'FOOD', BX, by - 1, CAP); G.bar(ctx, BX + 30, by, 76, 6, fq, p.nut < 150 ? '#c03020' : '#a8842c'); Tx(ctx, 'WATER', BX + 114, by - 1, CAP); G.bar(ctx, BX + 150, by, 70, 6, wq, wq < 0.25 ? '#c03020' : '#2f86a8');
     var tags = [], hs = p.nut <= 0 ? 'STARVING' : p.nut < 50 ? 'WEAK' : p.nut < 150 ? 'HUNGRY' : p.nut > 1500 ? 'SATIATED' : null; if (hs) tags.push([hs, p.nut < 150 ? '#ff8060' : '#80e0a0']); if (g.hudTags) g.hudTags(tags);
-    for (var k in p.st) tags.push([(k === 'sick' && g.sickWord ? g.sickWord() : STN[k]) || k.toUpperCase(), BAD[k] ? '#ff8060' : '#80e0a0']);
+    for (var k in p.st) { if (k === 'bleed' && g.bleeding) continue; tags.push([(k === 'sick' && g.sickWord ? g.sickWord() : STN[k]) || k.toUpperCase(), BAD[k] ? '#ff8060' : '#80e0a0']); }
     if (d.burden) tags.push([d.burden > 1 ? 'OVERLOADED' : 'BURDENED', '#ff8060']); if (p.cold > 0.3) tags.push(['FREEZING', '#80c0ff']); if (p.warm) tags.push(['WARMED', '#ffb060']); if (p.sneak) tags.push(['SNEAKING', '#b0a0ff']); if (p.ball) tags.push(['CHAINED', '#ff8060']); if (p.imbue) tags.push([D.SKILLS[p.imbue].n.toUpperCase(), '#ffd060']); if (p.damned) tags.push(['DAMNED', '#ff5030']);
-    var sx = 96; for (i = 0; i < tags.length && sx < 300; i++) { Tx(ctx, tags[i][0], sx, HY + 76, { size: 8, color: tags[i][1] }); sx += tags[i][0].length * 6.2 + 8; }
-    // what is here
-    G.panel(ctx, 318, HY + 5, 320, 82, { inset: true, dark: 0.45 });
+    /* what ails you: chips, the worst first, and a count of what would not fit */
+    var rank = function (t) { return /^DOOM/.test(t[0]) ? 5 : /BLEEDING|SEEPING/.test(t[0]) ? 4 : /^(#ff5040|#c090ff|#70e040|#d8b050|#ff5030|#ff3020)$/.test(t[1]) ? 3 : /MANACLED|CHAINED|SNEAKING|WARMED/.test(t[0]) ? 0 : /^#ff/.test(t[1]) ? 2 : 1; }; tags.sort(function (a2, b2) { return rank(b2) - rank(a2); });   /* wounds and afflictions first; what you woke with last */
+    var sx = BX, cy = ZT + ZH - 14; g.hudChips = []; for (i = 0; i < tags.length; i++) { ctx.font = G.font(8); var cw = Math.ceil(ctx.measureText(tags[i][0]).width) + 10; if (sx + cw > BX + BW - (i < tags.length - 1 ? 22 : 0)) { Tx(ctx, '+' + (tags.length - i), sx + 2, cy + 2, { size: 8, color: '#a89c80' }); break; } chip(sx, cy, tags[i][0], tags[i][1]); g.hudChips.push(tags[i][0]); sx += cw + 3; }
+    // ---- HERE: what is at hand
+    zone(Z2, 320, 'HERE');
     var cxl = g.context(), hov = g.hover;
-    if (!cxl.length) Tx(ctx, g.running ? '' : 'Nothing stirs. Nothing will, until you do.', 326, HY + 12, { size: 9, color: '#6a8aa8' });
+    if (!cxl.length) Tx(ctx, g.running ? '' : 'Nothing stirs. Nothing will, until you do.', Z2 + 8, ZT + 6, { size: 9, kind: 'serif', color: '#6a8aa8' });
     var hinfo = g.hoverInfo ? g.hoverInfo() : null;
-    for (i = 0; i < cxl.length && i < (hinfo ? 4 : 5); i++) { if (cxl[i][0]) { G.panel(ctx, 324, HY + 9 + i * 15, 16, 13, { dark: 0.2 }); Tx(ctx, cxl[i][0], 332, HY + 11 + i * 15, { size: 9, kind: 'mono', align: 'center', color: '#ffe9a0' }); } Tx(ctx, cxl[i][1].slice(0, 48), 346, HY + 11 + i * 15, { size: 9, color: '#d8d0b8' }); }
-    if (hinfo) { ctx.fillStyle = 'rgba(255,233,160,0.08)'; ctx.fillRect(321, HY + 69, 314, 15); var hn = String(hinfo.name), hh = String(hinfo.hint || ''), room = 54 - Math.min(hh.length, 30); Tx(ctx, hn.length > room ? hn.slice(0, room - 1) + '\u2026' : hn, 326, HY + 72, { size: 9, color: hinfo.col || '#d8d0b8' }); if (hh) Tx(ctx, hh.slice(0, 44), 631, HY + 72, { size: 8, align: 'right', color: '#8a9ab0' }); }
-    // area map and spell bar
+    for (i = 0; i < cxl.length && i < (hinfo ? 4 : 5); i++) { var ry = ZT + 4 + i * 14; if (cxl[i][0]) { ctx.fillStyle = '#1c1820'; ctx.fillRect(Z2 + 6, ry, 16, 12); ctx.strokeStyle = '#5a4e38'; ctx.lineWidth = 1; ctx.strokeRect(Z2 + 6.5, ry + 0.5, 15, 11); Tx(ctx, cxl[i][0], Z2 + 14, ry + 2, { size: 8, kind: 'mono', align: 'center', color: '#ffe9a0' }); } Tx(ctx, cxl[i][1].slice(0, 46), Z2 + 28, ry + 1, { size: 9, color: '#d8d0b8' }); }
+    if (hinfo) { ctx.fillStyle = 'rgba(255,233,160,0.07)'; ctx.fillRect(Z2 + 3, ZT + ZH - 17, 314, 14); var hn = String(hinfo.name), hh = String(hinfo.hint || ''), room = 54 - Math.min(hh.length, 30); Tx(ctx, hn.length > room ? hn.slice(0, room - 1) + '\u2026' : hn, Z2 + 8, ZT + ZH - 15, { size: 9, color: hinfo.col || '#d8d0b8' }); if (hh) Tx(ctx, hh.slice(0, 44), Z2 + 313, ZT + ZH - 14, { size: 8, kind: 'serif', align: 'right', color: '#8a9ab0' }); }
+    void hov; void VAL;
+    // ---- HANDS: the autoplay bar (drawn by autoplay.js), then spells, or the keys
     if (!g.drawAuto) mini(ctx, 650, HY + 8, 302, 46); if (!g.overlay && !g.dialog && !g.shop && COY.settings.automap !== false) { ctx.globalAlpha = 0.82; mini(ctx, W - 176, 28, 170, 118); ctx.globalAlpha = 1; }
     for (i = 0; i < g.spells.length && i < 9; i++) { var sp = g.spells[i], off = sp.hp ? p.hp <= sp.hp : p.fp < sp.fp; if (UI.button(ctx, 648 + i * 34, HY + 62, 32, 24, '', { id: 'spell' + i, off: off })) g.cast(i); Tx(ctx, String(i + 1), 651 + i * 34, HY + 63, { size: 7, color: '#e8d890' }); Tx(ctx, sp.n.charAt(0), 664 + i * 34, HY + 66, { size: 14, kind: 'title', align: 'center', color: off ? '#555' : sp.col }); if (UI.over(648 + i * 34, HY + 62, 32, 24)) { G.panel(ctx, 648, HY - 44, 304, 40, { dark: 0.4, gold: true }); Tx(ctx, sp.n + '  (' + (sp.hp ? sp.hp + ' health' : sp.fp + ' Focus') + ')', 656, HY - 38, { size: 11, kind: 'serif', color: '#ffe9a0' }); Tx(ctx, sp.d, 656, HY - 22, { size: 9, color: '#c8c0a8' }); } }
-    if (!g.spells.length) { Tx(ctx, 'Space attack \u00b7 E use or take \u00b7 X search \u00b7 Z wait', 650, HY + 62, { size: 9, color: '#8a8490' }); Tx(ctx, 'J ledger \u00b7 L talents \u00b7 Shift sneak \u00b7 O autoplay \u00b7 H help', 650, HY + 76, { size: 9, color: '#8a8490' }); }
+    if (!g.spells.length) { var kx = 650, ky = HY + 60, KEYS = [['Space', 'attack'], ['E', 'use'], ['G', 'take'], ['X', 'search'], ['Z', 'wait'], ['B', 'bind'], ['I', 'pack'], ['L', 'talents'], ['J', 'ledger'], ['Shift', 'sneak'], ['H', 'help']]; for (i = 0; i < KEYS.length; i++) { ctx.font = G.font(8, 'mono'); var kw2 = Math.max(14, Math.ceil(ctx.measureText(KEYS[i][0]).width) + 8); ctx.font = G.font(8, 'serif'); var tw2 = kw2 + 4 + Math.ceil(ctx.measureText(KEYS[i][1]).width) + 10; if (kx + tw2 - 10 > 952) { kx = 650; ky += 14; } keycap(kx, ky, KEYS[i][0], KEYS[i][1]); kx += tw2; } }
     if (COY.settings.hints && g.run.time < 20 && !g.overlay && g.area.id === 'cells#0') Tx(ctx, 'Click or WASD to walk  \u00b7  click a foe or Space to attack  \u00b7  click yourself to speak  \u00b7  wheel to zoom  \u00b7  E interact  \u00b7  G pick up  \u00b7  I pack  \u00b7  X search  \u00b7  Z wait  \u00b7  H help', W / 2, HY - 16, { size: 10, align: 'center', color: '#e8e0c0' });
   };
 
