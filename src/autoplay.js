@@ -382,6 +382,7 @@
       if (!s.bold && !F._auBoss) { F._auBoss = 1; return stop('the way on is held by ' + b.def.n + '. Begin again to go and fight.', true); }
       au.state = 'going to fight ' + b.def.n; if (g.canSee(b) && g.dist(b, p) < 9) { b._auSkip = 0; b._auIgn = 0; p.tgt = b; return true; } if (p.path && p.path.au === b) return true; if (go(b._lx || b.x, b._ly || b.y, null, 2)) { p.path.au = b; return true; } return no('there is no way to reach ' + b.def.n + '.'); }
     if (ex.lock === 'secret') return no('the way on is hidden. Search (X) near it.');
+    if (ex.lock === 'worn') return take(ex, 'breaking the old lock on the way on') || no('there is no way to reach the way on.');   /* v0.32 */
     var key = ex.lock === 'key' ? ex.key : ex.lock === 'pick' ? null : ex.lock, have = (key && g.findItem(key)) || g.findItem('lockpick') || g.findItem('skeletonkey');
     if (!s.keys) return no('the way on is locked, and autoplay is not to use keys.'); if (!have && final && key && hunt()) return true; if (!have) return no('the way on is locked' + (key && D.ITEMS[key] ? ': it wants the ' + D.ITEMS[key].n + '.' : ', and there is nothing to pick it with.'));
     if ((ex._auTry || 0) > 8) return no('the lock on the way on will not give.');

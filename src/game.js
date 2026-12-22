@@ -312,7 +312,7 @@
   };
   g.alarm = function (e, r) { g.foes.forEach(function (o) { if (!o.dead && !o.tame && o !== e && o.aware < 2 && g.dist(o, e) < r && !o.st.sleep) { o.aware = 2; g.notice(o, true); } }); };
   g.notice = function (e, quiet) { // every creature announces itself with its own cry
-    if (!g.hostile(e)) return; var now = Date.now();
+    if (!g.hostile(e)) return; var now = g.run ? g.run.time * 1000 : 0; if (g.cryAt > now) g.cryAt = 0;   /* v0.32: by the game's own clock, not the wall's: the same sentence plays the same however fast the machine is */
     if (!e.cried && (!g.cryAt || now - g.cryAt > (quiet ? 500 : 180))) { e.cried = true; g.cryAt = now; var s = COY.w2s ? (e.x - e.y - g.p.x + g.p.y) / 14 : 0; A.cry(e.id, s, clamp(1.3 - g.dist(e, g.p) / 14, 0.25, 1)); g.cries = (g.cries || 0) + 1; g.lastCry = e.id; }
     if (!quiet) g.text(e, '!', '#ff5030', true);
   };

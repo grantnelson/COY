@@ -449,7 +449,7 @@
   g.rumor = function (boss) {
     var Ar = g.area, k, locks = []; Ar.portals.forEach(function (o) { if (o.lock && !o.open) locks.push(o); });
     if (Ar.boss && g.foes.some(function (e) { return e.id === Ar.boss; })) return '"' + D.FOES[Ar.boss].n.replace(/^t/, 'T') + ' is somewhere ahead. ' + D.FOES[Ar.boss].lore + '"';
-    if (locks.length) { var l = locks[0]; return '"The way to ' + g.portalName(l) + (l.lock === 'secret' ? ' is hidden under the floor. Search (X) where the dust lies wrong.' : l.lock === 'pick' ? ' is locked. A pick would do it.' : l.lock === 'lever' ? ' is grated over. Find the lever.' : l.lock === 'key' ? ' is locked. One of them carries the key.' : l.lock === 'boss' ? ' is barred until its keeper dies.' : ' wants the ' + D.ITEMS[l.lock].n + '.') + '"'; }
+    if (locks.length) { var l = locks[0]; return '"The way to ' + g.portalName(l) + (l.lock === 'secret' ? ' is hidden under the floor. Search (X) where the dust lies wrong.' : l.lock === 'pick' ? ' is locked. A pick would do it.' : l.lock === 'lever' ? ' is grated over. Find the lever.' : l.lock === 'worn' ? ' has an old lock no key answers. Break it: slow and loud.' : l.lock === 'key' ? ' is locked. One of them carries the key.' : l.lock === 'boss' ? ' is barred until its keeper dies.' : ' wants the ' + D.ITEMS[l.lock].n + '.') + '"'; }
     return '"' + g.rng.pick(D.FORTUNES) + '"';
   };
   g.rest = function (secs, noHeal) { var p = g.p; g.run.time += secs; p.nut = Math.max(20, p.nut - secs * 0.4); p.prayT -= secs; g.run.clim.time = (g.run.clim.time + secs / 900) % 1; if (!noHeal) { p.hp = p.d.maxHp; p.fp = p.d.maxFp; g.cure('poison'); g.cure('bleed'); } };
