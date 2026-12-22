@@ -17,7 +17,7 @@
   var COY = root.COY, D = COY.data, g = COY.game, A = COY.audio, AR = D.ARMS, FG = COY.armsArt; if (!g || !AR || !FG) return;
   var clamp = COY.clamp;
   var ARC = D.ARC = {
-    ward: { delay: 4.5, rate: 0.12, floorFull: 1 },   /* seconds unhit before it returns, share of the whole a second; full when you arrive on a floor */
+    ward: { delay: 4.5, rate: 0.12, floorFull: 1, hold: 3, broken: 1.5 },   /* v0.31 hold: the blow that breaks it is taken whole, up to this many times the shield; broken: seconds longer before a broken shield returns */   /* seconds unhit before it returns, share of the whole a second; full when you arrive on a floor */
     zapCost: 1, zapInt: 0.5, zapLvl: 0.25,             /* a wand's bolt: focus, and what Intelligence and level add to its harm */
     surge: { power: 1.6, good: 0.5 },                  /* a wild surge: how much stronger, and how often it is the good kind */
     echo: 0.8,                                         /* an echoed spell's strength */
@@ -284,6 +284,35 @@
   AMU('heartstone', 'heart-stone', 15, 2, 'ar', { s_blood: 12, hp: 6 }, { n: 'choker', c: [30, 20, 26], gem: [170, 20, 40] });
   AMU('chaoscharm', 'charm of entropy', 17, 1, 'a', { wild: 8, echo: 4 }, { n: 'chain', c: [120, 40, 140], gem: [255, 110, 230] });
   AMU('voidpend', 'void pendant', 20, 1, 'a', { ward: 10, spell: 6, frail: 4 }, { n: 'chain', c: [30, 20, 40], gem: [100, 40, 200] });
+  /* v0.31: more to hold a shield with. Mage armour for any back, and rings and necklaces that carry an energy shield, from the first floors to the last */
+  R('hedgesmock', "hedge-witch's smock", 1, 4, 'tw', 0, { ward: 5 }, [96, 110, 70], 'quilt', [60, 40, 30]);
+  R('scribecoat', "scribe's coat", 2, 4, 'ac', 1, { ward: 4, fp: 4 }, [70, 60, 50], 'plain', [180, 160, 120]);
+  BODY('wardjerkin', 'warded jerkin', 3, 4, 'agt', 2, { ward: 5 }, { f: 'leather', c: [90, 70, 60], pat: 'plain', t: [140, 180, 255] });
+  R('vigilrobe', 'robe of the vigil', 5, 4, 'ra', 0, { ward: 9 }, [50, 50, 70], 'sigil', [200, 200, 230]);
+  BODY('glyphgambeson', 'glyph-stitched gambeson', 6, 3, 'ant', 2, { ward: 7, res: 3 }, { f: 'cloth', c: [150, 140, 110], pat: 'quilt', t: [60, 90, 200] });
+  BODY('spellmail', 'spell-forged mail', 8, 3, 'an', 3, { ward: 7 }, { f: 'mail', c: [150, 160, 190] });
+  R('magistrobe', "magister's robe", 10, 3, 'ac', 0, { ward: 13, spell: 4 }, [60, 20, 30], 'runes', GOLD);
+  BODY('aegisbrig', 'aegis brigandine', 12, 2, 'an', 4, { ward: 9 }, { f: 'cloth', c: [40, 50, 90], pat: 'rivets', t: [180, 200, 255] });
+  R('fallingstarrobe', 'robe of falling stars', 15, 2, 'a', 0, { ward: 16, cspd: 3 }, [20, 20, 50], 'stars', [255, 240, 200]);
+  BODY('wardmail', 'ward-knit hauberk', 17, 2, 'an', 4, { ward: 12, wrec: 15 }, { f: 'mail', c: [170, 180, 210] });
+  R('aethershroud', 'aether shroud', 21, 1, 'a', 0, { ward: 22, wrec: 20 }, [200, 220, 255], 'void', [255, 255, 255]);
+  BODY('archmagemail', "archmage's mail", 22, 1, 'an', 4, { ward: 16, spell: 5 }, { f: 'mail', c: [90, 80, 140] });
+  RING('warderband', "warder's band", 1, 4, 'gta', { ward: 2 }, { r: 'band', c: IRON });
+  RING('stillring', 'ring of the still mind', 3, 4, 'ra', { ward: 3, fpr: 6 }, { r: 'band', c: SILV });
+  RING('glassheart', 'glass-hearted ring', 6, 3, 'ac', { ward: 4, wrec: 15 }, { r: 'gem', c: SILV, gem: [220, 240, 255] });
+  RING('skinring', 'ring of the second skin', 8, 3, 'ta', { ward: 5 }, { r: 'band', c: [190, 150, 120], thick: 1 });
+  RING('wardsilver', 'silver ward-ring', 11, 3, 'ca', { ward: 6 }, { r: 'signet', c: SILV });
+  RING('aegissignet', 'aegis signet', 13, 2, 'ac', { ward: 6, wardp: 10 }, { r: 'signet', c: GOLD });
+  RING('returnring', 'ring of quick return', 16, 2, 'a', { ward: 5, wrec: 30 }, { r: 'gem', c: SILV, gem: [120, 200, 255] });
+  RING('veilring', 'ring of the veil', 20, 1, 'a', { ward: 9 }, { r: 'band', c: [210, 220, 240], thick: 1, stone: 1 });
+  AMU('wardknot', 'ward-knot', 1, 4, 'gtw', { ward: 3 }, { n: 'beads', c: [130, 110, 90] });
+  AMU('keeplocket', 'locket of keeping', 4, 4, 'ca', { ward: 4 }, { n: 'chain', c: SILV, box: 1 });
+  AMU('bellpend', 'hollow bell pendant', 7, 3, 'ra', { ward: 5, wrec: 15 }, { n: 'chain', c: BRONZE, box: 1 });
+  AMU('aegismedal', 'aegis medallion', 9, 3, 'ac', { ward: 6, wardp: 10 }, { n: 'chain', c: GOLD, gem: [150, 200, 255] });
+  AMU('lanternheart', 'lantern-heart pendant', 12, 2, 'a', { ward: 7, light: 4 }, { n: 'chain', c: GOLD, gem: [255, 220, 140] });
+  AMU('drownedveil', 'veil of the drowned', 16, 2, 'h', { ward: 8, res: 4 }, { n: 'choker', c: [60, 90, 100], gem: [180, 230, 230] });
+  AMU('unbrokenward', 'amulet of the unbroken ward', 19, 1, 'ra', { ward: 10, wrec: 25 }, { n: 'chain', c: SILV, gem: [200, 230, 255] });
+  AMU('crownglass', 'crown-glass pendant', 22, 1, 'a', { ward: 12 }, { n: 'chain', c: GOLD, gem: [240, 250, 255] });
   function BRASS() { return [196, 150, 70]; }
 
   // ------------------------------------------------------------------ worn looks for the new bodies
@@ -294,7 +323,7 @@
   D.CUT = D.CUT || {}; D.CUT.tatterrobe = ['tattered robe', 'tattered shift']; D.CUT.bloodgown = ['blood-silk robe', 'blood-silk gown']; D.CUT.witchshift = ['warlock\u2019s shift', "witch's shift"]; D.CUT.monkhabit = ["monk's habit", "nun's habit"];
 
   // ------------------------------------------------------------------ what each worn bonus is called
-  D.IMPN = { spell: '% spell power', ward: ' aegis', wardp: '% aegis', wrec: '% faster aegis return', cspd: '% cast speed', fpr: '% focus return', cost: '% cheaper spells', res: '% resist magic', fp: ' focus',
+  D.IMPN = { spell: '% spell power', ward: ' energy shield', wardp: '% energy shield', wrec: '% faster shield return', cspd: '% cast speed', fpr: '% focus return', cost: '% cheaper spells', res: '% resist magic', fp: ' focus',
     s_fire: '% fire spells', s_frost: '% frost spells', s_shock: '% storm spells', s_earth: '% earth spells', s_dark: '% dark spells', s_blood: '% blood spells', s_holy: '% holy spells',
     wild: '% wild surges', echo: '% spells echo', dream: '% spell power while you hallucinate', fpk: ' focus a kill', light: ' light', int: ' Intelligence', div: ' Divinity', spd: ' Speed',
     visions: function () { return 'brings visions'; }, seeinv: function () { return 'sees the unseen'; }, bloodcast: function () { return 'spells cost blood, not focus'; }, frail: function (v) { return v + '% less life'; } };
@@ -334,9 +363,13 @@
     if (p.aegis === undefined) p.aegis = 0; if (p.aegis > d.aegis) p.aegis = d.aegis; if (p.hp > d.maxHp) p.hp = d.maxHp; if (p.fp > d.maxFp) p.fp = d.maxFp; return r; };
 
   // ---- the ward takes blows first (called from g.hurt, after armour)
-  g.wardTake = function (dmg, dt) { var p = g.p, d = p && p.d; if (!d || !d.aegis || dt === 'dot' || dt === 'self') return dmg; p.aegisCalm = 0; if (!(p.aegis > 0)) return dmg;
-    var took = Math.min(p.aegis, dmg); p.aegis -= took; g.text(p, Math.max(1, Math.round(took)), '#a8d8ff'); g.fx.push({ k: 'boom', x: p.x, y: p.y, r: 0.55, c: p.aegis > 0 ? '#9fd0ff' : '#ffffff', t: 0.22, T: 0.22 });
-    if (p.aegis <= 0) { p.aegis = 0; g.log('Your aegis breaks.', '#a8d8ff'); if (A && A.sfx) A.sfx('shatter'); } else if (A && A.sfx) A.sfx('frost');
+  /* v0.31: the energy shield is a second life. It takes blows before your blood does, and the blow that breaks it is taken whole: none of it
+     bleeds through, so a full shield is never one blow from death. Only up to three times the shield's measure, though, and nothing holds
+     against what is not a blow: a trap, a fall, a boulder, fire from the ground, poison in the blood. */
+  g.wardTake = function (dmg, dt, src) { var p = g.p, d = p && p.d; if (!d || !d.aegis || dt === 'dot' || dt === 'self') return dmg; p.aegisCalm = 0; if (!(p.aegis > 0)) return dmg;
+    var blow = !!src && (typeof src === 'object' || /^Killed by /.test(String(src))), cap = blow ? Math.max(p.aegis, d.aegis * ARC.ward.hold) : p.aegis, took = Math.min(dmg, cap), broke = took >= p.aegis;
+    p.aegis = broke ? 0 : p.aegis - took; g.text(p, Math.max(1, Math.round(took)), '#a8d8ff'); g.fx.push({ k: 'boom', x: p.x, y: p.y, r: 0.55, c: p.aegis > 0 ? '#9fd0ff' : '#ffffff', t: 0.22, T: 0.22 });
+    if (broke) { p.aegisCalm = -ARC.ward.broken; g.log(dmg > took ? 'Your energy shield breaks, and it is not enough.' : 'Your energy shield breaks, and takes the blow with it.', '#a8d8ff'); if (A && A.sfx) A.sfx('shatter'); } else if (A && A.sfx) A.sfx('frost');
     return dmg - took; };
   var ef0 = g.enterFloor; g.enterFloor = function () { var r = ef0.apply(g, arguments), p = g.p; if (p && p.d && p.d.aegis && ARC.ward.floorFull) p.aegis = p.d.aegis; return r; };
 
