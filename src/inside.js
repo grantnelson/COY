@@ -123,7 +123,7 @@
     (D.INSIDE.paint || backdrop)(ctx, view, VX, VY, pr); if (D.INSIDE.mount) D.INSIDE.mount(ctx, VX, VY); var slots = D.INSIDE.layout(view, st), mx = UI.mx, my = UI.my, hotName = null, clicked = UI.clicked, done = false, hotI = -1, best = 1e9;
     slots.sort(function (a, b) { return a.y - b.y; });
     /* which thing is the mouse on? The one whose middle is nearest, of those it is inside: things overlap, and the nearest is the one meant. */
-    var boxes = slots.map(function (s) { return s.card ? [VX + s.x - 15, VY + s.y - 46, 30, 46] : [VX + s.x - s.s / 2, VY + (s.hang ? s.y - 6 : s.y - s.s), s.s, s.s]; });
+    var boxes = slots.map(function (s) { return s.card ? [VX + s.x - (s.cw || 30) / 2, VY + s.y - (s.ch || 46), s.cw || 30, s.ch || 46] : [VX + s.x - s.s / 2, VY + (s.hang ? s.y - 6 : s.y - s.s), s.s, s.s]; });
     for (i = 0; i < slots.length; i++) { var bx = boxes[i]; if (mx >= bx[0] && mx <= bx[0] + bx[2] && my >= bx[1] && my <= bx[1] + bx[3]) { var dd = Math.hypot(mx - bx[0] - bx[2] / 2, my - bx[1] - bx[3] / 2); if (dd < best) { best = dd; hotI = i; } } }
     for (i = 0; i < slots.length; i++) { var s = slots[i], r = drawThing(ctx, s, VX, VY, i === hotI); hits.take.push({ i: s.i, r: r, kind: s.kind }); }
     if (hotI >= 0) { hotName = g.itemName(slots[hotI].it, true); if (clicked) { done = true; UI.clicked = false; g.stashTake(pr, slots[hotI].i); } }

@@ -358,7 +358,7 @@
   // ------------------------------------------------------------------ v0.33: his pack. What is kept, what is dropped, what is put on
   /* How much a thing in the pack is worth keeping, 0 to 100. Under 10 is junk. */
   function keepV(it) { var d = idef(it), p = g.p, cls = d.cls; if (g.slotOf(it)) return 100; if (it.bknown && it.buc < 0) return 1; if (cls === 'key' || it.own || it.gift) return 90;
-    if (it.k === 'lockpick' || it.k === 'skeletonkey') return 70;
+    if (it.k === 'lockpick' || it.k === 'skeletonkey') return 70; if (it.k === 'carddeck') return 60; if (d.tarot !== undefined) return it.pre || it.suf ? 40 : 14;   /* v0.37 */
     if (cls === 'food') return count(function (q) { return idef(q).cls === 'food'; }) <= 5 ? 45 : 9;
     if (drinkK(it) || it.k === 'water') return count(drinkK) <= 4 ? 45 : 9;
     if (it.k === 'bandage') return 50; if (cls === 'potion') return healK(it) ? 60 : 30; if (cls === 'wand') return 40; if (cls === 'scroll' || cls === 'ring' || cls === 'amulet' || cls === 'gem') return 32; if (cls === 'book') return 28;

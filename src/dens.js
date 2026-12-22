@@ -154,24 +154,25 @@
   D.KEEPER_DOORS = { priest: 'open' };   /* the keepers of old rooms: shut, never locked; the chapel stands open */
 
   // ------------------------------------------------------------------ building a den
-  function furnish(F, c, rc, rng, keepSpot) { var n = F.n, pal = D.ROOMS.paletteOf(F.area || ''), MOD = D.ROOMS.models || {}, used = {}, solids = [], x, y;
+  function furnish(F, c, rc, rng, keepSpot, pre) { pre = pre || {}; var n = F.n, pal = D.ROOMS.paletteOf(F.area || ''), MOD = D.ROOMS.models || {}, used = {}, solids = [], x, y;
     var inside = function (px, py) { return px >= c.x && py >= c.y && px < c.x + c.w && py < c.y + c.h; };
     var freeT = function (px, py) { var q = py * n + px; return inside(px, py) && !F.wall[q] && !F.block[q] && !F.doors[q] && !used[q]; };
     var nearDoor = function (px, py) { return Math.abs(px - c.dx) <= 1 && Math.abs(py - c.dy) <= 1; };
     var put = function (id, px, py, rot) { var p = { id: id, v: MOD[id] ? pal : rng.int(0, 2), x: px + 0.5, y: py + 0.5, rot: rot || 0, den: 1 }; F.props.push(p); used[py * n + px] = 1; if (R3.PROP_SOLID[id]) { F.block[py * n + px] = 1; solids.push(p); } var lt = R3.PROP_LIGHT[id]; if (lt) { p.ltR = { x: p.x, y: p.y, r: lt[3], c: lt, warm: true, fire: true }; F.lights.push(p.ltR); } return p; };
-    used[fl(keepSpot.y) * n + fl(keepSpot.x)] = 1;
+    used[fl(keepSpot.y) * n + fl(keepSpot.x)] = 1; (pre.reserve || []).forEach(function (q) { used[q[1] * n + q[0]] = 1; }); (pre.put || []).forEach(function (q) { put(q[0], q[1], q[2], q[3] || 0); }); var goal = pre.laneTo || { x: fl(keepSpot.x), y: fl(keepSpot.y) };
     /* a lane from the door to the one who lives here is never built on */
-    (function () { var lx = c.dx + c.ox, ly = c.dy + c.oy, kx = fl(keepSpot.x), ky = fl(keepSpot.y), t = 0; while ((lx !== kx || ly !== ky) && t++ < 30) { used[ly * n + lx] = 1; if (lx !== kx && (c.ox !== 0 || ly === ky)) lx += lx < kx ? 1 : -1; else if (ly !== ky) ly += ly < ky ? 1 : -1; else lx += lx < kx ? 1 : -1; } })();
+    (function () { var lx = c.dx + c.ox, ly = c.dy + c.oy, kx = goal.x, ky = goal.y, t = 0; while ((lx !== kx || ly !== ky) && t++ < 30) { used[ly * n + lx] = 1; if (lx !== kx && (c.ox !== 0 || ly === ky)) lx += lx < kx ? 1 : -1; else if (ly !== ky) ly += ly < ky ? 1 : -1; else lx += lx < kx ? 1 : -1; } })();
     var wallT = []; for (y = c.y; y < c.y + c.h; y++) for (x = c.x; x < c.x + c.w; x++) { if (!freeT(x, y) || nearDoor(x, y)) continue; var side = y === c.y ? 0 : x === c.x ? 1 : y === c.y + c.h - 1 ? 2 : x === c.x + c.w - 1 ? 3 : -1; if (side >= 0) wallT.push([x, y, side]); }
     rng.shuffle(wallT);
     rc.wall.forEach(function (id) { if (!R3.propFn(id)) return; var far = !D.ROOMS.low.test(id); for (var i = 0; i < wallT.length; i++) { var t = wallT[i]; if (t[3] || (far && t[2] >= 2) || !freeT(t[0], t[1])) continue; var fv = [[0, 1], [1, 0], [0, -1], [-1, 0]][t[2]], fx = t[0] + fv[0], fy = t[1] + fv[1];
         if (R3.PROP_SOLID[id]) { if (!inside(fx, fy) || F.block[fy * n + fx]) continue; var lone = 0; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var q = (t[1] + d[1]) * n + t[0] + d[0]; if (F.block[q] && !F.wall[q]) lone++; }); if (lone > 1) continue; used[fy * n + fx] = used[fy * n + fx] || 2; }
         t[3] = 1; put(id, t[0], t[1], (D.ROOMS.rotFor[t[2]] + (D.ROOMS.flip[id] ? 2 : 0)) % 4); break; } });
     var cx = c.x + (c.w >> 1), cy = c.y + (c.h >> 1), mids = [[cx, cy], [cx - 1, cy], [cx + 1, cy], [cx, cy - 1], [cx, cy + 1], [cx - 2, cy], [cx + 2, cy]];
-    (rc.mid || []).forEach(function (id) { if (!R3.propFn(id)) return; for (var i = 0; i < mids.length; i++) { var m = mids[i]; if (m[0] <= c.x || m[1] <= c.y || m[0] >= c.x + c.w - 1 || m[1] >= c.y + c.h - 1 || used[m[1] * n + m[0]] || !freeT(m[0], m[1]) || nearDoor(m[0], m[1])) continue; var crowd = 0; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { if (F.block[(m[1] + d[1]) * n + m[0] + d[0]]) crowd++; }); if (crowd) continue; put(id, m[0], m[1], rng.int(0, 1)); break; } });
+    (rc.mid || []).forEach(function (id) { if (!R3.propFn(id) || (pre.put && /table/.test(id))) return; for (var i = 0; i < mids.length; i++) { var m = mids[i]; if (m[0] <= c.x || m[1] <= c.y || m[0] >= c.x + c.w - 1 || m[1] >= c.y + c.h - 1 || used[m[1] * n + m[0]] || !freeT(m[0], m[1]) || nearDoor(m[0], m[1])) continue; var crowd = 0; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { if (F.block[(m[1] + d[1]) * n + m[0] + d[0]]) crowd++; }); if (crowd) continue; put(id, m[0], m[1], rng.int(0, 1)); break; } });
     (rc.soft || []).forEach(function (id) { if (!R3.propFn(id) || R3.PROP_SOLID[id]) return; for (var t = 0; t < 24; t++) { var sx = rng.int(c.x + 1, c.x + c.w - 2), sy = rng.int(c.y + 1, c.y + c.h - 2), q = sy * n + sx; if (F.wall[q] || F.block[q] || used[q] === 1 || nearDoor(sx, sy)) continue; put(id, sx, sy, rng.int(0, 3)); break; } });
     /* whoever lives here must be reachable from the door: if a piece of furniture is in the way, it goes */
-    var reach = function () { var seen = {}, st = [[c.dx, c.dy]], k = 0; seen[c.dy * n + c.dx] = 1; while (k < st.length) { var a = st[k++]; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var ax = a[0] + d[0], ay = a[1] + d[1], q = ay * n + ax; if (!inside(ax, ay) || seen[q] || F.wall[q] || F.block[q]) return; seen[q] = 1; st.push([ax, ay]); }); } return !!seen[fl(keepSpot.y) * n + fl(keepSpot.x)]; };
+    var reach = function () { var seen = {}, st = [[c.dx, c.dy]], k = 0; seen[c.dy * n + c.dx] = 1; while (k < st.length) { var a = st[k++]; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var ax = a[0] + d[0], ay = a[1] + d[1], q = ay * n + ax; if (!inside(ax, ay) || seen[q] || F.wall[q] || F.block[q]) return; seen[q] = 1; st.push([ax, ay]); }); } return !!seen[goal.y * n + goal.x]; };
+    solids = solids.filter(function (q) { return !(pre.put || []).some(function (z) { return z[1] === fl(q.x) && z[2] === fl(q.y); }); });   /* the table itself is never the thing that goes */
     while (!reach() && solids.length) { var s = solids.pop(); F.block[fl(s.y) * n + fl(s.x)] = 0; var ix = F.props.indexOf(s); if (ix >= 0) F.props.splice(ix, 1); if (s.ltR) { var li = F.lights.indexOf(s.ltR); if (li >= 0) F.lights.splice(li, 1); } }
     return solids.length; }
   /* a room cut out of solid rock beside somewhere you can already stand (after lairs.js), but never with its door beside furniture, a thing or another door */
@@ -187,9 +188,11 @@
   function buildDen(F, q, rng) { var def = D.NPC[q.id], den = D.DENS[q.id], rc = den && R[den.rc]; if (!def || !den || !rc) return null; var S = D.DENS_CFG.size, big = (rc.wall.length + (rc.mid || []).length) > 6 ? 1 : 0, sz = S[big];
     var c = carve(F, rng, sz[0] + rng.int(0, 1), sz[1] + rng.int(0, 1), D.DENS_CFG.minD) || carve(F, rng, S[0][0], S[0][1], 5); if (!c) return null; var n = F.n;
     var kx = c.ox > 0 ? c.x + c.w - 2 : c.ox < 0 ? c.x + 1 : c.x + (c.w >> 1), ky = c.oy > 0 ? c.y + c.h - 2 : c.oy < 0 ? c.y + 1 : c.y + (c.h >> 1);
+    /* v0.37: one who sits at a table sits on its far side, facing the door, with an empty chair on the near side for whoever comes in */
+    var pre = null; if (den.table) { var tx = c.x + (c.w >> 1), ty = c.y + (c.h >> 1); kx = tx + c.ox; ky = ty + c.oy; pre = { put: [[den.table, tx, ty, c.ox !== 0 ? 1 : 0], ['chair', kx, ky, 0], ['chair', tx - c.ox, ty - c.oy, 0]], laneTo: { x: tx - c.ox, y: ty - c.oy } }; q.seated = 1; q.tableAt = [tx, ty]; }
     q.x = kx + 0.5; q.y = ky + 0.5; q.den = q.id; q.fixed = 1; c.kind = 'den'; c.den = q.id; if (q.id === 'prisoner') q.chained = 1;   /* in a pen, in irons */
     c.door.state = den.door === 'open' ? 'open' : 'closed'; c.door.bars = den.door === 'bars'; c.door.key = null; c.door.pick = 0; c.door.found = true; c.door.den = q.id;
-    furnish(F, c, rc, rng, q);
+    furnish(F, c, rc, rng, q, pre); if (pre && D.SEATS && D.SEATS.setChairs) D.SEATS.setChairs(F);
     var d = { id: q.id, rc: den.rc, x: c.x, y: c.y, w: c.w, h: c.h, dx: c.dx, dy: c.dy }; F.dens.push(d); return d; }
 
   /* where no room can be cut (a cave, open country) they make camp where they stand: a fire, a bedroll, a few of their things. Nothing that could close a passage. */
@@ -203,6 +206,7 @@
     var want = ['campfire', 'bedroll'].concat((rc.soft || []).filter(function (id) { return !R3.PROP_SOLID[id]; }).slice(0, 3)), solid = rc.wall.concat(rc.mid || []).filter(function (id) { return R3.PROP_SOLID[id] && D.ROOMS.low.test(id); }).slice(0, 2);
     want.forEach(function (id) { for (var i = 0; i < ring.length; i++) if (clearT(ring[i][0], ring[i][1]) && Math.abs(ring[i][0] - cx) + Math.abs(ring[i][1] - cy) > 1) { put(id, ring[i][0], ring[i][1]); break; } });
     solid.forEach(function (id) { for (var i = 0; i < ring.length; i++) if (clearT(ring[i][0], ring[i][1]) && open8(ring[i][0], ring[i][1]) && Math.abs(ring[i][0] - cx) + Math.abs(ring[i][1] - cy) > 1) { put(id, ring[i][0], ring[i][1]); break; } });
+    if (den.table) { var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]], di; for (di = 0; di < 4; di++) { var tx2 = cx + dirs[di][0], ty2 = cy + dirs[di][1], gx2 = cx + dirs[di][0] * 2, gy2 = cy + dirs[di][1] * 2; used[cy * n + cx] = 0; if (clearT(tx2, ty2) && open8(tx2, ty2) && clearT(gx2, gy2)) { put(den.table, tx2, ty2); put('chair', gx2, gy2); if (R3.propFn('chair')) { F.props.push({ id: 'chair', v: 0, x: cx + 0.5, y: cy + 0.5, rot: 0, den: 1 }); } q.seated = 1; used[cy * n + cx] = 1; break; } used[cy * n + cx] = 1; } if (D.SEATS && D.SEATS.setChairs) D.SEATS.setChairs(F); }
     if (!k) return null; q.den = q.id; q.fixed = 1; q.camp = 1; var d = { id: q.id, rc: den.rc, camp: 1, x: cx - 2, y: cy - 2, w: 5, h: 5, dx: cx, dy: cy }; F.dens.push(d); return d; }
 
   var gen0 = COY.genFloor;
