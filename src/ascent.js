@@ -36,6 +36,16 @@
   var ri0 = g.randItem; g.randItem = function () { var it = ri0.apply(g, arguments), d = it && D.ITEMS[it.k], t = g.F && g.F.tier || 0;
     if (d && t > 0 && (d.cls === 'weapon' || d.cls === 'armor') && !(it.buc < 0) && !d.stack && g.rng() < Math.min(AS.finer[1], t * AS.finer[0])) { it.ench = (it.ench || 0) + 1 + (g.rng() < AS.finer[2] * Math.min(1, t / 10) ? 1 : 0); }
     return it; };
+  /* v0.33: the trades that start weakest start a little less weak. Not kit (the kit is bare by design): a few points of life for a harder
+     upbringing, and for two of them an edge kept on the one weapon. Fighters and the two kinds of sorcerer are as they were. */
+  D.START_BOOST = { barter: { hp: 10, ench: 1 }, acuity: { hp: 10 }, rogue: { hp: 8, ench: 1 }, ranged: { hp: 6 }, fishing: { hp: 5 } };
+  var stA = g.start; g.start = function () { var r = stA.apply(g, arguments), p = g.p, B = p && g.school && D.START_BOOST[g.school.id]; if (!B) return r;
+    var L = g.F && g.F.jail && g.F.jail.locker, all = p.inv.concat(L && L.items ? L.items : []);
+    if (B.hp) p.hpBonus = (p.hpBonus || 0) + B.hp;
+    if (B.ench && p.eq.weapon) p.eq.weapon.ench = Math.max(p.eq.weapon.ench || 0, B.ench);
+    if (B.ammo) all.forEach(function (it) { if (it && D.ITEMS[it.k] && D.ITEMS[it.k].cls === 'ammo') it.q = (it.q || 1) + B.ammo; });
+    (B.items || []).forEach(function (k) { var it = g.mkItem(k, { buc: 0 }); it.buc = 0; it.bknown = true; g.give(it, true); });
+    g.recalc(); p.hp = p.d.maxHp; return r; };
   var lu0 = g.levelUp; g.levelUp = function (quiet) { var p = g.p, l0 = p ? p.lvl : 0, r = lu0.apply(g, arguments); if (!p || p.lvl <= l0) return r;
     var L = p.lvl, grew = [];
     if (L % AS.prime === 0) { var k = g.leanAttr(); if ((p.attrs[k] || 0) < 18) { p.attrs[k] = (p.attrs[k] || 0) + 1; grew.push(nameOf(k)); } }

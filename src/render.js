@@ -162,7 +162,7 @@
     R3.slow = undefined; g.drawHud(ctx); g.drawOverlays(ctx);
   };
   function UI_ok() { var u = COY.ui; return u.my > 24 && u.my < g.HUD_Y && u.mx > 0 && u.mx < W; }
-  function objName(o) { return o.type === 'portal' ? (o.stair ? (o.kind === 'up' ? 'Stair up to ' : 'Stair down to ') : o.kind === 'up' ? 'Ladder up to ' : o.kind === 'down' ? 'Ladder down to ' : o.kind === 'secret' ? 'Hidden trapdoor to ' : 'Way to ') + g.portalName(o) + (o.open ? '' : ' (barred)') : o.type === 'chest' ? (o.open ? 'empty chest' : 'chest') : o.type === 'grave' ? 'grave of ' + o.bones.name : o.type; }
+  function objName(o) { return o.type === 'portal' && o.entry ? o.entry + ' ' + g.portalName(o) : o.type === 'portal' ? (o.stair ? (o.kind === 'up' ? 'Stair up to ' : 'Stair down to ') : o.kind === 'up' ? 'Ladder up to ' : o.kind === 'down' ? 'Ladder down to ' : o.kind === 'secret' ? 'Hidden trapdoor to ' : 'Way to ') + g.portalName(o) + (o.open ? '' : ' (barred)') : o.type === 'chest' ? (o.open ? 'empty chest' : 'chest') : o.type === 'grave' ? 'grave of ' + o.bones.name : o.type; }
   g.objName = objName;
   g.renderStats = function () { return { chunks: chunkN, pool: pool.n }; };
 })(typeof window !== 'undefined' ? window : globalThis);

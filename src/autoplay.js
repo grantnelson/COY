@@ -35,15 +35,17 @@
       { id: 'press', n: 'Press on', on: 'Takes the way onward when done here.', off: 'Stops when this level is explored.' },
       { id: 'trade', n: 'Trade', on: 'Sells what he has outgrown; buys food, water, bandages, draughts, better arms.', off: 'Walks past every merchant.' },
       { id: 'band', n: 'Gather a band', on: 'Frees prisoners to fight beside him, takes up with crooks, buys goblins.', off: 'Goes alone.' },
+      { id: 'side', n: 'Side areas', on: 'Goes into side areas he passes and comes out again. Never a contaminated one.', off: 'Walks past every side door.' },
       { id: 'again', n: 'Begin again', on: 'When he dies, a new quickplay begins and he goes on alone.', off: 'When he dies, it ends there.' }],
-    groups: [['In a fight', ['warn', 'bold']], ['On the way', ['loot', 'keys', 'press']], ['Among people', ['trade', 'band']], ['When he dies', ['again']]],
-    def: { warn: 1, bold: 0, loot: 1, keys: 1, press: 0, trade: 1, band: 1, again: 0 },
+    groups: [['In a fight', ['warn', 'bold']], ['On the way', ['loot', 'keys', 'press', 'side']], ['Among people', ['trade', 'band']], ['When he dies', ['again']]],
+    def: { warn: 1, bold: 0, loot: 1, keys: 1, press: 0, trade: 1, band: 1, again: 0, side: 0 },
+    bandHp: 0.55, packFull: 28, idle: 20,   /* v0.33: the pack is sorted at this many things (it holds 30); seconds of nothing done before he drops what he is set on */
     bandMax: 4,           /* companions he will gather; past this a freed prisoner is told to run */
     again: 6, card: 3,    /* seconds a death is shown before the next sentence; seconds an opening card or a sign is left up before he puts it by */
     hear: [12, 4.5],      /* tiles at which something out of sight is heard, in still air: one that is coming for him, one that is merely moving */
     fleeHp: 0.3,          /* careful: below this share of health, get out */
     potionHp: 0.42,       /* drink a known healing draught below this */
-    restHp: [0.78, 0.4],  /* rest below this when nothing is near: careful, bold */
+    restHp: [0.88, 0.45], /* rest below this when nothing is near: careful, bold (v0.33: was 0.78, 0.4: he goes into the next fight nearer whole) */
     eat: 320, drink: 260, /* hunger and thirst at which it eats and drinks */
     kite: [0.8, 3.0],     /* with a bow or a spell: once he is opening the distance he opens it this much further than he needs; and for this many seconds at most before he turns and looses */
     flee: [6, 20],        /* seconds he will run before he turns and fights, and seconds before he will run again */
@@ -61,7 +63,7 @@
   function set() { var s = COY.settings.auto; if (!s) { s = COY.settings.auto = {}; } AU.toggles.forEach(function (t) { if (s[t.id] === undefined) s[t.id] = AU.def[t.id]; }); if (AU.speeds.indexOf(s.speed) < 0) s.speed = 1; return s; }
   g.autoSet = set;
   var au = g.auto = { on: false, open: false, state: '', why: '', said: -99, flash: 0 };
-  function fresh() { au.spent = false; au.locks = false; au.prayed = 0; au.creepOf = null; au.chokeBan = au.fleeBan = au.kiteBan = -9; au.goal = null; au.crumbs = []; au.bad = {}; au.planT = -9; au.stuckT = 0; au.sx = au.sy = -99; au.kiting = false; au.windAt = -9; au.windOf = null; au.floor = g.F && g.F.id; au.lost = 0; au.done = false; au.heardAt = -99; au.backAt = 0; au.erOf = null; }
+  function fresh() { if (au.blkF && au.blkF !== g.F) { plates(false, au.blkF); au.blkF = null; } au.spent = false; au.locks = false; au.prayed = 0; au.creepOf = null; au.chokeBan = au.fleeBan = au.kiteBan = -9; au.goal = null; au.crumbs = []; au.bad = {}; au.planT = -9; au.stuckT = 0; au.sx = au.sy = -99; au.kiting = false; au.windAt = -9; au.windOf = null; au.floor = g.F && g.F.id; au.lost = 0; au.done = false; au.heardAt = -99; au.backAt = 0; au.erOf = null; au.pg = null; au.outBan = -9; au.unstuck = 0; }
   fresh();
   /* a new life, or a loaded one: nothing he was timing in the last one means anything now */
   function reset() { var keep = { on: 1, open: 1, state: 1, why: 1, flash: 1, dist: 1, q: 1, fm: 1, runs: 1 }, k; for (k in au) if (!keep[k]) delete au[k]; au.on = false; au.state = ''; au.why = ''; au.said = -99; fresh(); }
@@ -70,11 +72,11 @@
   function known() { g.foes.forEach(function (e) { if (!e.dead && g.canSee(e)) e._auS = 1; }); }
   /* begun again, he gives another chance to everything he had given up on: you may have moved him, or cleared what stopped him */
   function scrub() { var F = g.F, k, wipe = function (o) { if (!o) return; o._auSkip = 0; o._auTry = 0; o._auIgn = 0; o._auWay = 0; o._auGone = 0; o._auAt = null; o._auFrom = null; }; if (!F) return; g.foes.forEach(wipe); F.items.forEach(wipe); (F.gold || []).forEach(wipe); F.objs.forEach(wipe); F.portals.forEach(wipe); for (k in F.doors) wipe(F.doors[k]); F._auBoss = F._auBoss ? 1 : 0; }
-  g.autoplay = function (on, why) { if (on === undefined) on = !au.on; if (on === au.on) return au.on;
+  g.autoplay = function (on, why) { if (on === undefined) on = !au.on; if (on === au.on) return au.on; if (!on) { plates(false); if (au.blkF && au.blkF !== g.F) plates(false, au.blkF); }
     if (on) { if (!g.p || g.run.over) return false; au.on = true; au.why = ''; au.state = 'starting'; fresh(); scrub(); known(); g.log('Autoplay: the hero goes on alone. (Move, or press ' + AU.key.toUpperCase() + ', to take over.)', '#e8c66a'); if (A.fx) A.fx('lever'); }
     else { au.on = false; au.state = ''; au.why = why || ''; var p = g.p; if (p) { p.path = null; p.tgt = null; } g.moveV = null; if (why) { g.log('Autoplay stops: ' + why, '#ffb060'); au.flash = 2.5; } }
     return au.on; };
-  function stop(why, alarm) { g.autoplay(false, why); if (alarm && A.fx) A.fx('bolt'); return true; }
+  function stop(why, alarm) { plates(false); g.autoplay(false, why); if (alarm && A.fx) A.fx('bolt'); return true; }
 
   // ------------------------------------------------------------------ what it can see, and what it thinks of it
   function alive(e) { return e && !e.dead && !e.tame && !e.gone; }
@@ -107,7 +109,7 @@
   function fair(e) { return (e.aware >= 2 && !e.st.sleep && e._d < 2.2 && g.F.los(g.p.x, g.p.y, e.x, e.y)) || (!e._auSkip && !(e._auIgn > g.run.time)); }
   // ------------------------------------------------------------------ moving without a path: one step, by hand
   function clearAt(x, y) { var F = g.F, i = fl(y) * F.n + fl(x); if (!F.free(x, y, 0.3)) return false; if (F.deep && F.deep[i] && g.canSwim && !g.canSwim()) return false; return !peril(i); }
-  function peril(i) { var F = g.F, P = F.perils, k; if (!P) return false; for (k = 0; k < P.length; k++) { var q = P[k]; if (q.gone || !q.seen || !/lava|vent|telepad|fairyring|boulder/.test(q.type)) continue; if (fl(q.y) * F.n + fl(q.x) === i) return true; } return false; }
+  function peril(i) { var F = g.F, P = F.perils, k; if (!P) return false; for (k = 0; k < P.length; k++) { var q = P[k]; if (!q.gone && q.type === 'boulder' && q.armed && fl(q.py) * F.n + fl(q.px) === i && F.seen[i]) return true; if (q.gone || !q.seen || !/lava|vent|telepad|fairyring|boulder/.test(q.type)) continue; if (fl(q.y) * F.n + fl(q.x) === i) return true; } return false; }
   /* a step directly away from a point, or as near to directly away as the room allows */
   function away(x, y, far) { var p = g.p, a0 = Math.atan2(p.y - y, p.x - x), turns = [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9], i; for (i = 0; i < turns.length; i++) { var a = a0 + turns[i], vx = cos(a), vy = sin(a); if (clearAt(p.x + vx * 0.55, p.y + vy * 0.55) && (!far || clearAt(p.x + vx * 1.1, p.y + vy * 1.1))) { g.moveV = { x: vx, y: vy }; p.path = null; p.tgt = null; return true; } } return false; }
   function toward(e) { var p = g.p, d = g.dist(e, p) || 1; g.moveV = { x: (e.x - p.x) / d, y: (e.y - p.y) / d }; p.path = null; p.tgt = null; }
@@ -145,7 +147,7 @@
     if (hot) return false;
     /* the books that came out of his own locker: until they are read he knows nothing of what he studied */
     it = p.inv.filter(function (q) { return q.own && D.ITEMS[q.k].cls === 'book'; })[0]; if (it && !nearThreat(8) && (it._auTry = (it._auTry || 0) + 1) < 4) { au.state = 'reading his own book'; g.useItem(it); return true; }
-    if (p.st.bleed) { it = g.findItem('bandage'); if (it) { au.state = 'binding a wound'; g.useItem(it); return true; } }
+    if (p.st.bleed || (p.hp < d.maxHp * AU.bandHp && !nearThreat(9) && g.run.time - (au.bandT || -9) > 2.5)) { it = g.findItem('bandage'); if (it) { au.bandT = g.run.time; au.state = 'binding a wound'; g.useItem(it); return true; } }   /* v0.33: a bandage mends as well as staunches: used when he is well down and nothing is near */
     if (p.nut < AU.eat) { it = p.inv.filter(function (q) { return D.ITEMS[q.k].cls === 'food' && !(q.bknown && q.buc < 0); })[0]; if (it && g.run.time - (au.ateT || -9) > 4) { au.ateT = g.run.time; au.state = 'eating'; g.useItem(it); return true; } }
     if (p.water !== undefined && p.water < AU.drink) { it = p.inv.filter(function (q) { var dd = D.ITEMS[q.k]; return dd.drink || q.k === 'water'; })[0]; if (it && g.run.time - (au.drankT || -9) > 4) { au.drankT = g.run.time; au.state = 'drinking'; g.useItem(it); return true; } }
     /* rest: only with nothing after him, only if he will not starve doing it */
@@ -175,8 +177,9 @@
     var canRun = mySpeed() > fast * 1.2 || near._d > 6, now = g.run.time, bad = p.hp < p.d.maxHp * AU.fleeHp || odds(close.length ? close : [near]) > (now - (au.backAt || -9) < 1 ? 1.0 : 1.25);   /* v0.30: once falling back, he does not turn about the moment the odds are a hair better */
     if (bad && canRun && !(au.fleeBan > now)) { if (!(au.fleeFrom > now - AU.flee[0] - 1)) au.fleeFrom = now; if (now - au.fleeFrom > AU.flee[0]) { au.fleeBan = now + AU.flee[1]; bad = false; } } else bad = false;
     /* 1. a blow is beginning within reach of him: get out from under it */
-    var wind = null; for (i = 0; i < hot.length; i++) { var e = hot[i]; if (!shooter(e) && e.wind > 0 && !helpless(e) && !e.st.fear && !stale(e) && e._d <= foeReach(e) + 0.55 && canDodge(e)) { wind = e; break; } }
-    if (wind) { if (au.windOf !== wind || g.run.time - au.windAt > 1.2) { au.windOf = wind; au.windAt = g.run.time; } if (g.run.time - au.windAt >= AU.react) { au.state = 'stepping out from under ' + wind.def.n; if (au.outOf === wind && now - au.outAt < 0.18 && au.outV && clearAt(p.x + au.outV.x * 0.55, p.y + au.outV.y * 0.55)) { g.moveV = { x: au.outV.x, y: au.outV.y }; p.path = null; p.tgt = null; return true; } if (away(wind.x, wind.y)) { au.outOf = wind; au.outAt = now; au.outV = { x: g.moveV.x, y: g.moveV.y }; return true; } } else { wait(); return true; } }
+    var wind = null; for (i = 0; i < hot.length; i++) { var e = hot[i]; if (!shooter(e) && e.wind > 0 && !helpless(e) && !e.st.fear && !stale(e) && e._d <= foeReach(e) + 0.55 && canDodge(e)) { wind = e; break; } } if (au.outBan > g.run.time) wind = null;
+    if (wind) { if (au.windOf !== wind || g.run.time - au.windAt > 1.2) { au.windOf = wind; au.windAt = g.run.time; } if (g.run.time - au.windAt >= AU.react) { if (!au.outSince || now - (au.outLast || -9) > 1) au.outSince = now; au.outLast = now; if (now - au.outSince > 3) { au.outBan = now + 4; au.outSince = null; }   /* v0.33: three seconds of nothing but stepping aside is enough: he stands and trades blows a while */
+      au.state = 'stepping out from under ' + wind.def.n; if (au.outOf === wind && now - au.outAt < 0.18 && au.outV && clearAt(p.x + au.outV.x * 0.55, p.y + au.outV.y * 0.55)) { g.moveV = { x: au.outV.x, y: au.outV.y }; p.path = null; p.tgt = null; return true; } if (away(wind.x, wind.y)) { au.outOf = wind; au.outAt = now; au.outV = { x: g.moveV.x, y: g.moveV.y }; return true; } } else { wait(); return true; } }
     /* 2. hurt, or outmatched: go back the way he came, if he can outpace them */
     if (bad) { au.state = p.hp < p.d.maxHp * AU.fleeHp ? 'getting out, hurt' : 'falling back: too many'; if (retreat(hot)) { au.backAt = now; return true; } au.fleeBan = now + AU.flee[1]; }
     /* 3. with a bow or a spell: keep the distance and loose. A shot is safe if it is away before the nearest blade can be on him. If it is
@@ -216,9 +219,12 @@
   // ------------------------------------------------------------------ taking things
   function jailKit() { var F = g.F, p = g.p, LK = F.jail && F.jail.locker, C = F.jail && F.jail.c; if (!LK || LK.open || !C) return false; if (p.x > C.x && p.y > C.y && p.x < C.x + C.w && p.y < C.y + C.h) return false; if (nearThreat(6)) return false;
     au.state = 'fetching his things from the locker'; if (g.dist(LK.at, p) < 1.2 || g.dist(LK, p) < 1.7) { g.openLocker(); p.path = null; return true; } if (p.path && p.path.au === 'locker') return true; if (go(LK.at.x, LK.at.y, null, 0.6)) { p.path.au = 'locker'; return true; } return false; }
-  function loot(R) { var p = g.p, F = g.F, s = set(), best = null, bd = R || AU.lootR, i;
+  function loot(R) { var p = g.p, F = g.F, s = set(), best = null, bd = R || AU.lootR, i, full = p.inv.length >= 30, low = 1e9;
     if (p.d.burden) return false;
-    for (i = 0; i < F.items.length; i++) { var q = F.items[i], it = q.it; if (q._auSkip || it.shop || it.owner || (it.bknown && it.buc < 0)) continue; if (!F.seen[fl(q.y) * F.n + fl(q.x)]) continue; var d = g.dist(q, p); if (d < bd) { bd = d; best = q; } }
+    /* v0.33: with the pack full, a thing is only picked up if it joins a heap he already carries, or is worth more than the least of what he has (which tidy() will then put down) */
+    if (p.inv.length >= AU.packFull) p.inv.forEach(function (x) { if (!g.slotOf(x)) low = Math.min(low, keepV(x)); });
+    function room(it) { if (p.inv.length < AU.packFull) return true; var d = idef(it); if ((d.stack || /potion|scroll|food|gem/.test(d.cls)) && p.inv.some(function (o) { return o.k === it.k && o.buc === it.buc && !!o.bknown === !!it.bknown && !g.slotOf(o); })) return true; return !full && keepV(it) > low + 5; }
+    for (i = 0; i < F.items.length; i++) { var q = F.items[i], it = q.it; if (q._auSkip || it.shop || it.owner || (it.bknown && it.buc < 0)) continue; if (!F.seen[fl(q.y) * F.n + fl(q.x)]) continue; if (!room(it)) { q._auSkip = 1; continue; } var d = g.dist(q, p); if (d < bd) { bd = d; best = q; } }
     for (i = 0; i < F.objs.length; i++) { var o = F.objs[i]; if (o.type !== 'chest' || o.open || o.gone || o._auSkip) continue; if (!F.seen[fl(o.y) * F.n + fl(o.x)]) continue; var d2 = g.dist(o, p) + 1; if (d2 < bd) { bd = d2; best = o; } }
     var gold = F.gold || []; for (i = 0; i < gold.length; i++) { var gq = gold[i]; if (gq._auSkip || !F.seen[fl(gq.y) * F.n + fl(gq.x)]) continue; var d3 = g.dist(gq, p); if (d3 < bd) { bd = d3; best = gq; } }
     if (!best) return false;
@@ -318,6 +324,46 @@
     if (!c._auPA) c._auPA = now; if (now - c._auPA > 12) { c._auNoParley = 1; return false; }
     au.state = 'going to buy the ' + c.def.n; p.sneak = !p.mount && c.aware < 2;   /* quietly: one that has marked him as prey listens less well */ if (p.path && p.path.au === c && now - (c._auPT || -9) < 0.4) return true;
     if (go(c.x, c.y, null, 1.1)) { p.path.au = c; c._auPT = now; return true; } c._auNoParley = 1; return false; }
+  // ------------------------------------------------------------------ v0.33: his pack. What is kept, what is dropped, what is put on
+  /* How much a thing in the pack is worth keeping, 0 to 100. Under 10 is junk. */
+  function keepV(it) { var d = idef(it), p = g.p, cls = d.cls; if (g.slotOf(it)) return 100; if (it.bknown && it.buc < 0) return 1; if (cls === 'key' || it.own || it.gift) return 90;
+    if (it.k === 'lockpick' || it.k === 'skeletonkey') return 70;
+    if (cls === 'food') return count(function (q) { return idef(q).cls === 'food'; }) <= 5 ? 45 : 9;
+    if (drinkK(it) || it.k === 'water') return count(drinkK) <= 4 ? 45 : 9;
+    if (it.k === 'bandage') return 50; if (cls === 'potion') return healK(it) ? 60 : 30; if (cls === 'wand') return 40; if (cls === 'scroll' || cls === 'ring' || cls === 'amulet' || cls === 'gem') return 32; if (cls === 'book') return 28;
+    if (cls === 'ammo') { var am = g.weaponDef && g.weaponDef().ranged; return it.k === am ? 55 : 4; }
+    var s = slotFor(it); if (s) { if (d.thrown) return 14; var cur = p.eq[s]; if (!cur) return 50; if (s === 'weapon' && !sameKind(it, cur)) return d.ranged || bow() ? 6 : 12; return worth(it) > worth(cur) ? 52 : 5; }
+    if (cls === 'tool') return 22; return 12; }
+  AU.keepV = function (it) { return keepV(it); };
+  function wt(it) { var w = idef(it).w; return (w === undefined ? 1 : w) * (it.q >= 1 ? it.q : 1); }
+  function dropIt(it, why) { var F = g.F, nm = g.itemName(it); if (!g.drop(it)) { it._auKeep = 1; return false; } F.items.forEach(function (q) { if (q.it === it || (q.it && q.it.k === it.k && g.dist(q, g.p) < 1.2)) q._auSkip = 1; }); g.log('Autoplay: drops the ' + nm + ' (' + why + ').', '#e8c66a'); return true; }
+  /* burdened, or the pack nearly full: the least worth keeping goes, and is not picked up again */
+  function tidy() { var p = g.p, now = g.run.time; if (now - (au.tidyT || -9) < 0.6 || nearThreat(7)) return false; var full = p.inv.length >= AU.packFull, bur = p.d.burden > 0; if (!full && !bur) return false;
+    var c = p.inv.filter(function (it) { return !g.slotOf(it) && !it._auKeep; }).map(function (it) { return { it: it, v: keepV(it), w: wt(it) }; }); if (!c.length) return false;
+    c.sort(function (a, b) { return bur ? (a.v / Math.max(0.2, a.w)) - (b.v / Math.max(0.2, b.w)) : a.v - b.v; }); var w = c[0]; if (w.v >= (bur ? 46 : 31)) return false;
+    au.tidyT = now; au.state = 'sorting his pack'; return dropIt(w.it, bur ? 'too heavy' : 'no room'); }
+  /* something better than what he wears, in his pack: on it goes. What he does not know to be safe he tries only if it is much better. */
+  function gearUp() { var p = g.p, now = g.run.time; if (now - (au.gearT || -9) < 1.5 || nearThreat(8) || p.act) return false; au.gearT = now;
+    for (var i = 0; i < p.inv.length; i++) { var it = p.inv[i], s = slotFor(it), d = idef(it); if (!s || g.slotOf(it) || it._auWorn || d.thrown || (it.bknown && it.buc < 0)) continue; var cur = p.eq[s]; if (!better(it)) continue;
+      if (!(it.bknown && it.buc >= 0) && cur && worth(it) < worth(cur) * 1.5) continue; if (cur && cur.bknown && cur.buc < 0) continue;
+      it._auWorn = 1; au.state = 'putting on something better'; var nm = g.itemName(it); if (cur && !g.equip(cur)) continue; if (g.equip(it)) { g.log('Autoplay: takes up the ' + nm + '.', '#e8c66a'); return true; } if (cur && !g.slotOf(cur)) g.equip(cur); }
+    return false; }
+  /* v0.33: is anything getting done? Kills, finds, ground seen, coin, mending. If nothing has changed for a while, whatever he is set on is
+     dropped: the thing he is walking to, the creature he is dancing with, the trick he keeps trying. */
+  function seenN() { var F = g.F, s = F.seen, n = 0, i; for (i = 0; i < s.length; i++) if (s[i]) n++; return n; }
+  function progress() { var p = g.p, now = g.run.time, pg = au.pg; if (pg && now - pg.c < 1) return false; var st = au.state || '';
+    var cur = { k: g.run.kills, inv: p.inv.length, q: p.inv.reduce(function (a, it) { return a + (it.q || 1); }, 0), f: g.F.id, seen: seenN(), gold: p.gold, lvl: p.lvl, hp: p.hp, fh: g.foes.reduce(function (a, e) { return a + (alive(e) && onto(e) && g.dist(e, p) < 6 ? e.hp + (e.ew || 0) : 0); }, 0), t: now, c: now };   /* fh: the life left in what is on him: wearing it down is getting something done */
+    if (!pg || cur.k !== pg.k || cur.inv !== pg.inv || cur.q !== pg.q || cur.f !== pg.f || cur.seen > pg.seen + 2 || cur.gold !== pg.gold || cur.lvl !== pg.lvl || cur.hp > pg.hp + 1 || cur.fh < pg.fh - Math.max(2, Math.min(12, pg.fh * 0.03)) || (cur.fh > 0 && !pg.fh) || g.restT > 0 || p.sit || p.slp || /^(resting|reading|waiting for you|holding his ground)/.test(st)) { au.pg = cur; return false; }
+    pg.c = now; if (now - pg.t < AU.idle) return false;
+    /* twenty seconds of nothing */
+    au.pg = cur; au.unstuck = (au.unstuck || 0) + 1; (au.trail = au.trail || []).push(Math.round(now) + 's nothing done: ' + st); if (au.trail.length > 12) au.trail.shift();
+    if (p.tgt) { p.tgt._auIgn = 1; p.tgt = null; } if (p.path && p.path.au && typeof p.path.au === 'object' && p.path.au !== g.F.exit && p.path.au.type !== 'portal') { p.path.au._auSkip = 1; p.path.au._auDone = 1; } p.path = null; if (au.goal) { au.bad[au.goal.x + ',' + au.goal.y] = 1; au.goal = null; }
+    g.F.items.forEach(function (q) { if (g.dist(q, p) < 2.5) q._auSkip = 1; });
+    au.outBan = au.kiteBan = au.chokeBan = au.fleeBan = now + 12; au.holdBan = now + 40; au.backAt = 0; au.planT = -9; return true; }
+  /* v0.33: side areas. With the switch on he goes into the ones he passes (never a contaminated one), looks them over, and comes out. */
+  function sideDoor() { var F = g.F, p = g.p, W = g.run.world, best = null, bd = 1e9; if (F.byway || p.hp < p.d.maxHp * 0.7) return null;
+    F.portals.forEach(function (o) { if (!o.byway || o.taint || o.from2 || o._auDone || o._auSkip || !o.found || !F.seen[fl(o.y) * F.n + fl(o.x)]) return; var T = W.floors[o.to]; if (T && T.inited) return; var d = g.dist(o, p); if (d < bd) { bd = d; best = o; } }); return best; }
+  function sideOut() { var F = g.F; if (!F.byway) return null; return (F.exit && F.exit.open && F.exit) || F.portals.filter(function (o) { return o.to === F.byway.host; })[0] || null; }
   // ------------------------------------------------------------------ exploring: to the nearest edge of what is known
   /* a cell key is used up by the lock it opens. One is kept back for the way on, once he has seen that the way on wants one. */
   function keyCount(k) { return g.p.inv.reduce(function (a, it) { return a + (it.k === k ? (it.q || 1) : 0); }, 0); }
@@ -397,16 +443,27 @@
       var d = g.dist(e, p), quiet = /stealth|ghost|spider/.test(e.def.tags || '') ? 0.5 : 1, r = (e.aware >= 2 ? AU.hear[0] : AU.hear[1]) * hush * quiet * (e.def.big ? 1.4 : 1); if (d < r && (!found || d < found._d)) { e._d = d; found = e; } });
     if (!found) return null; found._auH = 1; var sx = (found.x - p.x) - (found.y - p.y), sy = (found.x - p.x) + (found.y - p.y), dir = COMPASS[((Math.round(Math.atan2(sy, sx) / 0.7854) % 8) + 8) % 8]; return (found.aware >= 2 ? 'something is coming from the ' : 'something is moving close by, to the ') + dir + (found.aware >= 2 ? ', out of sight.' : '.'); }
 
+  /* v0.33: an armed boulder plate in plain sight is walked round, by him and by a click of yours, if there is any way round */
+  var gt0 = g.goTo; g.goTo = function (x, y, then, stop) { var F = g.F, P = F && F.perils, held = [], i, r; if (!P || !P.length) return gt0.apply(g, arguments);
+    for (i = 0; i < P.length; i++) { var q = P[i]; if (q.type !== 'boulder' || !q.armed || q.gone) continue; var k = fl(q.py) * F.n + fl(q.px); if (!F.seen[k] || F.block[k] || (fl(x) === fl(q.px) && fl(y) === fl(q.py)) || (fl(g.p.x) === fl(q.px) && fl(g.p.y) === fl(q.py))) continue; F.block[k] = 1; held.push(k); }
+    if (!held.length) return gt0.apply(g, arguments); var nw = g.noWay; g.noWay = g.run.time; try { r = gt0.apply(g, arguments); } finally { for (i = 0; i < held.length; i++) F.block[held[i]] = 0; g.noWay = nw; }
+    return r || gt0.apply(g, arguments); };
+  /* v0.33: while he is on his own, an armed plate he has seen is as good as a wall to him: no path, no sidestep, no chase crosses it */
+  function plates(on, F0) { var F = F0 || g.F, P = F && F.perils, i; if (on) au.blkF = F; if (!P) return; for (i = 0; i < P.length; i++) { var q = P[i]; if (q.type !== 'boulder') continue; var k = fl(q.py) * F.n + fl(q.px);
+      if (on && q.armed && !q.gone && F.seen[k] && !F.block[k] && !(fl(g.p.x) === fl(q.px) && fl(g.p.y) === fl(q.py))) { F.block[k] = 1; q._auBlk = 1; } else if (q._auBlk && (!on || !q.armed)) { F.block[k] = 0; q._auBlk = 0; } } }
+  AU.plates = plates;
   // ------------------------------------------------------------------ one decision
   g.autoStep = function () { var p = g.p, F = g.F, s = set(), list, i;
     if (!p || g.run.over) { if (au.on) au.diedRun = g.run; au.on = false; return; }
     if (au.floor !== F.id) { fresh(); known(); }
     if (!F.seen[fl(p.y) * F.n + fl(p.x)] && g.look) g.look();   /* set down somewhere he has never been: he looks about him first */
     if (g.choices || g.dialog || g.shop || g.overlay) { au.state = 'waiting for you'; return; }
+    if (g.run.time - (au.plT || -9) > 0.5) { au.plT = g.run.time; plates(true); }
     crumb(); list = seen(); if (Math.hypot(p.x - (au.mx || 0), p.y - (au.my || 0)) > 0.1) { au.mx = p.x; au.my = p.y; au.mvT = g.run.time; }
     /* 1. the warning: given at once, even with his hands full */
     for (i = 0; i < list.length; i++) if (!list[i]._auS) { list[i]._auS = 1; if (s.warn) { stop(name(list[i]) + (onto(list[i]) ? ' has seen you.' : list[i].st.sleep ? ' lies asleep ahead.' : ' is in sight, and has not seen you.'), true); return; } }
     var heard = hearing(); if (heard) { if (s.warn) { stop(heard, true); return; } if (g.run.time - au.said > 12) { au.said = g.run.time; g.log('You hear ' + heard, '#c8b0e0'); } }
+    if (progress() && !p.act) { au.state = 'trying something else'; return; }   /* v0.33: looked at even in the middle of a swing: a fight that goes nowhere is all swings */
     if (p.act || p.st.sleep || p.st.stun || p.st.held || p.st.web) { au.stuckT = g.run.time; return; }   /* busy, or caught in something, is not stuck */
     /* 0. has he gone anywhere? */
     if (Math.hypot(p.x - au.sx, p.y - au.sy) > 0.35 || g.restT > 0 || p.sit || p.slp) { au.sx = p.x; au.sy = p.y; au.stuckT = g.run.time; }
@@ -429,13 +486,17 @@
       /* v0.24.1: or something that has not noticed him lies across the way: he does not stand and wait seven seconds to find that out */
       if (g.run.time - (au.mvT || 0) > 1.2) list.forEach(function (e) { if (!onto(e) && !e.def.boss && e._d < 1.6 && F.los(p.x, p.y, e.x, e.y)) { e._auWay = 1; e._auSkip = 0; e._auIgn = 0; } }); }
     if (jailKit()) return;
+    if (tidy()) return; if (gearUp()) return;   /* v0.33 */
     if (s.keys && (p.ball || p.manacled) && spare('cellkey') && g.unlockIrons && !g.lockedIn() && !nearThreat(6) && (au.ironTry = (au.ironTry || 0) + 1) < 4) { au.state = 'unlocking his irons'; if (g.unlockIrons()) return; }
     if ((s.trade || s.band) && errand(s)) return;   /* v0.30: merchants, prisoners, crooks */
     if (s.loot && loot(s.press ? AU.lootPress : AU.lootR)) return;
     /* pressing on: the way on is taken as soon as it can be. Not pressing on: every corner of the level is seen first, and then he stops. */
-    if (s.press && onward(false)) return; if (!au.on) return;
+    var inSide = !!F.byway;   /* v0.33: a side area is looked over whole, whatever Press on says; then he leaves it */
+    if (s.side && !inSide) { var sd = sideDoor(); if (sd) { if (goUse(sd, 1.5, function () { g.usePortal(sd); return true; }, 'going into a side area') ) return; sd._auSkip = 1; } }
+    if (s.press && !inSide && onward(false)) return; if (!au.on) return;
     if (explore()) return;
     if (!au.done) { au.done = true; g.log('Autoplay: there is nothing more to find on this level.', '#e8c66a'); }
+    if (inSide) { var so = sideOut(); if (so && (so._auTry || 0) < 6 && goUse(so, 1.5, function () { g.usePortal(so); return true; }, so === F.exit ? 'taking the way up out of the side area' : 'leaving the side area')) return; }
     if (!s.press) { stop('this level is explored. (Switch on Press on to have it go further.)'); return; }
     if (!onward(true) && au.on) wait(); };
 

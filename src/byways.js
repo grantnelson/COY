@@ -35,6 +35,18 @@
       say: 'Somebody has been keeping things here that are not on any ledger. They will have left something to keep them.' },
     vein: { n: 'Crystal Vein', style: 'cave', dark: 0.35, temp: [5, 11], rooms: ['nook'], roomP: 0.15, trap: 0.3, rough: 8, air: 'still', deco: [['crystal', 12], ['stalagmite', 3], ['orecart', 1]], extra: [['bat', 2], ['lurker', 1], ['gnome', 2]],
       say: 'The rock is shot through with crystal, and the crystal holds a light of its own. It is almost beautiful.' } };
+  /* v0.33: how each is come upon from the road. label: what the door is called; see: said the first time it is seen; at: what stands by it; glow: its light */
+  D.BYWAY_DOOR = {
+    quarry: { label: 'Cart rails down into the', see: 'Cart rails run off the road here and down under a timber frame. A side way.', at: ['orecart', 'scaffold', 'rock'] },
+    spring: { label: 'A warm, dripping cleft: the', see: 'Warm mist is coming out of a cleft in the rock. You can hear water. A side way.', at: ['amphora', 'crystal'], glow: [150, 220, 255, 4] },
+    collapse: { label: 'A hole in fallen stone: the', see: 'The wall has come down here, and there is a hole in the rubble a man could get through. A side way.', at: ['rock', 'rock', 'bonepile'] },
+    ossuary: { label: 'A door between two heaps of skulls: the', see: 'A low door, and a heap of skulls either side of it, stacked with care. A side way.', at: ['skullheap', 'skullheap', 'candelabra'], glow: [255, 220, 150, 3.5] },
+    cistern: { label: 'A rusted hatch under a winch: the', see: 'A winch over a rusted hatch, and the sound of a great deal of water under it. A side way.', at: ['winch', 'drainbucket'] },
+    grotto: { label: 'A fissure furred with mould: the', see: 'A fissure in the wall, furred pale with something growing. The air out of it is sweet and close. A side way.', at: ['stalagmite', 'eggsac'], glow: [190, 230, 150, 3] },
+    forge: { label: 'A soot-black iron door: the', see: 'An iron door, black with soot, warm to stand near. Braziers burn either side of it. A side way.', at: ['brazier', 'brazier', 'anvil'], glow: [255, 140, 60, 4.5] },
+    shrine: { label: 'Worn steps under a carved lintel: the', see: 'Steps worn hollow, going down under a lintel carved with a face nobody prays to now. Candles burn by it. A side way.', at: ['candelabra', 'candelabra', 'kneeler'], glow: [255, 225, 160, 4] },
+    cache: { label: 'A false wall, left ajar: the', see: 'A stack of crates, and behind it a piece of wall that is not wall. Somebody left it ajar. A side way.', at: ['crate', 'crate', 'barrel'] },
+    vein: { label: 'A crack that glitters: the', see: 'A crack in the rock, and something in it throwing light back at you in colours. A side way.', at: ['crystal', 'crystal'], glow: [200, 130, 255, 4.5] } };
   var TYPES = Object.keys(D.BYWAYS);
 
   // ------------------------------------------------------------------ the air in them
@@ -74,7 +86,7 @@
   var ALL = null; function all() { if (!ALL) { ALL = []; D.MAIN.forEach(function (a) { for (var i = 0; i < fo0(a); i++) ALL.push(a + '#' + i); }); } return ALL; }
   function gated(fid) { var a = fid.split('#')[0], i = +fid.split('#')[1], last = i === fo0(a) - 1; return last && !!(D.AREA[a].boss || D.MAIN_LOCK[a]); }
   /* the byway off this floor of the road, or null. Always the same for the same sentence. */
-  g.bywayOf = function (seed, fid) { var L = all(), h = L.indexOf(fid); if (h < 0 || fid === 'cells#0') return null; var rng = COY.RNG(COY.hashStr(seed + ':byway:' + fid));
+  g.bywayOf = function (seed, fid) { var L = all(), h = L.indexOf(fid); if (h < 0 || fid.split('#')[0] === D.MAIN[0]) return null;   /* v0.33: none off the prison cells: the first seven floors are as they always were (their storage closet apart) */ var rng = COY.RNG(COY.hashStr(seed + ':byway:' + fid));
     var has = rng() < BW.chance, ty = TYPES[fl(rng() * TYPES.length)], skip = rng() < BW.skip, taint = rng() < BW.taint, boss = rng() < BW.boss; if (!has) return null;
     var to2 = L[h + 2]; if (skip && (!to2 || gated(fid) || gated(L[h + 1]))) skip = false;
     return { host: fid, type: ty, to: ty + '@' + fid, skip: skip, skipTo: skip ? to2 : null, taint: taint, boss: boss }; };
@@ -88,10 +100,19 @@
     for (t = 0; t < 900; t++) { x = 3 + fl(rng() * (n - 6)); y = 3 + fl(rng() * (n - 6)); i = y * n + x; if (F.wall[i] || F.water[i] || F.room[i] || F.doors[i] || F.block[i] || F.d0[i] < lo || F.d0[i] > (t > 600 ? 1e9 : hi)) continue;
       ok = true; for (q = 0; q < 8 && ok; q++) { var j = (y + [0, 0, 1, -1, 1, 1, -1, -1][q]) * n + x + [1, -1, 0, 0, 1, -1, 1, -1][q]; if (F.wall[j] || F.block[j] || F.doors[j]) ok = false; } if (!ok) continue;
       if (F.objs.some(function (o) { return Math.abs(o.x - x - 0.5) + Math.abs(o.y - y - 0.5) < clear; })) continue;
+      if (F.spawn && F.spawn.foes.concat(F.spawn.npcs).some(function (b) { return Math.abs(b.x - x - 0.5) < 1.1 && Math.abs(b.y - y - 0.5) < 1.1; })) continue;
       if (Math.abs(F.start.x - x) + Math.abs(F.start.y - y) < clear) continue;
       return { x: x + 0.5, y: y + 0.5 }; } return null; }
   function addProp(F, rng, id, s) { F.props.push({ id: id, v: fl(rng() * 3), x: s.x, y: s.y, rot: fl(rng() * 4) }); if (R3.PROP_SOLID[id]) F.block[fl(s.y) * F.n + fl(s.x)] = 1; var lt = R3.PROP_LIGHT[id]; if (lt) F.lights.push({ x: s.x, y: s.y, r: lt[3], c: lt, warm: id === 'torch' || id === 'campfire' || id === 'forge' || id === 'brazier', fire: id === 'torch' || id === 'campfire' }); }
   function door(F, rng, o) { var s = spotFor(F, rng, F.pathLen * 0.25, F.pathLen * 0.85, 6) || spotFor(F, rng, 8, 1e9, 4); if (!s) return null; o.x = s.x; o.y = s.y; o.type = 'portal'; o.found = true; o.open = true; o.lock = null; o.byway = 1; F.portals.push(o); F.objs.push(o); return o; }
+  /* what stands by the door: each thing on a tile with open floor all round it, so nothing is walled in */
+  function dress(F, rng, o, ty) { var E = D.BYWAY_DOOR[ty], n = F.n; if (!E) return; o.entry = E.label; o.bwType = ty;
+    E.at.forEach(function (id) { for (var t = 0; t < 40; t++) { var a = rng() * 6.2832, r = 1.6 + rng() * 1.6, x = fl(o.x + Math.cos(a) * r), y = fl(o.y + Math.sin(a) * r), i = y * n + x, ok = x > 2 && y > 2 && x < n - 3 && y < n - 3 && !F.wall[i] && !F.water[i] && !F.room[i] && !F.doors[i] && !F.block[i], q;
+        for (q = 0; q < 8 && ok; q++) { var j = (y + [0, 0, 1, -1, 1, 1, -1, -1][q]) * n + x + [1, -1, 0, 0, 1, -1, 1, -1][q]; if (F.wall[j] || F.block[j] || F.doors[j]) ok = false; }
+        if (ok && F.spawn && (F.spawn.foes.concat(F.spawn.npcs).some(function (b) { return Math.abs(b.x - x - 0.5) < 1.1 && Math.abs(b.y - y - 0.5) < 1.1; }) || F.items.some(function (b) { return fl(b.x) === x && fl(b.y) === y; }))) ok = false;
+        if (!ok || F.objs.some(function (b) { return Math.abs(b.x - x - 0.5) < 1.2 && Math.abs(b.y - y - 0.5) < 1.2; }) || F.props.some(function (b) { return fl(b.x) === x && fl(b.y) === y; }) || Math.abs(F.start.x - x) + Math.abs(F.start.y - y) < 4) continue;
+        addProp(F, rng, id, { x: x + 0.5, y: y + 0.5 }); break; } });
+    if (E.glow) F.lights.push({ x: o.x, y: o.y, r: E.glow[3], c: E.glow, bw: 1 }); }
   var SLUDGE = R3.GIDS.indexOf('sludge'), TAINT_LIGHT = [90, 255, 130, 5.5];
   function mark(F, o) { var n = F.n, x, y; F.lights.push({ x: o.x, y: o.y, r: TAINT_LIGHT[3], c: TAINT_LIGHT, taint: 1 });
     for (y = fl(o.y) - 2; y <= fl(o.y) + 2; y++) for (x = fl(o.x) - 2; x <= fl(o.x) + 2; x++) { var i = y * n + x; if (x > 0 && y > 0 && x < n - 1 && y < n - 1 && !F.wall[i] && !F.water[i] && Math.hypot(x + 0.5 - o.x, y + 0.5 - o.y) < 2.4 && SLUDGE >= 0) { F.ground[i] = SLUDGE; if (F.gcol && !F.gcol[SLUDGE]) F.gcol[SLUDGE] = [70, 120, 60]; } } }
@@ -103,7 +124,7 @@
       if (b.taint) { for (var k2 = 0; k2 < BW.taintLoot; k2++) { var s2 = F.randSpot(rng, 8); F.items.push({ x: s2.x, y: s2.y, roll: null, keep: 1 }); } F.portals.forEach(function (o) { if (o.to === host) { o.taint = 1; mark(F, o); } }); for (var k3 = 0; k3 < 5; k3++) { var s3 = F.randSpot(rng, 5); F.lights.push({ x: s3.x, y: s3.y, r: 4.5, c: TAINT_LIGHT, taint: 1 }); } }
       return F; }
     if (D.MAIN.indexOf(aid) < 0 || fid === run.startFid) return F;
-    var b1 = g.bywayOf(seed, fid); if (b1) { var o1 = door(F, rng, { to: b1.to, kind: 'door' }); if (o1 && b1.taint) { o1.taint = 1; mark(F, o1); } }
+    var b1 = g.bywayOf(seed, fid); if (b1) { var o1 = door(F, rng, { to: b1.to, kind: 'door' }); if (o1) dress(F, rng, o1, b1.type); if (o1 && b1.taint) { o1.taint = 1; mark(F, o1); } }
     var L = all(), h = L.indexOf(fid), b2 = h >= 2 ? g.bywayOf(seed, L[h - 2]) : null; if (b2 && b2.skip && L[h - 2] !== run.startFid) door(F, rng, { to: b2.to, kind: 'door', from2: 1 });
     return F; };
 
@@ -122,8 +143,8 @@
     return r; };
   /* the sealed door says what it is: once in the log when you first see it, and a green breath off it while you look */
   var sim0 = g.sim; g.sim = function (dt) { var r = sim0.apply(g, arguments), F = g.F, p = g.p; if (!F || !p || !(dt > 0) || !F.portals || g.run.over) return r; F._bwT = (F._bwT || 0) + dt; if (F._bwT < 0.9) return r; F._bwT = 0;
-    for (var i = 0; i < F.portals.length; i++) { var o = F.portals[i]; if (!o.taint || !F.sees(o.x, o.y) || g.dist(o, p) > 12) continue; if (g.burst) g.burst(o.x, o.y, '#70ff90', 3);
-      if (!o.taintSaid && !F.byway) { o.taintSaid = 1; g.log('A door sealed with wax and warning marks. Green light comes under it and the stones around it are slick. CONTAMINATED: nothing makes you go in.', '#70ff90'); } }
+    for (var i = 0; i < F.portals.length; i++) { var o = F.portals[i]; if (o.entry && !o.seenSaid && !o.taint && !F.byway && F.sees(o.x, o.y) && g.dist(o, p) < 10 && D.BYWAY_DOOR[o.bwType]) { o.seenSaid = 1; g.log(D.BYWAY_DOOR[o.bwType].see + ' Nothing makes you take it.', '#c8c0a8'); } if (!o.taint || !F.sees(o.x, o.y) || g.dist(o, p) > 12) continue; if (g.burst) g.burst(o.x, o.y, '#70ff90', 3);
+      if (!o.taintSaid && !F.byway) { o.seenSaid = 1; o.taintSaid = 1; g.log('A door sealed with wax and warning marks. Green light comes under it and the stones around it are slick. CONTAMINATED: nothing makes you go in.', '#70ff90'); } }
     return r; };
   var dh0 = g.drawHud; g.drawHud = function (ctx) { var F = g.F; if (F && F.byway && F.byway.taint && !g.overlay && g.HUD_Y) { ctx.fillStyle = 'rgba(70,255,120,0.055)'; ctx.fillRect(0, 24, COY.W, g.HUD_Y - 24); } return dh0.apply(g, arguments); };
 })(typeof window !== 'undefined' ? window : globalThis);

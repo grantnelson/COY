@@ -67,6 +67,7 @@
   function plainKind(e, o) { var t = e.def.tags || ''; return !e.dead && !e.tame && !e.def.boss && !e.isBoss && !(o && (o.noElite || o.isBoss || o.carries || o.tame)) && !/vendor|visitor|neutral|pet|shop|mount|phantom/.test(t) && e.threat !== undefined; }
   var sp0 = g.spawnFoe; g.spawnFoe = function (id, x, y, o) { var e = sp0.apply(g, arguments), F = g.F; if (!e || !F || !g.run || !g.p || !plainKind(e, o)) return e;
     var bw = F.byway, t = F.tier || 0; if (F.id === g.run.startFid) return e;
+    if (!(o && o.rank) && g.hostile && !g.hostile(e)) return e;   /* v0.33: what minds its own business is left as it is */
     if (o && o.rank) return g.elite(e, o.rank, o);
     if (bw && bw.taint) return e.def.freak ? e : g.elite(e, 'tainted');
     if (!bw && !(t > 0)) return e;   /* the prison cells are as they were */
