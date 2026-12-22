@@ -29,6 +29,8 @@
     edge: function (c, t) { nz(c, t, 0.07, 0.16, 5200, 3, 'bandpass', 8000); },                           /* a blade's own sound on top */
     weight: function (c, t) { tn(c, 'sine', 80, 38, t, 0.18, 0.3); },                                   /* a club's */
     /* v0.35: a whip. The thong hisses out, then the tip breaks the air: a hard, dry crack with nothing under it */
+    /* v0.38: bone dice. Shaken in a closed hand, then thrown on a carpet: a dry rattle, and soft knocks that die away */
+    diceRoll: function (c, t) { var i, u = t; for (i = 0; i < 9; i++) { u += 0.03 + R() * 0.035; tn(c, 'triangle', 1500 + R() * 1400, 900, u, 0.022, 0.07 + R() * 0.05); nz(c, u, 0.02, 0.07, 3000 + R() * 1500, 3); } u += 0.12; for (i = 0; i < 6; i++) { var k = Math.pow(0.62, i); tn(c, 'sine', 210 + R() * 60, 110, u, 0.05, 0.2 * k); nz(c, u, 0.045, 0.16 * k, 900 + R() * 500, 1.2, 'lowpass'); tn(c, 'triangle', 1700 + R() * 800, 1000, u + 0.004, 0.018, 0.06 * k); u += 0.07 + R() * 0.05 + i * 0.018; } },
     whipCrack: function (c, t) { nz(c, t, 0.13, 0.05, 500, 1.2, 'bandpass', 3600); nz(c, t + 0.13, 0.03, 0.42, 4800, 0.7, 'highpass'); nz(c, t + 0.132, 0.09, 0.16, 2200, 1.5, 'bandpass', 900); },
     /* a war cry: one rough throat, low, pushed, falling off */
     warCry: function (c, t) { tn(c, 'sawtooth', 150, 118, t, 0.55, 0.16, { vib: 9, depth: 0.03 }); tn(c, 'sawtooth', 226, 170, t + 0.02, 0.5, 0.07, { vib: 11, depth: 0.04 }); nz(c, t, 0.5, 0.07, 900, 0.9, 'bandpass', 600); },
