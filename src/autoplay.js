@@ -308,8 +308,9 @@
   /* what each kind of person is to him, given the switches; null if nothing */
   var DEALS = {
     trader: 'trade', shopkeeper: 'trade', chemist: 'trade', armorsmith: 'trade', baker: 'bread', cleric: 'mend',
-    prisoner: 'free', criminal: 'crook', bigchief: 'tribute' };
+    prisoner: 'free', criminal: 'crook', bigchief: 'tribute', nurse: 'nurse', alewife: 'bread' };
   function errandOf(n, s) { var k = DEALS[n.id] || (/^v_/.test(n.id) ? 'trade' : null), p = g.p; if (!k || n.dead || n._auDone || n._auSkip) return null;
+    if (k === 'nurse') return s.trade && (p.hp < p.d.maxHp * 0.7 || p.st.bleed || (g.woeList && g.woeList().some(function (q) { return q.def.kind !== 'curse'; }))) && p.gold >= 15 ? 'nurse' : null;   /* v0.36 */
     if (k === 'trade' || k === 'bread' || k === 'mend') { if (!s.trade) return null;
       if (k === 'bread' && (count(function (q) { return idef(q).cls === 'food'; }) >= 3 || p.gold < 20)) return null;
       if (k === 'mend' && !(p.hp < p.d.maxHp * 0.7 || p.st.sick || p.st.poison || ['weapon', 'offhand', 'body', 'head', 'hands', 'feet', 'cloak', 'belt', 'ring1', 'ring2', 'amulet'].some(function (sl) { var it = p.eq[sl]; return it && it.bknown && it.buc < 0; }))) return null;
@@ -324,13 +325,14 @@
       o = band() < AU.bandMax ? opt(n, /^Come with me/) : opt(n, /^Run/); if (o) { au.state = 'freeing a prisoner'; use(n, o); } return true; }
     if (k === 'crook') { o = band() < AU.bandMax && opt(n, /^Team up/); if (o) use(n, o); if (s.trade && (o = opt(n, /^Fence my goods/))) { use(n, o); if (g.shop) trade(n); } return true; }
     if (k === 'tribute') { o = opt(n, /^Offer tribute/); if (o) use(n, o); return true; }
+    if (k === 'nurse') { if ((o = opt(n, /^Bind and dress/)) && p.gold - costOf(o) >= 0) use(n, o); if ((o = opt(n, /^Physic/)) && p.gold - costOf(o) >= 0) use(n, o); n._auDone = 1; return true; }
     if (k === 'mend') { if (p.hp < p.d.maxHp * 0.7 && (o = opt(n, /^Be healed/))) use(n, o); if ((p.st.sick || p.st.poison) && (o = opt(n, /^Cure what ails/)) && p.gold - costOf(o) >= 0) use(n, o); if ((o = opt(n, /^Lift my curses/)) && p.gold - costOf(o) >= reserve()) use(n, o); return true; }
-    if (k === 'bread') { var j = 0; while (j++ < 4 && count(function (q) { return idef(q).cls === 'food'; }) < 3 && (o = opt(n, /^Buy (a loaf|hardtack)/)) && p.gold - costOf(o) >= 4) use(n, o); return true; }
+    if (k === 'bread') { var j = 0; while (j++ < 4 && count(function (q) { return idef(q).cls === 'food'; }) < 3 && (o = opt(n, /^(Buy (a loaf|hardtack)|A meat pie)/)) && p.gold - costOf(o) >= 4) use(n, o); return true; }
     /* a smith: mended, edged, reinforced, while there is money beyond the reserve; then his stall */
     if (n.id === 'armorsmith') ['^Mend my', '^Put an edge', '^Reinforce'].forEach(function (re) { o = opt(n, new RegExp(re)); if (o && p.gold - costOf(o) >= reserve()) use(n, o); });
     if (n.id === 'chemist' && (o = opt(n, /^Name my potions/)) && p.inv.filter(function (q) { return idef(q).cls === 'potion' && !g.isKnown(q); }).length >= 3 && p.gold - costOf(o) >= reserve()) use(n, o);
     o = opt(n, /^(Trade|Fence my goods|Buy what fell)/); if (o) { o.f(); if (g.shop) trade(n); } g.shop = null; g.dialog = null; return true; }
-  var DOING = { trade: 'going to trade with', bread: 'going to buy bread from', mend: 'going to be mended by', free: 'going to free', crook: 'going to talk with', tribute: 'going to pay tribute to' };
+  var DOING = { nurse: 'going to be nursed by', trade: 'going to trade with', bread: 'going to buy bread from', mend: 'going to be mended by', free: 'going to free', crook: 'going to talk with', tribute: 'going to pay tribute to' };
   function errand(s) { var p = g.p, F = g.F, best = null, bk = null, bd = 1e9, now = g.run.time; if (nearThreat(9)) return false;
     g.npcs.forEach(function (n) { if (n.dead || !F.seen[fl(n.y) * F.n + fl(n.x)]) return; var k = errandOf(n, s); if (!k) return; var d = g.dist(n, p); if (d < bd) { bd = d; best = n; bk = k; } });
     if (!best) return false;

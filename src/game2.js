@@ -480,7 +480,7 @@
     if (k === 'encounter' || k === 'find' || k === 'wild') g.train('eccentricity', 5);   // Eccentricity: strangeness finds the strange
     switch (k) {
       case 'patrol': var id = rng.weighted(Ar.def.foes, function (f) { return f[1]; })[0], ps = g.spotNear(12, 17); if (ps) for (var i = 0; i < rng.int(1, 2); i++) { var e = g.spawnFoe(id, ps.x + i * 0.8, ps.y); e.aware = 1; e.heard = { x: p.x, y: p.y }; } break;
-      case 'encounter': var nid = COY.rollEncounter(rng), es = g.spotNear(8, 14); if (es) { g.addNpc(nid, es.x, es.y); g.log('Someone is on the road ahead.', '#ffe060'); } break;
+      case 'encounter': if (g.roadEncounter) { g.roadEncounter(); break; }   /* v0.36: only people of the road walk in, and from where you have not been (dens.js) */ var nid = COY.rollEncounter(rng), es = g.spotNear(8, 14); if (es) { g.addNpc(nid, es.x, es.y); g.log('Someone is on the road ahead.', '#ffe060'); } break;
       case 'find': var fs = g.spotNear(1, 2.5) || p; Ar.gold.push({ x: fs.x, y: fs.y, v: rng.int(5, 20 + Ar.tier * 3) }); g.log('Something glints at your feet.', '#ffd060'); break;
       case 'tremor': g.shake(6); g.log('The stones shift.', '#c8a080'); g.searchAround(14, false, 1.5); break;
       case 'cavein': g.log('Dust sifts down. The roof is coming in!', '#ff9060'); g.zones.push({ x: p.x, y: p.y + rng.range(-2, 2), r: 2.4, t: 1.4, T: 1.4, dmg: 8 + Ar.tier * 1.2, dt: 'blunt', c: '#c8a080', all: 1, cause: 'Crushed in a cave-in' }); break;
