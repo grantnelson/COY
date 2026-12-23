@@ -464,7 +464,7 @@
   function kept(k) { var F = g.F, ex = F.exit; return ex && !ex.open && ex.lock === 'key' && ex.key === k && ex.found !== false && F.seen[fl(ex.y) * F.n + fl(ex.x)] ? 1 : 0; }
   function spare(k) { return keyCount(k) - (k === 'cellkey' ? kept(k) : 0) > 0; }
   /* locked doors wait until there is nothing else left to look at (au.locks): what is behind them may not be worth the key */
-  function canOpen(d) { var s = set(); if (!d.found || (d._auTry || 0) > 4) return false; if (d.imp) return (d._auTry || 0) < 2; if (d.state === 'closed') return true; if (d.state === 'locked') return !!s.keys && !!au.locks && !!((d.key && spare(d.key)) || g.findItem('lockpick') || g.findItem('skeletonkey')); return false; }
+  function canOpen(d) { var s = set(); if (d.lodge) return d.state !== 'open' && (d._auTry || 0) < 40;   /* v0.41: the Chief Turnkey's door comes down, however long it takes */ if (!d.found || (d._auTry || 0) > 4) return false; if (d.imp) return (d._auTry || 0) < 2; if (d.state === 'closed') return true; if (d.state === 'locked') return !!s.keys && !!au.locks && !!((d.key && spare(d.key)) || g.findItem('lockpick') || g.findItem('skeletonkey')); return false; }
   var DX = [1, -1, 0, 0, 1, 1, -1, -1], DY = [0, 0, 1, -1, 1, -1, 1, -1];
   /* careful: where things lie or stand that have not noticed him, he goes round, if there is a way round */
   function shyOf() { var out = [], p = g.p; if (set().bold) return out; g.foes.forEach(function (e) { if (alive(e) && g.hostile(e) && e._auS && !onto(e) && e._lx !== undefined && Math.hypot(e._lx - p.x, e._ly - p.y) > AU.shy + 0.5) out.push(e); }); return out; }
@@ -486,8 +486,8 @@
   function explore() { var p = g.p, F = g.F, gl = au.goal;
     if (gl && gl.F === F) {
       if (gl.door) { if (gl.door.state === 'open' || F.doors[gl.di] !== gl.door) gl = au.goal = null;   /* open, or no longer there at all: cleared away, or broken down */
-        else if ((gl.door._auTry || 0) > 6) { au.bad[gl.di] = 1; gl = au.goal = null; }
-        else if (Math.hypot(gl.door.x + 0.5 - p.x, gl.door.y + 0.5 - p.y) < 1.5) { p.path = null; gl.door._auTry = (gl.door._auTry || 0) + 1; au.state = gl.door.imp ? 'clearing the way' : gl.door.state === 'locked' ? 'working at a lock' : 'opening a door'; if (!g.useDoor(gl.door) && !p.act) { if (gl.door._auTry > 2) au.bad[gl.di] = 1; au.goal = null; } return true; } }
+        else if ((gl.door._auTry || 0) > (gl.door.lodge ? 40 : 6)) { au.bad[gl.di] = 1; gl = au.goal = null; }
+        else if (Math.hypot(gl.door.x + 0.5 - p.x, gl.door.y + 0.5 - p.y) < 1.5) { p.path = null; gl.door._auTry = (gl.door._auTry || 0) + 1; au.state = gl.door.lodge ? 'breaking down the door' : gl.door.imp ? 'clearing the way' : gl.door.state === 'locked' ? 'working at a lock' : 'opening a door'; if (!g.useDoor(gl.door) && !p.act) { if (gl.door._auTry > 2) au.bad[gl.di] = 1; au.goal = null; } return true; } }
       else if (F.seen[gl.edge] || Math.hypot(gl.x - p.x, gl.y - p.y) < 0.45) { if (!F.seen[gl.edge]) au.bad[gl.i] = 1; gl = au.goal = null; }   /* reached, and still cannot see past it: there is nothing there to see */
       if (gl && p.path && p.path.au === gl) { au.state = gl.door ? 'going to a door' : 'exploring'; return true; } }
     if (au.spent) return false;                         /* he has given this level up: what is left of it he cannot get to */
@@ -524,6 +524,11 @@
     if (ex.lock === 'secret') return no('the way on is hidden. Search (X) near it.');
     if (ex.lock === 'worn') return take(ex, 'breaking the old lock on the way on') || no('there is no way to reach the way on.');   /* v0.32 */
     var key = ex.lock === 'key' ? ex.key : ex.lock === 'pick' ? null : ex.lock, have = (key && g.findItem(key)) || g.findItem('lockpick') || g.findItem('skeletonkey');
+    /* v0.41: the key he needs, lying where he can see it, is picked up whatever the switches say */
+    if (key && !g.findItem(key)) { var kq = F.items.filter(function (q) { return q.it && q.it.k === key && sees(q) && !q._auNoKey; })[0]; if (kq) { au.state = 'picking up the key'; if (g.dist(kq, p) < (kq._auFar ? 1.6 : 0.9)) { p.path = null; kq._auK = (kq._auK || 0) + 1; if (kq._auK > 3) kq._auNoKey = 1; if (p.inv.length >= 30 && key !== (D.LODGE && D.LODGE.key)) { var lowK = p.inv.filter(function (q) { return !g.slotOf(q) && idef(q).cls !== 'key'; }).sort(function (a, b) { return keepV(a) - keepV(b); })[0]; if (lowK) dropIt(lowK, 'to make room for the key'); } /* the key itself is taken, not whatever lies nearest: what he wore lies beside it */ var ki = F.items.indexOf(kq); if (ki >= 0 && p.inv.length < 30 || key === (D.LODGE && D.LODGE.key)) { if (ki >= 0) F.items.splice(ki, 1); g.give(kq.it, true); g.log('You take the ' + g.itemName(kq.it) + '.', '#ffd060'); if (A.sfx) A.sfx('pickup'); } return true; } if (p.path && p.path.au === kq) return true; if (go(kq.x, kq.y, null, 0.5)) { p.path.au = kq; return true; } /* it lies where he cannot stand: he stands beside it and reaches */ for (var ka = 0; ka < 8; ka++) { var kx = kq.x + cos(ka * 0.7854) * 0.95, ky = kq.y + sin(ka * 0.7854) * 0.95; if (F.free(kx, ky, 0.3) && go(kx, ky, null, 0.25)) { kq._auFar = 1; p.path.au = kq; return true; } } kq._auNoKey = 1; } }
+    if (D.LODGE && ex.lock === D.LODGE.key && !g.findItem(key)) { var kp = g.lodgeKeeper && g.lodgeKeeper(), ld = g.lodgeDoor && g.lodgeDoor();   /* no pick opens it: the man who has the key is gone to */
+      if (kp && (!ld || ld.state === 'open')) { au.state = 'going to fight ' + kp.def.n; kp._auSkip = 0; kp._auIgn = 0; if (g.canSee(kp) && g.dist(kp, p) < 9) { p.tgt = kp; return true; } if (p.path && p.path.au === kp) return true; if (go(kp.x, kp.y, null, 2)) { p.path.au = kp; return true; } }
+      return no('the ladder wants the Chief Turnkey\u2019s key.'); }
     if (!s.keys) return no('the way on is locked, and autoplay is not to use keys.'); if (!have && final && key && hunt()) return true; if (!have) return no('the way on is locked' + (key && D.ITEMS[key] ? ': it wants the ' + D.ITEMS[key].n + '.' : ', and there is nothing to pick it with.'));
     if ((ex._auTry || 0) > 8) return no('the lock on the way on will not give.');
     return take(ex, 'working at the lock on the way on') || no('there is no way to reach the way on.'); }

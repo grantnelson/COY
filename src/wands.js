@@ -2,10 +2,9 @@
    A wand used to go off along whichever way the hero happened to be facing, into everything in a wide fan ahead of him, with a white
    line drawn ten tiles long through whatever walls were in the way. You could not tell where it would go, and it did not go there.
 
-   1. A wand is AIMED. Zap one from the pack and the world holds while a line shows exactly where it will go: to the first wall, off
-      it, and on. Everything it would strike is ringed: red for what you mean to hit, yellow for a friend, and yourself if it would
-      come back at you. The mouse turns it (or the arrow keys; Tab steps through what is in sight). Click or Enter to loose it, Esc
-      to put it away. A wand that needs no direction (light, enlightenment, wishing) simply goes off.
+   1. A wand is AIMED. Zap one from the pack and the world holds while a short line shows the way it will go. That is all it shows
+      (v0.41): not where it ends, not what it will strike, not whether it will come back. The mouse turns it (or the arrow keys).
+      Click or Enter to loose it, Esc to put it away. A wand that needs no direction (light, enlightenment, wishing) simply goes off.
    2. What a wand does goes along that line and nowhere else.
         rays      fire, cold, lightning, sleep: everything on the line, friend or foe; they bounce off a wall once
         bolts     magic missile: the first thing on the line; it bounces off a wall once
@@ -14,7 +13,6 @@
       After a bounce a ray or bolt has D.WAND.bounce of its strength, and it can strike YOU.
    3. The bolts of a wand held in the hand, and of spells that throw one, bounce off a wall once as well. On the way out they pass
       your friends; on the way back they do not, and they do not pass you.
-   4. With a wand in hand and something in sight, a faint line shows where the next bolt will go.
 
      D.WAND                       the numbers
      g.wandKind(k)                'ray' | 'bolt' | 'beam' | 'self'
@@ -37,7 +35,8 @@
     eff: { w_missile: { m: 1.4, dt: 'magic' }, w_strike: { m: 1.2, dt: 'blunt' }, w_fire: { m: 1.3, dt: 'fire', st: ['burn', 5] }, w_cold: { m: 1.2, dt: 'frost', st: ['slow', 6] }, w_lightning: { m: 1.3, dt: 'shock', st: ['stun', 1] }, w_sleep: { st: ['sleep', 6] }, w_slow: { st: ['slow', 12] }, w_death: { m: 3, dt: 'dark' } },
     col: { w_fire: '#ff7020', w_cold: '#80d0ff', w_lightning: '#f0f060', w_missile: '#c0a0ff', w_sleep: '#b0a0e0', w_death: '#a040c0', w_strike: '#e0e0e0' },
     help: { ray: 'A ray: it strikes everything along a line, friend or foe, and bounces off a wall once. What comes back can strike you.', bolt: 'A bolt: it strikes the first thing in its way, and bounces off a wall once. What comes back can strike you.', beam: 'A beam: it takes the first thing in its way. A wall stops it.', self: 'It needs no aiming.' },
-    turn: 0.0873, turnBig: 0.7854   /* the arrow keys: five degrees, or forty-five with Shift */
+    turn: 0.0873, turnBig: 0.7854,   /* the arrow keys: five degrees, or forty-five with Shift */
+    aimLen: 3                        /* tiles of line shown while aiming */
   };
   g.wandKind = function (k) { return W.kinds[k] || 'beam'; };
   function power() { return 10 + ((g.area && g.area.tier) || 0) * 1.2 + g.attr('int'); }
@@ -78,8 +77,7 @@
 
   // ------------------------------------------------------------------ aiming
   function needsAim(it) { return !g.isKnown(it) || g.wandKind(it.k) !== 'self'; }
-  function sights() { var p = g.p, F = g.F; return g.foes.filter(function (e) { return !e.dead && !e.tame && g.hostile(e) && g.dist(e, p) < W.range + 1 && g.canSee(e) && F.los(p.x, p.y, e.x, e.y); }).sort(function (a, b) { return g.dist(a, p) - g.dist(b, p); }); }
-  g.aimWand = function (it) { var p = g.p; if (!it || !p || p.act || p.st.sleep || p.st.stun || g.run.over) return false; var s = sights(); g.aim = { it: it, ang: s.length ? g.angTo(p, s[0]) : p.ang, ti: 0, mx: UI.mx, my: UI.my, armed: false }; g.overlay = 'aim'; return true; };
+  g.aimWand = function (it) { var p = g.p; if (!it || !p || p.act || p.st.sleep || p.st.stun || g.run.over) return false; g.aim = { it: it, ang: p.ang, mx: -99, my: -99, armed: false }; g.overlay = 'aim'; return true; };   /* v0.41: it starts the way you face and follows the mouse at once; nothing is picked out for you */
   g.aimCancel = function () { if (g.overlay === 'aim') g.overlay = null; g.aim = null; };
   g.aimFire = function () { var a = g.aim, p = g.p; if (!a) return false; g.aim = null; if (g.overlay === 'aim') g.overlay = null; if (p.inv.indexOf(a.it) < 0) return false; p.path = null; p.tgt = null; return g.zapAt(a.it, a.ang) !== false; };
   var iu0 = g.invUse; g.invUse = function (it) { var d = it && D.ITEMS[it.k]; if (d && d.cls === 'wand' && needsAim(it) && !g.p.act) { g.invSel = null; return g.aimWand(it); } return iu0.apply(g, arguments); };
@@ -87,28 +85,19 @@
     if (P.escape) { g.aimCancel(); COY.pressed = {}; return; }
     if (P.enter || P[' '] || P.e || P.f || P.z) { COY.pressed = {}; g.aimFire(); return; }
     var big = COY.keys && COY.keys.shift, st = big ? W.turnBig : W.turn; if (P.arrowleft || P.a) { a.ang -= st; a.keyed = 1; } if (P.arrowright || P.d) { a.ang += st; a.keyed = 1; }
-    if (P.tab) { var s = sights(); if (s.length) { a.ti = (a.ti + 1) % s.length; a.ang = g.angTo(g.p, s[a.ti]); a.keyed = 1; } }
     COY.pressed = {}; };
-  function ring(ctx, x, y, r, col, w) { var s = g.w2s(x, y), z = g.zoom || 1; ctx.strokeStyle = col; ctx.lineWidth = w || 1.5; ctx.beginPath(); ctx.ellipse(s[0], s[1], r * 32 * z, r * 16 * z, 0, 0, 6.2832); ctx.stroke(); }
-  function line(ctx, tr, col, dim, dash) { var i, s; ctx.save(); ctx.beginPath(); ctx.rect(0, 24, COY.W, (g.HUD_Y || COY.H) - 24); ctx.clip(); ctx.lineCap = 'round'; if (dash) ctx.setLineDash(dash);
-    for (i = 0; i + 1 < tr.pts.length; i++) { ctx.strokeStyle = col; ctx.globalAlpha = (i ? 0.6 : 1) * (dim || 1); ctx.lineWidth = i ? 1.5 : 2; ctx.beginPath(); s = g.w2s(tr.pts[i][0], tr.pts[i][1]); ctx.moveTo(s[0], s[1] - 14 * (g.zoom || 1)); s = g.w2s(tr.pts[i + 1][0], tr.pts[i + 1][1]); ctx.lineTo(s[0], s[1] - 14 * (g.zoom || 1)); ctx.stroke(); }
-    ctx.setLineDash([]); ctx.globalAlpha = dim || 1; for (i = 1; i + 1 < tr.pts.length; i++) { s = g.w2s(tr.pts[i][0], tr.pts[i][1]); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(s[0], s[1] - 14 * (g.zoom || 1), 2.5, 0, 6.2832); ctx.fill(); }
-    s = g.w2s(tr.pts[tr.pts.length - 1][0], tr.pts[tr.pts.length - 1][1]); var ey = s[1] - 14 * (g.zoom || 1); ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(s[0] - 4, ey - 4); ctx.lineTo(s[0] + 4, ey + 4); ctx.moveTo(s[0] + 4, ey - 4); ctx.lineTo(s[0] - 4, ey + 4); ctx.stroke(); ctx.restore(); }
-  g.drawAim = function (ctx) { var a = g.aim, p = g.p; if (!a || !p) return; var inWorld = UI.my > 24 && UI.my < (g.HUD_Y || COY.H);
+  /* v0.41: the way it will go, for a few tiles, fading. No end, no bounce, no rings, no warnings: you aim it and it goes */
+  g.drawAim = function (ctx) { var a = g.aim, p = g.p; if (!a || !p) return; var inWorld = UI.my > 24 && UI.my < (g.HUD_Y || COY.H), z = g.zoom || 1, i;
     if (!a.armed) { if (!UI.down && !UI.clicked) a.armed = true; } if (Math.abs(UI.mx - a.mx) + Math.abs(UI.my - a.my) > 3) { a.mx = UI.mx; a.my = UI.my; a.keyed = 0; a.moved = 1; }
-    if (a.moved && !a.keyed && inWorld) { var w = g.s2w(UI.mx, UI.my + 14 * (g.zoom || 1)); if (Math.hypot(w.x - p.x, w.y - p.y) > 0.3) a.ang = Math.atan2(w.y - p.y, w.x - p.x); }
-    var known = g.isKnown(a.it), k = a.it.k, tr = known ? traceFor(k, a.ang) : g.wandTrace(p.x, p.y, a.ang, { bounces: 0, first: false, friends: false }), danger = false, n = 0;
-    if (tr) { line(ctx, tr, known ? (W.col[k] || '#f0e8d0') : '#d8d0c0', 1, known ? null : [5, 5]);
-      if (known) tr.hits.forEach(function (h) { var e = h.e, big = e.def && e.def.big; if (h.who === 'foe') { n++; ring(ctx, e.x, e.y, big ? 0.75 : 0.5, '#ff4030', 2); } else { danger = true; ring(ctx, e.x, e.y, 0.5, h.who === 'self' ? '#ff2020' : '#ffd040', 2.5); } }); }
-    var nm = g.itemName(a.it, true), txt = (known ? '' : 'An unknown wand. ') + 'Aim the ' + nm + ':  mouse or \u2190 \u2192 to turn,  Tab next target,  click or Enter to zap,  Esc to put it away', tw, bx, by = (g.HUD_Y || COY.H) - 24;
-    ctx.font = G.font(10); tw = Math.min(COY.W - 40, ctx.measureText(txt).width + 20); bx = Math.round(COY.W / 2 - tw / 2); ctx.fillStyle = 'rgba(10,8,12,0.86)'; ctx.fillRect(bx, by, tw, 18); ctx.strokeStyle = danger ? '#ff5030' : '#6a5a3a'; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, tw - 1, 17);
-    G.text(ctx, txt, COY.W / 2, by + 4, { size: 10, align: 'center', color: '#e8e0c8', w: tw - 12 });
-    if (known && tr) { var note = danger ? (tr.hits.some(function (h) { return h.who === 'self'; }) ? 'It will come back at you.' : 'A friend is in the way.') : n ? '' : (g.wandKind(k) === 'beam' ? 'Nothing in its way.' : ''); if (note) G.text(ctx, note, COY.W / 2, by - 15, { size: 10, align: 'center', color: danger ? '#ff6040' : '#a8a0b0' }); }
+    if (a.moved && !a.keyed && inWorld) { var w = g.s2w(UI.mx, UI.my + 14 * z); if (Math.hypot(w.x - p.x, w.y - p.y) > 0.3) a.ang = Math.atan2(w.y - p.y, w.x - p.x); }
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 24, COY.W, (g.HUD_Y || COY.H) - 24); ctx.clip(); ctx.lineCap = 'round'; ctx.strokeStyle = '#f0e8d0'; ctx.lineWidth = 2;
+    for (i = 0; i < W.aimLen * 4; i++) { var d0 = 0.45 + i * 0.25, d1 = d0 + 0.17, s0 = g.w2s(p.x + cos(a.ang) * d0, p.y + sin(a.ang) * d0), s1 = g.w2s(p.x + cos(a.ang) * d1, p.y + sin(a.ang) * d1); ctx.globalAlpha = 0.9 * (1 - i / (W.aimLen * 4)); ctx.beginPath(); ctx.moveTo(s0[0], s0[1] - 14 * z); ctx.lineTo(s1[0], s1[1] - 14 * z); ctx.stroke(); }
+    ctx.restore();
+    var nm = g.itemName(a.it, true), txt = 'Aim the ' + nm + ':  mouse or \u2190 \u2192 to turn,  click or Enter to zap,  Esc to put it away', tw, bx, by = (g.HUD_Y || COY.H) - 24;
+    ctx.font = G.font(10); tw = Math.min(COY.W - 40, ctx.measureText(txt).width + 20); bx = Math.round(COY.W / 2 - tw / 2); ctx.fillStyle = 'rgba(10,8,12,0.86)'; ctx.fillRect(bx, by, tw, 18); ctx.strokeStyle = '#6a5a3a'; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, tw - 1, 17);
+    G.text(ctx, txt, COY.W / 2, by + 4, { size: 10, align: 'center', color: '#e8e0c8' });
     if (a.armed && inWorld) { if (UI.clicked) { UI.clicked = false; g.aimFire(); } else if (UI.rclicked) { UI.rclicked = false; g.aimCancel(); } } };
-  /* a wand in the hand: where the next bolt will go */
-  function handLine(ctx) { var p = g.p, w = p && p.eq.weapon, wd = w && D.ITEMS[w.k]; if (!wd || !wd.zap || g.overlay || g.dialog || g.shop || g.choices || g.run.over || (g.auto && g.auto.on) || COY.settings.aimLine === false) return; if (!sights().length) return;
-    var a0 = p.ang, t = g.autoAim(11), ang = p.ang; p.ang = a0; if (!t) return; var tr = g.wandTrace(p.x, p.y, ang, { range: 12, bounces: W.boltBounces, first: true, friends: false }); line(ctx, tr, '#d8c8ff', 0.4, [3, 5]); if (tr.hits.some(function (h) { return h.who === 'self'; })) ring(ctx, p.x, p.y, 0.5, '#ff4030', 1.5); }
-  var dr0 = g.draw; g.draw = function (ctx) { var r = dr0.apply(g, arguments); try { if (g.aim && g.overlay === 'aim') g.drawAim(ctx); else { if (g.aim) g.aim = null; if (g.p && g.F && COY.stateName === 'play') handLine(ctx); } } catch (e) { COY.wandError = COY.wandError || e; g.aim = null; if (g.overlay === 'aim') g.overlay = null; } return r; };
+  var dr0 = g.draw; g.draw = function (ctx) { var r = dr0.apply(g, arguments); try { if (g.aim && g.overlay === 'aim') g.drawAim(ctx); else if (g.aim) g.aim = null; } catch (e) { COY.wandError = COY.wandError || e; g.aim = null; if (g.overlay === 'aim') g.overlay = null; } return r; };
   var ci0 = g.cardInfo; g.cardInfo = function (it) { var d = it && D.ITEMS[it.k]; if (d && d.cls === 'wand' && g.isKnown(it)) return W.help[g.wandKind(it.k)]; if (d && d.cls === 'weapon' && d.zap) return 'Its bolts bounce off a wall once. What comes back can strike you.'; return ci0 ? ci0.apply(g, arguments) : null; };
 
   // ------------------------------------------------------------------ bolts off the wall
