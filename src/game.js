@@ -444,9 +444,13 @@
       if (a.flashT > 0) a.flashT -= dt; if (a.cd > 0) a.cd -= dt; tickStatus(a, dt); if (a.dead) continue;
       if (p.mount === a) { a.x = p.x; a.y = p.y; a.ang = p.ang; a.act = p.moving ? 'walk' : 'idle'; if (p.moving) a.anim += dt * 2.4; continue; }
       var def = a.def, sp = def.spd * dt, tgt = null, bd = 7, moved = false, dp = g.dist(a, p);
-      g.foes.forEach(function (e) { if (e.dead || e.tame || e.aware < 2 || !g.hostile(e)) return; var d = g.dist(e, a); if (d < bd && F.los(a.x, a.y, e.x, e.y)) { bd = d; tgt = e; } });
+      /* v0.43: orders. follow (as it always was); stay (holds the spot it was left on, and fights what comes near it); heel (follows, and keeps out of fights); hunt (goes for anything hostile it can see, noticed or not, and for what you are fighting first) */
+      var ord = a.order || 'follow', post = ord === 'stay' ? (a.post || (a.post = { x: a.x, y: a.y })) : null; if (ord === 'hunt') bd = 9.5;
+      if (ord !== 'heel') g.foes.forEach(function (e) { if (e.dead || e.tame || (e.aware < 2 && ord !== 'hunt') || !g.hostile(e)) return; var d = g.dist(e, a); if (ord === 'hunt' && e === p.tgt) d *= 0.4; if (post && g.dist(e, post) > 6) return; if (d < bd && F.los(a.x, a.y, e.x, e.y)) { bd = d; tgt = e; } });
+      if (tgt && ord === 'hunt') { bd = g.dist(tgt, a); if (tgt.aware < 2) tgt.aware = 2; }
       if (a.wind > 0) { a.wind -= dt; a.act = 'attack'; a.actT = 1 - a.wind / 0.3; if (a.wind <= 0 && a.tgt && !a.tgt.dead && g.dist(a.tgt, a) < 1.9 + (a.tgt.def.big ? 0.8 : 0)) { g.hit(a.tgt, g.rng.int(def.dmg[0], def.dmg[1]) * a.dmgMul, 'phys', { ally: 1 }); a.cd = 1.0; } continue; }
-      if (tgt && dp < 12) { var rch = 1.3 + (tgt.def.big ? 0.8 : 0); if (bd > rch) moved = stepTo(a, tgt.x, tgt.y, Math.min(sp, bd - rch + 0.1)); else { a.ang = g.angTo(a, tgt); if (a.cd <= 0) { a.wind = 0.3; a.tgt = tgt; } } }
+      if (tgt && (dp < 12 || post)) { var rch = 1.3 + (tgt.def.big ? 0.8 : 0); if (bd > rch) moved = stepTo(a, tgt.x, tgt.y, Math.min(sp, bd - rch + 0.1)); else { a.ang = g.angTo(a, tgt); if (a.cd <= 0) { a.wind = 0.3; a.tgt = tgt; } } }
+      else if (post) { var pd = Math.hypot(post.x - a.x, post.y - a.y); if (pd > 0.45) moved = stepTo(a, post.x, post.y, Math.min(sp, pd)); }
       else if ((a.follow = dp > D.FOLLOW[0] + (i % 3) * 0.6 + D.FOLLOW[1] ? 1 : dp < D.FOLLOW[0] + (i % 3) * 0.6 ? 0 : a.follow)) { var k0 = D.FOLLOW[0] + (i % 3) * 0.6, sp2 = sp * (dp > 5 ? 1.35 : 0.95), hs = g.heroPace * dt; if (dp < D.FOLLOW[2] && hs > 0.0001) sp2 = Math.min(sp2, hs * (dp > k0 + 1.5 ? 1.12 : 1));   /* close behind you, a faster companion keeps your pace instead of catching up and stopping, over and over */
         var v = dp < 6 && F.los(a.x, a.y, p.x, p.y) ? null : F.descend(F.field, a.x, a.y); moved = v ? stepDir(a, v, sp2) : stepTo(a, p.x, p.y, Math.min(sp2, dp - k0 + 0.15)); if (dp > 15 || (!moved && dp > 5)) { a.stuck = (a.stuck || 0) + dt; if (a.stuck > 1.5 || dp > 22) { a.x = p.x; a.y = p.y; a.stuck = 0; } } else a.stuck = 0; }
       a.act = moved ? 'walk' : 'idle'; if (moved) a.anim += dt * def.spd * 0.45;

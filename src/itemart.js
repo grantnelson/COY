@@ -18,6 +18,12 @@
     K.tube(b, f, [[[-0.03, 0.06, 0], 0.057], [[0.03, 0.06, 0], 0.057]], rb, null, { seg: 12 }); ball(b, f, [0, 0.085, 0.05], 0.03, 0.016, 0.03, RED); bx(b, f, 0.2, 0.0, -0.05, 0.34, 0.012, 0.05, PARCH); }
   function wand(b, f, h, name) { var mats = [WOOD, BONE, STEEL, M([150, 220, 240], 0.9, 50, { e: 0.2 }), BRONZE, M([30, 26, 36], 0.6, 30), GOLD, M([120, 30, 34], 0.4, 20)], m = /crystal|glass/.test(name) ? mats[3] : /bone|ivory/.test(name) ? BONE : /iron|steel|silver/.test(name) ? STEEL : /gold|brass/.test(name) ? GOLD : /ebony|black/.test(name) ? mats[5] : mats[h % mats.length], tip = [[255, 240, 150], [150, 220, 255], [255, 150, 220], [170, 255, 170]][h % 4];
     K.tube(b, f, [[[-0.3, 0.03, 0.02], 0.022], [[0.24, 0.05, -0.02], 0.014]], m, null, { seg: 8 }); K.tube(b, f, [[[-0.3, 0.03, 0.02], 0.028], [[-0.2, 0.034, 0.016], 0.028]], DLEATHER, null, { seg: 8 }); K.tube(b, f, [[[0.2, 0.048, -0.018], 0.02], [[0.24, 0.05, -0.02], 0.02]], GOLD, null, { seg: 8 }); sp(b, f, [0.27, 0.052, -0.022], 0.034, lit(tip)); sp(b, f, [0.27, 0.052, -0.022], 0.055, M(tip, 0, 1, { e: 1, a: 0.3 })); }
+  /* v0.43: the signet of the First Stone: a heavy band in iron, silver or gold with a flat oval seal, and a shut eye cut in the seal */
+  function signet(b, f, k) { var deg = +String(k).slice(-1) || 1, band = deg === 1 ? M([74, 70, 78], 0.5, 10) : deg === 2 ? M([206, 208, 218], 0.75, 22) : GOLD, dark = deg === 1 ? M([30, 28, 34], 0.2, 6) : deg === 2 ? M([70, 72, 84], 0.3, 8) : M([96, 66, 18], 0.4, 10), i;
+    for (i = 0; i < 18; i++) { var a = i / 18 * PI2; sp(b, f, [cos(a) * 0.085, 0.034, sin(a) * 0.085 * 0.9], 0.025, band); }
+    ball(b, f, [0.085, 0.05, 0], 0.05, 0.03, 0.062, band); ball(b, f, [0.085, 0.074, 0], 0.036, 0.008, 0.048, dark);
+    for (i = -2; i <= 2; i++) sp(b, f, [0.085 + (i * i) * 0.003, 0.083, i * 0.017], 0.007, band);   /* the lid of the shut eye, a shallow curve across the seal */
+    for (i = 1; i < deg; i++) bx(b, f, 0.103 + i * 0.008, 0.078, -0.012 * i, 0.111 + i * 0.008, 0.086, 0.012 * i, band); }
   function ring(b, f, h) { var gem = [[90, 220, 150], [240, 240, 255], [60, 60, 200], [255, 120, 140], [200, 50, 50], [230, 200, 60]][h % 6], band = h % 4 === 0 ? STEEL : GOLD, i; for (i = 0; i < 18; i++) { var a = i / 18 * PI2; sp(b, f, [cos(a) * 0.085, 0.03 + (sin(a) > 0 ? 0 : 0.004), sin(a) * 0.085 * 0.9], 0.021, band); } K.lathe(b, f, 0.085, 0, [[0.03, 0.03], [0.055, 0.042], [0.085, 0.028], [0.1, 0.004]], glass(gem), null, { seg: 6 }); }
   function amulet(b, f, h) { var gem = [[200, 40, 50], [80, 200, 230], [120, 230, 120], [220, 120, 240], [240, 220, 90], [230, 230, 240]][h % 6], i; for (i = 0; i < 22; i++) { var a = i / 22 * PI2; sp(b, f, [cos(a) * 0.17, 0.015, sin(a) * 0.11 - 0.06], 0.013, h % 2 ? STEEL : GOLD); } K.lathe(b, f, 0, 0.06, [[0, 0.02], [0.012, 0.075], [0.03, 0.075], [0.04, 0.05]], GOLD, null, { seg: 12 }); K.lathe(b, f, 0, 0.06, [[0.04, 0.045], [0.06, 0.03], [0.07, 0.004]], glass(gem), null, { seg: 6 }); }
   function book(b, f, h, name) { var cv = M(PALE[h % PALE.length], 0.25, 12, { n: 0.3 }), worn = /damp|moth|cracked|mould|torn|stained/.test(name || ''), i; bx(b, f, -0.17, 0, -0.12, 0.17, 0.018, 0.12, cv); bx(b, f, -0.15, 0.018, -0.105, 0.165, 0.085, 0.105, M(worn ? [176, 160, 120] : [232, 222, 190], 0.05, 4, { n: 0.5 })); bx(b, f, -0.17, 0.085, -0.12, 0.17, 0.103, 0.12, cv); bx(b, f, -0.185, 0, -0.12, -0.165, 0.103, 0.12, cv);
@@ -85,7 +91,7 @@
       case 'potion': sc = 2.1; fn = function (b, f) { potion(b, f, hx(app && app.col), h); }; break;
       case 'scroll': sc = 1.9; fn = function (b, f) { scroll(b, f, h); }; break;
       case 'wand': sc = 1.9; w = 72; fn = function (b, f) { wand(b, f, h, name); }; break;
-      case 'ring': sc = 2.4; fn = function (b, f) { ring(b, f, h); }; break;
+      case 'ring': sc = 2.4; fn = function (b, f) { if (def.signet) signet(b, f, k); else ring(b, f, h); }; break;   /* v0.43: a signet has a seal, not a stone */
       case 'amulet': sc = 2.0; fn = function (b, f) { amulet(b, f, h); }; break;
       case 'book': sc = 1.8; fn = function (b, f) { book(b, f, h, name); }; break;
       case 'rune': sc = 2.0; fn = function (b, f) { rune(b, f, { rune_burning: [255, 130, 40], rune_frozen: [120, 220, 255], rune_shocking: [255, 240, 110], rune_toxic: [130, 240, 90] }[k] || [200, 160, 255]); }; break;

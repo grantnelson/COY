@@ -75,7 +75,7 @@
     margin: 0.12,         /* seconds of safety it wants after its own swing before the enemy can swing again */
     band: [0.12, 0.3],    /* how far outside an enemy's reach it likes to stand while that enemy is ready to strike */
     hold: 2.5,            /* seconds he waits for them, out of their sight, after stepping back */
-    lootR: 14, lootPress: 7, chase: 18, stuck: 5, speeds: [1, 2, 3, 4], hot: [414, 1, 94, 20] };
+    nestR: 16, lootR: 14, lootPress: 7, chase: 18, stuck: 5, speeds: [1, 2, 3, 4], hot: [414, 1, 94, 20] };
   var AU = D.AUTO;
   function set() { var s = COY.settings.auto; if (!s) { s = COY.settings.auto = {}; } AU.toggles.forEach(function (t) { if (s[t.id] === undefined) s[t.id] = AU.def[t.id]; }); if (AU.speeds.indexOf(s.speed) < 0) s.speed = 1; return s; }
   g.autoSet = set;
@@ -507,6 +507,12 @@
   function hunt() { var p = g.p, best = null, bd = 1e9; g.foes.forEach(function (e) { if (!alive(e) || !g.hostile(e) || !e._auS || e.def.boss || e._auGone) return; var d = Math.hypot((e._lx !== undefined ? e._lx : e.x) - p.x, (e._ly !== undefined ? e._ly : e.y) - p.y); if (d < bd) { bd = d; best = e; } }); if (!best) return false;
     au.state = 'looking for the key on ' + best.def.n; best._auSkip = 0; best._auIgn = 0; if (g.canSee(best)) { p.tgt = best; return true; }
     var lx = best._lx !== undefined ? best._lx : best.x, ly = best._ly !== undefined ? best._ly : best.y; if (Math.hypot(lx - p.x, ly - p.y) < 2.2) { best._auGone = 1; return hunt(); } if (p.path && p.path.au === best) return true; if (go(lx, ly, null, 1.5)) { p.path.au = best; return true; } best._auGone = 1; return hunt(); }
+  /* v0.43: spawners. A rat-hole, a nest, a hive: while it stands it sends its own out, and he used to fight them one after another for as long as they came.
+     He goes to any he has seen within AU.nestR and breaks it with a blow. Six tries, then it is somebody else's trouble. */
+  function nests() { var p = g.p, F = g.F, L = F.lairs, best = null, bd = AU.nestR, i; if (!L || !L.length || nearThreat(4)) return false;
+    for (i = 0; i < L.length; i++) { var q = L[i]; if (!q.spawner || q.dead || !q.prop || q.prop.broken || !q.prop.breakable || (q._auTry || 0) > 5 || q._auFar || !F.seen[fl(q.y) * F.n + fl(q.x)]) continue; var d = g.dist(q, p); if (d < bd) { bd = d; best = q; } }
+    if (!best) return false; var nm = (D.LAIRS && D.LAIRS[best.kind] ? D.LAIRS[best.kind].n : 'a nest').replace(/^an? /, 'the ');
+    if (goUse(best, 1.5, function () { p.tgt = null; p.path = null; g.moveV = null; p.ang = g.angTo(p, best); g.attack(); return true; }, 'breaking ' + nm)) return true; best._auFar = 1; return false; }
   function goUse(o, reach, use, what) { var p = g.p, d = g.dist(o, p), now = g.run.time; au.state = what; if (d < reach) { p.path = null; o._auTry = (o._auTry || 0) + 1; return use(); } if (p.path && p.path.au === o) return true;
     /* he has walked as near as the floor lets him and is still short: he reaches for it if it is nearly in reach, and otherwise it cannot be got at from here */
     if (o._auAt && Math.hypot(o._auAt.x - p.x, o._auAt.y - p.y) < 0.3) { if (now - o._auAt.t > 1.2) { if (d < reach + 0.9) { p.path = null; o._auTry = (o._auTry || 0) + 1; return use(); } return false; } } else o._auAt = { x: p.x, y: p.y, t: now };
@@ -594,6 +600,8 @@
     if (s.keys && (p.ball || p.manacled) && spare('cellkey') && g.unlockIrons && !g.lockedIn() && !nearThreat(6) && (au.ironTry = (au.ironTry || 0) + 1) < 4) { au.state = 'unlocking his irons'; if (g.unlockIrons()) return; }
     if ((s.trade || s.band) && errand(s)) return;   /* v0.30: merchants, prisoners, crooks */
     if (water()) return;   /* v0.40: the skin is filled when it is short and there is water he has seen */
+    if (nests()) return;   /* v0.43: a nest that keeps sending things out is broken when he comes across it */
+    if (g.compAutoCare && !nearThreat(7) && g.compAutoCare()) { au.state = 'seeing to his company'; return; }   /* v0.43: those who walk with him are fed, watered and bound out of what he can spare */
     if (s.loot && loot(s.press ? AU.lootPress : AU.lootR)) return;
     /* pressing on: the way on is taken as soon as it can be. Not pressing on: every corner of the level is seen first, and then he stops. */
     var inSide = !!F.byway;   /* v0.33: a side area is looked over whole, whatever Press on says; then he leaves it */

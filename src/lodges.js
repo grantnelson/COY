@@ -26,11 +26,12 @@
   var O = D.ORDER = {
     name: 'the Brethren of the First Stone', short: 'the First Stone',
     degrees: ['a stranger', 'a Knocker', 'a Bearer', 'a Keeper'], titles: ['Stranger', 'Knocker', 'Bearer', 'Keeper'],
+    follow: 20,                  /* v0.43: biddings done, in all, before one of those below will leave the lodge and walk with you */
     need: [1, 2, 4],             /* biddings done, in all, to be made a Knocker, a Bearer, a Keeper */
     lower: 2,                    /* the degree that may go down */
-    block: 4, chance: 0.85,      /* the road after the cells is taken four floors at a time; most fours have one lodge, never on the last of the four (so never two floors running) */
+    total: 7, firstBy: 4,        /* v0.43: seven in a sentence, all under the ground; the first on one of the first four levels of the zone above the torturers */
     upper: [[7, 6], [6, 6], [7, 5], [6, 5]], lowerSize: [[8, 6], [7, 6], [7, 5], [6, 5]], away: 3,
-    below: 5,                    /* brethren in the lower room, besides the Elder */
+    below: 7,                    /* brethren in the lower room, besides the Elder: eight down there in all, where there is room */
     hpX: 1.7, hitX: 0.2, spd: 3.5, ac: 4,   /* roused: each has this much of YOUR life, and one blow of theirs takes about a fifth of it */
     mods: ['savage', 'hulking', 'ironhide', 'warded', 'mending', 'hasted'],
     lootUp: 12, lootRare: 0.6,   /* what a dead one leaves is this far above the floor, and this often rare */
@@ -171,29 +172,69 @@
   // ------------------------------------------------------------------ which floors
   var ROAD = null; function road() { if (!ROAD) { ROAD = []; D.MAIN.forEach(function (a) { var n = D.floorsOf(a); for (var i = 0; i < n; i++) ROAD.push(a + '#' + i); }); } return ROAD; }
   O.road = road;
-  /* They keep a lodge where there is hewn stone to keep it in. The caves were never built, and nothing of theirs is down there. */
-  var HEWN_ROAD = null; function hewn() { if (!HEWN_ROAD) { var first = D.MAIN[0]; HEWN_ROAD = road().filter(function (fid) { var a = fid.split('#')[0]; return a !== first && !/cave|tunnel|pit|canyon/.test(D.AREA[a].style); }); } return HEWN_ROAD; }
-  O.hewn = hewn;
-  g.lodgeOn = function (seed, fid) { var idx = hewn().indexOf(fid); if (idx < 0) return false;   /* none in the cells: the first seven floors are as they were */
-    var blk = fl(idx / O.block), rng = COY.RNG(COY.hashStr(seed + ':lodge:' + blk)), has = rng() < O.chance, off = fl(rng() * (O.block - 1)); return has && idx % O.block === off; };
-  /* the next floor up the road, after this one, where they keep a lodge that was really cut (or null) */
-  g.nextLodge = function (fid, far) { var L = road(), h = L.indexOf(fid), run = g.run, i; if (h < 0 || !run) return null; for (i = h + 1; i < L.length && i <= h + (far || 12); i++) { if (!g.lodgeOn(run.seed, L[i])) continue; var W = run.world, F2 = W.floors && W.floors[L[i]]; if (!F2) { try { F2 = COY.genFloor(run, L[i]); } catch (e) { F2 = null; } } if (F2 && F2.chapter) return L[i]; } return null; };
+  /* v0.43: SEVEN lodges in a sentence, all of them under the ground. The first is always in the zone above the torturers (so it is the first
+     one met); the other six are in six of the built zones further up, a floor of each. Which floors is settled by the sentence, not by play. */
+  var PLANS = {};
+  function underground() { return D.MAIN.filter(function (a) { return !D.AREA[a].out; }); }
+  function plan(seed) { if (PLANS[seed]) return PLANS[seed]; var P = {}, ug = underground(), rng = COY.RNG(COY.hashStr(seed + ':lodges')), first = ug[2], rest;
+    if (first) P[first + '#' + rng.int(0, Math.min(O.firstBy, D.floorsOf(first)) - 1)] = 1;
+    rest = rng.shuffle(ug.slice(3).filter(function (a) { return !/cave|tunnel|pit|canyon/.test(D.AREA[a].style); })).slice(0, O.total - 1);
+    rest.forEach(function (a) { P[a + '#' + rng.int(0, D.floorsOf(a) - 1)] = 1; }); PLANS[seed] = P; return P; }
+  O.plan = plan;
+  g.lodgeOn = function (seed, fid) { return !!plan(seed)[fid]; };
+  /* a floor that was to have one and could not be cut passes it to the next level of the same zone, so that seven is seven */
+  function wanted(run, fid) { if (!run || !fid) return false; if (plan(run.seed)[fid]) return true; var a = String(fid).split('#'), i = +a[1]; if (!(i > 0) || D.MAIN.indexOf(a[0]) < 0) return false; var prev = a[0] + '#' + (i - 1); if (!wanted(run, prev)) return false; return !cutOn(run, prev); }
+  function cutOn(run, fid) { run.lodgeCut = run.lodgeCut || {}; if (run.lodgeCut[fid] !== undefined) return !!run.lodgeCut[fid]; var W = run.world, F2 = W && W.floors && W.floors[fid]; if (!F2) { try { F2 = COY.genFloor(run, fid); } catch (e) { F2 = null; } } run.lodgeCut[fid] = F2 && F2.chapter ? 1 : 0; return !!run.lodgeCut[fid]; }
+  g.lodgeWanted = wanted;
+  /* every floor of this sentence that has a lodge, in the order of the road */
+  g.lodgeFloors = function (run) { run = run || g.run; var out = []; if (!run) return out; road().forEach(function (fid) { if (wanted(run, fid) && cutOn(run, fid)) out.push(fid); }); return out; };
+  /* the next floor up the road, after this one, where they keep a lodge (or null) */
+  g.nextLodge = function (fid) { var L = road(), h = L.indexOf(fid), run = g.run, all, i; if (h < 0 || !run) return null; all = g.lodgeFloors(run); for (i = 0; i < all.length; i++) if (L.indexOf(all[i]) > h) return all[i]; return null; };
 
   // ------------------------------------------------------------------ cutting it
   function solidBlock(F, rng) { var n = F.n, t, x, y, S = O.lowerSize, aw = O.away;
     for (t = 0; t < 2600; t++) { var sz = S[t < 900 ? t % 2 : t % S.length], w = sz[0], h = sz[1], x0 = rng.int(aw + 2, n - w - aw - 3), y0 = rng.int(aw + 2, n - h - aw - 3), ok = true;
       for (y = y0 - aw; y < y0 + h + aw && ok; y++) for (x = x0 - aw; x < x0 + w + aw; x++) if (!F.wall[y * n + x]) { ok = false; break; }
       if (ok) return { x: x0, y: y0, w: w, h: h }; } return null; }
+  /* v0.43: where there is no rock to cut into (the pit is a cave), the lodge is BUILT: a block of wall is raised on open ground, with the room inside it.
+     Nothing may stand on the ground it takes, and everything that could be walked to before can be walked to after. */
+  function plotOpen(F, rng, sizes, sealed, avoid, minD) { var n = F.n, t, x, y, i, occ = F._lodgeOcc;
+    if (!occ) { occ = F._lodgeOcc = new Uint8Array(n * n); var mark = function (q, r) { if (!q || q.x === undefined) return; var qx = fl(q.x), qy = fl(q.y), ax, ay; for (ay = -r; ay <= r; ay++) for (ax = -r; ax <= r; ax++) { var px = qx + ax, py = qy + ay; if (px >= 0 && py >= 0 && px < n && py < n) occ[py * n + px] = 1; } };
+      /* loose clutter can be cleared off the ground; anything that is somebody's, or does something, cannot */
+      F.props.forEach(function (q) { if (q.room || q.chapter || q.stash || q.stashSet || q.mat || (D.ROOM_ACTS && D.ROOM_ACTS[q.id]) || (D.THINGS && D.THINGS.holds && D.THINGS.holds[q.id]) || (D.WATER && D.WATER.at && D.WATER.at[q.id])) mark(q, 1); }); (F.objs || []).forEach(function (q) { mark(q, 2); }); (F.portals || []).forEach(function (q) { mark(q, 3); }); F.items.forEach(function (q) { mark(q, 0); }); F.spawn.foes.forEach(function (q) { mark(q, 0); }); F.spawn.npcs.forEach(function (q) { mark(q, 3); });
+      (F.perils || []).forEach(function (q) { mark(q, 2); }); (F.lairs || []).forEach(function (q) { mark(q, 2); }); (F.events || []).forEach(function (q) { mark(q, q.rad || 4); }); (F.lore || []).forEach(function (q) { mark(q, 1); }); (F.traps || []).forEach(function (q) { mark(q, 0); }); mark(F.start, 6); if (F.exit) mark(F.exit, 4); if (F.end) mark(F.end, 4); for (var k in F.doors) mark(F.doors[k], 2); }
+    var base = new Int16Array(n * n); F.bfs(fl(F.start.x), fl(F.start.y), base, 0, function () { return true; }); var R0 = 0; for (i = 0; i < n * n; i++) if (base[i] >= 0) R0++;
+    var after = new Int16Array(n * n);
+    for (t = 0; t < 500; t++) { var sz = sizes[t % sizes.length], w = sz[0], h = sz[1], x0 = rng.int(5, n - w - 8), y0 = rng.int(5, n - h - 8), ok = true, lost = 0;
+      if (avoid && x0 - 3 < avoid.x + avoid.w + 4 && x0 + w + 3 > avoid.x - 4 && y0 - 3 < avoid.y + avoid.h + 4 && y0 + h + 3 > avoid.y - 4) continue;
+      for (y = y0 - 2; y <= y0 + h + 1 && ok; y++) for (x = x0 - 2; x <= x0 + w + 1; x++) { i = y * n + x; var inner = x >= x0 - 1 && x <= x0 + w && y >= y0 - 1 && y <= y0 + h; if (F.wall[i] || occ[i] || (F.water && F.water[i]) || F.room[i] || (inner ? (!F.block[i] && !(base[i] >= 0)) : (F.block[i] || !(base[i] >= (minD || 0))))) { ok = false; break; } }
+      if (!ok) continue;
+      for (y = y0 - 1; y <= y0 + h; y++) for (x = x0 - 1; x <= x0 + w; x++) { F.wall[y * n + x] = 1; if (base[y * n + x] >= 0) lost++; }
+      F.bfs(fl(F.start.x), fl(F.start.y), after, 0, function () { return true; }); var R1 = 0; for (i = 0; i < n * n; i++) if (after[i] >= 0) R1++;
+      if (R1 !== R0 - lost) { for (y = y0 - 1; y <= y0 + h; y++) for (x = x0 - 1; x <= x0 + w; x++) F.wall[y * n + x] = 0; continue; }
+      F.props = F.props.filter(function (q) { var inB = q.x >= x0 - 1 && q.x < x0 + w + 1 && q.y >= y0 - 1 && q.y < y0 + h + 1; if (inB) F.block[fl(q.y) * n + fl(q.x)] = 0; return !inB; });
+      F.lights = F.lights.filter(function (q) { return !(q.x >= x0 - 1 && q.x < x0 + w + 1 && q.y >= y0 - 1 && q.y < y0 + h + 1); });
+      F.built = (F.built || []).concat([{ x: x0 - 1, y: y0 - 1, w: w + 2, h: h + 2 }]);
+      if (sealed) return { x: x0, y: y0, w: w, h: h, built: 1 };
+      var id = Math.min(249, (F.chambers ? F.chambers.length : 0) + 1), sides = rng.shuffle([[0, -1], [0, 1], [-1, 0], [1, 0]]), s, c = null;
+      for (s = 0; s < 4 && !c; s++) { var ox = -sides[s][0], oy = -sides[s][1], dX = sides[s][0] ? (sides[s][0] < 0 ? x0 - 1 : x0 + w) : x0 + (w >> 1), dY = sides[s][1] ? (sides[s][1] < 0 ? y0 - 1 : y0 + h) : y0 + (h >> 1); if (!(after[(dY - oy) * n + dX - ox] >= 0)) continue;
+        for (y = y0; y < y0 + h; y++) for (x = x0; x < x0 + w; x++) { F.wall[y * n + x] = 0; F.room[y * n + x] = id; }
+        F.wall[dY * n + dX] = 0; F.room[dY * n + dX] = id; var door = F.doors[dY * n + dX] = { x: dX, y: dY, state: 'closed', found: true, bars: false, key: null, pick: 0, vert: ox !== 0 };
+        c = { x: x0, y: y0, w: w, h: h, dx: dX, dy: dY, vert: ox !== 0, kind: 'den', def: {}, door: door, ox: ox, oy: oy, built: 1 }; if (F.chambers) F.chambers.push(c); }
+      if (c) return c; for (y = y0 - 1; y <= y0 + h; y++) for (x = x0 - 1; x <= x0 + w; x++) F.wall[y * n + x] = 0; F.built.pop(); }
+    return null; }
+  function unbuild(F, q) { var n = F.n, x, y; if (!q || !q.built) return; for (y = q.y - 1; y <= q.y + q.h; y++) for (x = q.x - 1; x <= q.x + q.w; x++) { F.wall[y * n + x] = 0; F.room[y * n + x] = 0; } if (q.dx !== undefined) { delete F.doors[q.dy * n + q.dx]; if (F.chambers && F.chambers[F.chambers.length - 1] === q) F.chambers.pop(); } }
   function fill(F, c) { var n = F.n, x, y; for (y = c.y; y < c.y + c.h; y++) for (x = c.x; x < c.x + c.w; x++) { F.wall[y * n + x] = 1; F.room[y * n + x] = 0; } F.wall[c.dy * n + c.dx] = 1; F.room[c.dy * n + c.dx] = 0; delete F.doors[c.dy * n + c.dx]; if (F.chambers && F.chambers[F.chambers.length - 1] === c) F.chambers.pop(); }
   function build(F, rng) { var n = F.n, c = null, i, x, y, far = F.pathLen || 30;
     var open = new Int16Array(n * n); F.bfs(fl(F.start.x), fl(F.start.y), open, 0, function (d) { return !!d.imp || d.state === 'closed'; });
-    /* the lower room is found first: where there is no rock to hide it in, there is no lodge */
-    var lo = solidBlock(F, rng); if (!lo) return null;
+    /* the lower room is found first: in rock where there is rock, and where there is none a block is built for it */
+    var lo = solidBlock(F, rng) || plotOpen(F, rng, O.lowerSize.slice(1), true, null, 6); if (!lo) return null;
     for (i = 0; i < O.upper.length * 5 && !c; i++) { var sz = O.upper[i % O.upper.length]; c = COY.carveRoom(F, rng, sz[0], sz[1], Math.max(8, far * (i < O.upper.length * 2 ? 0.3 : 0.12))); if (!c) continue;
       var near = c.x - 2 < lo.x + lo.w + O.away && c.x + c.w + 2 > lo.x - O.away && c.y - 2 < lo.y + lo.h + O.away && c.y + c.h + 2 > lo.y - O.away;
       var crowded = false, qx, qy; for (qy = -1; qy <= 1; qy++) for (qx = -1; qx <= 1; qx++) { var qi = (c.dy + qy) * n + c.dx + qx; if ((F.block[qi] && !F.wall[qi]) || (F.doors[qi] && (qx || qy))) crowded = true; }   /* never a door beside somebody else's furniture, or beside another door */
       if (near || crowded || !(open[(c.dy - c.oy) * n + c.dx - c.ox] >= 0)) { fill(F, c); c = null; } }
-    if (!c) return null;
+    if (!c) c = plotOpen(F, rng, O.upper, false, lo, Math.max(8, far * 0.15));
+    if (!c) { unbuild(F, lo); return null; }
     c.kind = 'lodge'; var d = c.door; d.state = 'closed'; d.key = null; d.pick = 0; d.found = true; d.bars = false; d.chapter = 1;
     for (y = lo.y; y < lo.y + lo.h; y++) for (x = lo.x; x < lo.x + lo.w; x++) { F.wall[y * n + x] = 0; F.room[y * n + x] = 250; }
     /* black and white, both rooms */
@@ -254,9 +295,9 @@
     F.bfs(fl(F.start.x), fl(F.start.y), F.d0, 0, function () { return true; }); return F.chapter; }
   /* a lodge that could not be laid out is not half built: both rooms are filled in again */
   function undo(F, c, lo) { var n = F.n, x, y; F.props = F.props.filter(function (p) { if (!p.chapter) return true; if (R3.PROP_SOLID[p.id]) F.block[fl(p.y) * n + fl(p.x)] = 0; if (p.ltR) { var li = F.lights.indexOf(p.ltR); if (li >= 0) F.lights.splice(li, 1); } return false; });
-    for (y = lo.y; y < lo.y + lo.h; y++) for (x = lo.x; x < lo.x + lo.w; x++) { F.wall[y * n + x] = 1; F.room[y * n + x] = 0; } fill(F, c); return null; }
+    for (y = lo.y; y < lo.y + lo.h; y++) for (x = lo.x; x < lo.x + lo.w; x++) { F.wall[y * n + x] = 1; F.room[y * n + x] = 0; } fill(F, c); if (c.built) unbuild(F, c); if (lo.built) unbuild(F, lo); return null; }
   var gen0 = COY.genFloor; COY.genFloor = function (run, fid) { var F = gen0.apply(this, arguments);
-    try { if (F && !F.chapterDone && run && fid !== run.startFid && D.MAIN.indexOf(String(fid).split('#')[0]) >= 0 && g.lodgeOn(run.seed, fid)) { F.chapterDone = 1; build(F, COY.RNG((F.seed ^ 0x57a1e) >>> 0)); } } catch (e) { COY.lodgeError = COY.lodgeError || e; }
+    try { if (F && !F.chapterDone && run && fid !== run.startFid && D.MAIN.indexOf(String(fid).split('#')[0]) >= 0 && wanted(run, fid)) { F.chapterDone = 1; build(F, COY.RNG((F.seed ^ 0x57a1e) >>> 0)); delete F._lodgeOcc; run.lodgeCut = run.lodgeCut || {}; run.lodgeCut[fid] = F.chapter ? 1 : 0; } } catch (e) { COY.lodgeError = COY.lodgeError || e; }
     return F; };
   O.build = build;
 

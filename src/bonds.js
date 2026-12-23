@@ -85,7 +85,7 @@
   D.STILL = [0.25, 0.1];   // moving at less than this share of its pace for this long, a creature is standing, and is drawn standing
   var uf0 = g.updateFoes; g.updateFoes = function (dt) { var at = g.foes.map(function (e) { return [e.x, e.y]; }), list = g.foes.slice(), r = uf0.apply(g, arguments); still(list, dt, at); return r; };
   var ua0 = g.updateAllies; g.updateAllies = function (dt) { var at = g.allies.map(function (e) { return [e.x, e.y]; }), list = g.allies.slice(), r = ua0.apply(g, arguments), F = g.F; still(list, dt, at);
-    list.forEach(function (a) { if (!a.shoot || a.dead) return; a.shootCd = (a.shootCd || 0) - dt; if (a.shootCd > 0) return; var tg = null, bd = 7.5; g.foes.forEach(function (e) { if (e.dead || e.tame || e.aware < 2 || !g.hostile(e)) return; var d = g.dist(e, a); if (d < bd && d > 1.8 && F.los(a.x, a.y, e.x, e.y)) { bd = d; tg = e; } });
+    list.forEach(function (a) { if (!a.shoot || a.dead || a.order === 'heel') return; a.shootCd = (a.shootCd || 0) - dt; if (a.shootCd > 0) return; var tg = null, bd = 7.5; g.foes.forEach(function (e) { if (e.dead || e.tame || e.aware < 2 || !g.hostile(e)) return; var d = g.dist(e, a); if (d < bd && d > 1.8 && F.los(a.x, a.y, e.x, e.y)) { bd = d; tg = e; } });
       if (!tg) return; a.shootCd = 1.7; a.ang = g.angTo(a, tg); a.act = 'attack'; a.actT = 0.5; if (g.fx) g.fx.push({ k: 'ray', x: a.x, y: a.y, x1: tg.x, y1: tg.y, c: a.shoot[2], t: 0.18, T: 0.18 }); A.sfx('shoot'); if (g.rng() < 0.8) g.hit(tg, (a.shoot[0] + g.rng() * (a.shoot[1] - a.shoot[0])) * (a.dmgMul || 1), 'pierce', { ally: 1 }); });
     return r; };
   var up0 = g.update; g.update = function () { if (g.p && g.run && !g.run.over) g.syncIrons(); return up0.apply(g, arguments); };
