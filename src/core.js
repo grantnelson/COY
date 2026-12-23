@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   var COY = root.COY = {};
-  COY.VERSION = 'v0.38 "Bones"';
+  COY.VERSION = 'v0.39 "Tally"';
   COY.W = 960; COY.H = 540;      // logical resolution (scaled to window)
   COY.TW = 32; COY.TH = 24;      // tile size on screen (y squashed = fake 3/4 view)
   COY.VIEW_CY = 222;             // screen y the hero is centered on (HUD sits below)
@@ -75,7 +75,7 @@
     }
   };
 
-  COY.DEFAULT_SETTINGS = { master: 0.7, music: 0.5, sfx: 0.8, shake: true, crt: false, voice: true, automap: true, fps: false, autoEngage: true, hints: true, bigText: false, gore: true };
+  COY.DEFAULT_SETTINGS = { master: 0.7, music: 0.5, sfx: 0.8, shake: true, crt: false, voice: true, automap: true, fps: false, autoEngage: true, hints: true, bigText: false, gore: true, steady: true };
   COY.settings = (function () {
     var s = COY.store.get('coy_settings', {}), d = COY.DEFAULT_SETTINGS, o = {};
     for (var k in d) o[k] = (s && s[k] !== undefined) ? s[k] : d[k];
@@ -84,5 +84,5 @@
   COY.saveSettings = function () { COY.store.set('coy_settings', COY.settings); };
 
   COY.records = function () { return COY.store.get('coy_records', []); };
-  COY.addRecord = function (r) { var a = COY.records(); a.unshift(r); if (a.length > 30) a.length = 30; COY.store.set('coy_records', a); };
+  COY.addRecord = function (r) { var a = COY.records(); a.unshift(r); if (COY.trimRecords) a = COY.trimRecords(a); else if (a.length > 30) a.length = 30; COY.store.set('coy_records', a); };   /* v0.39: newest first, as ever; what is dropped when it is full is decided in tally.js */
 })(typeof window !== 'undefined' ? window : globalThis);

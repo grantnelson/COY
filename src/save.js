@@ -22,7 +22,7 @@
       revive: function (F) { var s = F.n * F.n; F.q = new Int32Array(s); F.field = new Int16Array(s); F.field2 = new Int16Array(s); if (!F.d0) { F.d0 = new Int16Array(s); F.bfs(Math.floor(F.start.x), Math.floor(F.start.y), F.d0, 0, function () { return true; }); } } },
     World: { proto: function () { return COY.World.prototype; } } };
   var TYPED = { Uint8Array: Uint8Array, Int8Array: Int8Array, Uint16Array: Uint16Array, Int16Array: Int16Array, Uint32Array: Uint32Array, Int32Array: Int32Array, Float32Array: Float32Array, Float64Array: Float64Array, Uint8ClampedArray: Uint8ClampedArray };
-  var SKIP = { tex: 1, fogC: 1, fogX: 1, fogI: 1, mapC: 1, mapX: 1, mapI: 1, mapT: 1 };          // pictures of the floor, redrawn on demand
+  var SKIP = { _sol: 1, chSeen: 1, tex: 1, fogC: 1, fogX: 1, fogI: 1, mapC: 1, mapX: 1, mapI: 1, mapT: 1 };          // pictures of the floor, redrawn on demand
   // ---------------------------------------------------------------- the fixed data, by name
   var dmap = null;
   function seg(arr, i) { var e = arr[i]; if (e && typeof e === 'object' && typeof e.id === 'string' && /^[\w\-\/ ]+$/.test(e.id)) { for (var j = 0; j < arr.length; j++) if (j !== i && arr[j] && arr[j].id === e.id) return String(i); return '#' + e.id; } return String(i); }

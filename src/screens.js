@@ -135,9 +135,10 @@
 
   // ------------------------------------------------------------ death / victory
   function epitaph(ctx, y) {
-    var run = g.run, p = g.p, act = D.ACTS.filter(function (a) { return a.id === g.area.def.act; })[0], rows = [['Name', run.name], ['Crime', g.leaf.cat.n + ' (' + g.leaf.n + ')'], ['Knowledge', g.school.n], ['Reached', act.n + ': ' + g.area.def.n],
+    var run = g.run, p = g.p, act = D.ACTS.filter(function (a) { return a.id === g.area.def.act; })[0], sc = g.score ? g.score() : null, rows = [['Points', sc ? COY.fmtPoints(sc.total) : '0'], ['Name', run.name], ['Level', p.lvl], ['Crime', g.leaf.cat.n + ' (' + g.leaf.n + ')'], ['Knowledge', g.school.n], ['Reached', act.n + ': ' + g.area.def.n],
       ['Skills learned', Object.keys(p.skills).filter(function (k) { return p.skills[k].lv > 0; }).length], ['Slain', run.kills], ['Time lived', fmtTime(run.time)], ['Justice', g.DIFF[run.diff]], ['Seed', run.seed]];
-    rows.forEach(function (r, i) { T(ctx, r[0], W / 2 - 150, y + i * 19, { size: 11, color: '#8a8490' }); T(ctx, String(r[1]), W / 2 + 150, y + i * 19, { size: 12, kind: 'serif', align: 'right', color: '#e8d8b0' }); });
+    rows.forEach(function (r, i) { T(ctx, r[0], W / 2 - 150, y + i * 16, { size: i ? 10 : 11, color: i ? '#8a8490' : '#ffd878' }); T(ctx, String(r[1]).slice(0, 44), W / 2 + 150, y + i * 16 - (i ? 0 : 1), { size: i ? 11 : 13, kind: i ? 'serif' : 'mono', align: 'right', color: i ? '#e8d8b0' : '#ffe9a0' }); });
+    if (sc) T(ctx, sc.parts.filter(function (q) { return q[2] > 0; }).map(function (q) { return (q[0] === 'walked free' || q[0] === 'free, by the Name' ? q[0] : q[1] + ' ' + q[0]) + ' ' + COY.fmtPoints(q[2]); }).join('   \u00b7   ') || 'Nothing climbed, nothing gained.', W / 2, 382, { size: 9, align: 'center', color: '#a89878' });
   }
   function achievements(ctx, y) {
     var a = g.run.ach, L = [[a.princess, 'Save the princess'], [a.imprisoned > 0 && a.freed >= a.imprisoned, 'Free all those imprisoned  (' + a.freed + '/' + a.imprisoned + ' found)'], [a.throne, 'Usurp the throne']];
@@ -215,7 +216,7 @@
 
   // ------------------------------------------------------------ settings
   S.settings = {
-    enter: function (a) { this.back = a.back || 'menu'; this.t = 0; this.confirm = false; },
+    enter: function (a) { this.back = a.back || 'menu'; this.t = 0; this.confirm = false; this.wipe = 0; this.wiped = false; },
     update: function (dt) { this.t += dt; if (COY.pressed.escape) { COY.saveSettings(); COY.setState0(this.back); } },
     draw: function (ctx) {
       var s = COY.settings, x = W / 2 - 230, y = 96;
@@ -223,12 +224,15 @@
       G.title(ctx, 'SETTINGS', W / 2, 40, 30); G.panel(ctx, x - 20, 70, 500, 390, { gold: true, dark: 0.3 });
       s.master = UI.slider(ctx, x, y, 460, 'Master volume', s.master, 'master'); s.music = UI.slider(ctx, x, y + 30, 460, 'Dirge (music)', s.music, 'music'); s.sfx = UI.slider(ctx, x, y + 60, 460, 'Clangour (effects)', s.sfx, 'sfx');
       A.volumes();
-      var tg = [['shake', 'Screen shake'], ['crt', 'CRT scanlines'], ['gore', 'Blood'], ['autoEngage', 'Auto-engage nearby foes'], ['hints', 'Control hints'], ['bigText', 'Larger text'], ['fps', 'Show frame rate']];
+      var tg = [['shake', 'Screen shake'], ['crt', 'CRT scanlines'], ['gore', 'Blood'], ['autoEngage', 'Auto-engage nearby foes'], ['hints', 'Control hints'], ['bigText', 'Larger text'], ['fps', 'Show frame rate'], ['steady', 'Steady frame rate']];
       for (var i = 0; i < tg.length; i++) s[tg[i][0]] = UI.toggle(ctx, x + (i % 2) * 236, y + 100 + (i >> 1) * 30, 224, tg[i][1], s[tg[i][0]]);
       if (UI.button(ctx, x, y + 232, 224, 26, this.confirm ? 'Really burn the tally?' : 'Burn the Hall of Records', { id: 'Burn', size: 11, color: '#ff9070' })) { if (this.confirm) { COY.store.set('coy_records', []); this.confirm = false; } else this.confirm = true; }
       if (UI.button(ctx, x + 236, y + 232, 224, 26, 'Restore defaults', { id: 'Defaults', size: 11 })) { for (var k in COY.DEFAULT_SETTINGS) s[k] = COY.DEFAULT_SETTINGS[k]; }
-      T(ctx, 'Settings are kept in this browser.', W / 2, y + 280, { size: 9, align: 'center', color: '#6a6470' });
-      if (UI.button(ctx, W / 2 - 70, y + 310, 140, 32, 'Done', { key: 'enter' })) { COY.saveSettings(); COY.setState0(this.back); }
+      /* v0.39: everything the game has kept, burned at once. Asked twice. Not offered in the middle of a sentence. */
+      var inRun = this.back !== 'menu', wl = this.wiped ? 'All of it is ash. You begin as one who has seen nothing.' : this.wipe ? 'Really? Records, discoveries and the saved sentence all burn' : 'Reset all game data';
+      if (UI.button(ctx, x, y + 264, 460, 26, wl, { id: 'ResetAll', size: 11, color: '#ff7060', off: inRun || this.wiped })) { if (this.wipe) { COY.resetAll(); this.wipe = 0; this.wiped = true; this.confirm = false; } else this.wipe = 1; }
+      T(ctx, inRun ? 'Settings are kept in this browser. Game data can be reset from the main menu.' : 'Settings are kept in this browser, and are not touched by a reset.', W / 2, y + 300, { size: 9, align: 'center', color: '#6a6470' });
+      if (UI.button(ctx, W / 2 - 70, y + 320, 140, 32, 'Done', { key: 'enter' })) { COY.saveSettings(); COY.setState0(this.back); }
     }
   };
   // return to a state without re-running its enter() (so pausing into Settings does not reset the run)

@@ -3,6 +3,7 @@
   'use strict';
   var COY = root.COY, G = COY.gfx, UI = COY.ui, A = COY.audio, ctx = null, canvas = null, last = 0, fpsT = 0, fpsN = 0, fps = 0;
 
+  COY.FRAME_GAP = 13.5;
   COY.frame = function (ms) {
     var dt = Math.min(0.05, Math.max(0, (ms - last) / 1000)); last = ms; COY.dt = dt;
     UI.begin();
@@ -19,14 +20,20 @@
     var r = canvas.getBoundingClientRect();
     UI.mx = (e.clientX - r.left) / r.width * COY.W; UI.my = (e.clientY - r.top) / r.height * COY.H;
   }
+  /* v0.39: the picture is made at the size it is shown. It used to be made at 1920 by 1080 whatever the window, and the browser shrank it:
+     a window of 1366 by 768 was painting two and a half times the pixels it could show, every frame, in every layer. Now the canvas holds
+     what the window holds (never less than the 960 by 540 the game is laid out in, never more than the old full size). COY.fixedScale keeps it fixed. */
+  COY.scaleFor = function (w, h, dpr) { var s = Math.min(w / COY.W, h / COY.H) * (dpr || 1); return Math.max(1, Math.min(2, Math.ceil(s * 16 - 1e-6) / 16)); };
   function fit() {
     var s = Math.min(root.innerWidth / COY.W, root.innerHeight / COY.H);
     canvas.style.width = Math.floor(COY.W * s) + 'px'; canvas.style.height = Math.floor(COY.H * s) + 'px';
+    if (COY.fixedScale) return; var want = COY.scaleFor(root.innerWidth, root.innerHeight, root.devicePixelRatio || 1);
+    if (want !== COY.SCALE || canvas.width !== Math.round(COY.W * want)) { COY.SCALE = want; canvas.width = Math.round(COY.W * want); canvas.height = Math.round(COY.H * want); if (COY.rescale) COY.rescale(); }
   }
 
   COY.boot = function (cv, opts) {
     opts = opts || {};
-    canvas = cv; COY.SCALE = opts.scale || COY.SCALE || 2; canvas.width = COY.W * COY.SCALE; canvas.height = COY.H * COY.SCALE; ctx = canvas.getContext('2d'); COY.ctx = ctx;
+    canvas = cv; if (opts.scale) COY.fixedScale = true; COY.SCALE = opts.scale || COY.SCALE || 2; canvas.width = COY.W * COY.SCALE; canvas.height = COY.H * COY.SCALE; ctx = canvas.getContext('2d'); COY.ctx = ctx;
     if (!opts.headless) {
       fit(); root.addEventListener('resize', fit);
       canvas.addEventListener('mousemove', pos);
@@ -49,7 +56,10 @@
       root.addEventListener('blur', function () { COY.keys = {}; UI.down = UI.rdown = false; });
     }
     COY.setState(opts.state || 'boot');
-    if (!opts.headless) { var loop = function (ms) { try { COY.frame(ms); } catch (err) { COY.lastError = err; if (root.console) root.console.error(err); } root.requestAnimationFrame(loop); }; root.requestAnimationFrame(loop); }
+    /* v0.39: on a screen that refreshes faster than sixty times a second the game drew every one of those frames, and a machine that could not keep that up
+       gave an uneven picture. With the setting on (it is, unless turned off) a frame is drawn no sooner than 13.5 thousandths of a second after the last:
+       sixty a second on a 60 or 120 screen, seventy-two on a 144. COY.framesDrawn and COY.framesSkipped keep count. */
+    if (!opts.headless) { var lastDraw = -1e9, loop = function (ms) { root.requestAnimationFrame(loop); if (COY.settings.steady !== false && ms - lastDraw < COY.FRAME_GAP) { COY.framesSkipped = (COY.framesSkipped || 0) + 1; return; } lastDraw = ms; COY.framesDrawn = (COY.framesDrawn || 0) + 1; try { COY.frame(ms); } catch (err) { COY.lastError = err; if (root.console) root.console.error(err); } }; root.requestAnimationFrame(loop); }
   };
 
   if (typeof document !== 'undefined' && !root.COY_NO_AUTOSTART) {

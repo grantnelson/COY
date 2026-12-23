@@ -164,6 +164,7 @@
   // ------------------------------------------------------------------ thirty ways it begins
   function foeId(id) { return D.FOES[id] ? id : g.F.def.foes[0][0]; }
   function near(x, y, r0, r1) { var F = g.F; for (var t = 0; t < 60; t++) { var a = g.rng() * 6.2832, d = r0 + g.rng() * (r1 - r0), px = x + cos(a) * d, py = y + sin(a) * d; if (px > 2 && py > 2 && px < F.n - 2 && py < F.n - 2 && F.free(px, py, 0.35) && F.d0[fl(py) * F.n + fl(px)] >= 0) return { x: px, y: py }; } return null; }
+  function beside(x, y) { var F = g.F; for (var t = 0; t < 120; t++) { var a = g.rng() * 6.2832, d = 0.75 + g.rng() * 1.1, px = x + cos(a) * d, py = y + sin(a) * d, okWay = F.free(px, py, 0.33); for (var k = 1; okWay && k < 4; k++) if (F.solid(fl(x + (px - x) * k / 4), fl(y + (py - y) * k / 4))) okWay = false; if (okWay) return { x: px, y: py }; } return null; }
   var X = {
     unlock: function (J) { J.c.door.state = 'closed'; J.c.door.key = null; J.c.door.pick = 0; J.c.door.found = true; },
     open: function (J) { J.c.door.state = 'open'; J.c.door.found = true; },
@@ -171,7 +172,9 @@
       addProp(F, 'rubble', c.dx + 0.5, c.dy + 0.5); addProp(F, 'rubble', J.out.x + (g.rng() - 0.5) * 0.6, J.out.y + (g.rng() - 0.5) * 0.6); F.tex = null; F.wh = null; if (COY.buildTex) COY.buildTex(F); },
     foe: function (J, id, where, o) { o = o || {}; var s = where === 'door' ? J.out : where === 'in' ? near(g.p.x, g.p.y, 0.8, 1.6) : near(J.out.x, J.out.y, where || 4, (where || 4) + 4); if (!s) s = J.out; var e = g.spawnFoe(foeId(id), s.x, s.y, o.key ? { carries: 'cellkey', noWand: 1 } : { noWand: 1 });   /* whoever the beginning sends comes with empty hands */ if (e) { e.aware = o.aware === undefined ? 2 : o.aware; e.maxHp = Math.max(4, Math.round(e.maxHp * D.FIRST_FOE[0])); e.hp = e.maxHp; e.dmgMul = (e.dmgMul || 1) * D.FIRST_FOE[1]; e.first = 1; if (o.hp) e.hp = Math.max(1, e.maxHp * o.hp); if (o.sleep) g.status(e, 'sleep', o.sleep); if (o.calm) e.bribed = true; } return e; },
     key: function () { g.give(g.mkItem('cellkey', { buc: 0 }), true); g.freeIrons('The key fits your irons too. They fall away.'); },
-    ally: function (J) { var s = near(g.p.x, g.p.y, 0.8, 1.6); try { if (s) g.addPet('prisoner', s.x, s.y, { n: 'the one from the next cell' }); } catch (e) { /* no such companion in this build */ } },
+    /* v0.39: he was promised and almost never came. A place beside you was only taken if the floor's first map of ways reached it, and that map is drawn before your cell is cut,
+       so nowhere in the cell ever counted: about one start in twenty-five got its companion. A place in the cell you can walk to in a straight line is a place. */
+    ally: function (J) { var s = near(g.p.x, g.p.y, 0.8, 1.6) || beside(g.p.x, g.p.y); try { if (s) g.addPet('prisoner', s.x, s.y, { n: 'the one from the next cell' }); } catch (e) { /* no such companion in this build */ } },
     allDoors: function () { var F = g.F; for (var k in F.doors) if (F.doors[k].state !== 'secret') { F.doors[k].state = 'open'; F.doors[k].found = true; } },
     calmAll: function () { if (g.lullAll) g.lullAll(); }   /* v0.17: nobody stands aside. It is a head start, not a peace */
   };

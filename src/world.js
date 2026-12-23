@@ -49,12 +49,14 @@
   Floor.prototype.free = function (x, y, r) { r = r || 0.3; return !(this.solid(Math.floor(x - r), Math.floor(y - r)) || this.solid(Math.floor(x + r), Math.floor(y - r)) || this.solid(Math.floor(x - r), Math.floor(y + r)) || this.solid(Math.floor(x + r), Math.floor(y + r))); };
   Floor.prototype.inWater = function (x, y) { x = Math.floor(x); y = Math.floor(y); return x >= 0 && y >= 0 && x < this.n && y < this.n && this.water[y * this.n + x] > 0; };
   Floor.prototype.nearWater = function (x, y, r) { var R = Math.ceil(r); for (var j = -R; j <= R; j++) for (var i = -R; i <= R; i++) if (i * i + j * j <= r * r && this.inWater(x + i, y + j)) return { x: Math.floor(x + i) + 0.5, y: Math.floor(y + j) + 0.5 }; return null; };
-  Floor.prototype.bfs = function (sx, sy, out, maxD, pass) { // 8-way distance field without corner cutting. pass(i): treat this door as open
-    var n = this.n, q = this.q, head = 0, tail = 0, self = this; out.fill(-1); sx = Math.floor(sx); sy = Math.floor(sy); if (sx < 0 || sy < 0 || sx >= n || sy >= n) return out;
-    function sol(x, y) { if (!self.solid(x, y)) return false; if (pass && x >= 0 && y >= 0 && x < n && y < n) { var i = y * n + x; return !(self.doors[i] && !self.wall[i] && !self.block[i] && pass(self.doors[i])); } return true; }
+  Floor.prototype.bfs = function (sx, sy, out, maxD, pass) { // 8-way distance field without corner cutting. pass(d): treat this door as open
+    /* v0.39: what is solid is written down once, in a flat table, before the flood; the flood then reads the table. It used to ask about every tile up to
+       twenty-four times through three function calls and a door lookup, which made one click on an open field cost most of a frame. The field is the same field. */
+    var n = this.n, q = this.q, head = 0, tail = 0, s = n * n, S = this._sol && this._sol.length === s ? this._sol : (this._sol = new Uint8Array(s)), wall = this.wall, block = this.block, doors = this.doors, i, k; out.fill(-1); sx = Math.floor(sx); sy = Math.floor(sy); if (sx < 0 || sy < 0 || sx >= n || sy >= n) return out;
+    for (i = 0; i < s; i++) S[i] = wall[i] | block[i]; for (k in doors) { var dr = doors[k]; if (dr && dr.state !== 'open' && !S[k]) S[k] = pass && pass(dr) ? 0 : 1; }
     q[tail++] = sy * n + sx; out[sy * n + sx] = 0; maxD = maxD || 32000;
     while (head < tail) { var c = q[head++], cx = c % n, cy = (c - cx) / n, cd = out[c]; if (cd >= maxD) continue;
-      for (var d = 0; d < 8; d++) { var nx = cx + DX[d], ny = cy + DY[d]; if (sol(nx, ny)) continue; var i = ny * n + nx; if (out[i] !== -1) continue; if (d > 3 && (sol(cx + DX[d], cy) || sol(cx, cy + DY[d]))) continue; out[i] = cd + 1; q[tail++] = i; } }
+      for (var d = 0; d < 8; d++) { var nx = cx + DX[d], ny = cy + DY[d]; if (nx < 0 || ny < 0 || nx >= n || ny >= n) continue; i = ny * n + nx; if (S[i] || out[i] !== -1) continue; if (d > 3 && (S[cy * n + nx] || S[ny * n + cx])) continue; out[i] = cd + 1; q[tail++] = i; } }
     return out;
   };
   Floor.prototype.descend = function (field, x, y) {
