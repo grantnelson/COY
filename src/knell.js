@@ -112,7 +112,8 @@
   var TALENT = { thickskin: 'leather', clotting: 'leather', secondwind: 'breath', constitution: 'vial', warcry: 'breath', unbowed: 'heart', openveins: 'blade', opportunist: 'blade', rupture: 'chop', coupdegrace: 'blade', whirlwind: 'whoosh', bloodbath: 'chop', scrounging: 'swallow', ambush: 'cloak', poisoner: 'vial', apothecary: 'vial', vanish: 'cloak', cutthroat: 'blade', thrift: 'vial', wardcraft: 'shield', hexcraft: 'dark', soultithe: 'dark', nova: 'storm', overchannel: 'heart',
     firstaid: 'leather', gastronomy: 'swallow', acrobatics: 'whoosh', nightmare: 'dark', vigor: 'heart', courage: 'breath', fury: 'chop', hardiness: 'vial', precision: 'blade', mighty: 'anvil', cleave: 'chop', knowledge: 'whet',
     marksman: 'twang', quick: 'leather', parry: 'shield', battlemage: 'storm', commerce: 'coins', literacy: 'pages', mycology: 'flesh', larceny: 'coins', burglary: 'tumblers', sense: 'cloak', beast: 'leather', inspiration: 'holy',
-    wizardry: 'arcane', spellcraft: 'arcane', magicprec: 'storm', bloodrite: 'blood', meditation: 'bowl', wandcraft: 'fire', dweomery: 'dark', scribing: 'pages' };
+    wizardry: 'arcane', spellcraft: 'arcane', magicprec: 'storm', bloodrite: 'blood', meditation: 'bowl', wandcraft: 'fire', dweomery: 'dark', scribing: 'pages',
+    steadyhand: 'leather', cookfuse: 'fire', oilcloth: 'leather', sapper: 'fire', nailsglass: 'chop', demolition: 'anvil', powdernose: 'cloak', thrifty: 'coins' };   /* v0.44: the powder (src/bombs.js) */
   KN.TALENT = TALENT;
   var ATTR = { str: 'anvil', end: 'heart', int: 'pages', acu: 'whet', spd: 'whoosh', lck: 'dice', fth: 'holy', brn: 'bowl', div: 'arcane', itr: 'cloak' };
   KN.ATTR = ATTR;

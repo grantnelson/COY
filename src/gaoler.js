@@ -157,6 +157,7 @@
   function gaolerDoor(F) { F = F || g.F; var Lg = F && F.gaoler; return Lg ? F.doors[Lg.dy * F.n + Lg.dx] || null : null; }
   g.gaolerDoor = gaolerDoor;
   function gaveWay(d) { var F = g.F; d.state = 'open'; d.broken = 1; d.hp = 0; g.log('The door of the gaoler\u2019s room comes off its bar and falls in.', '#ffd060'); if (A.sfx) A.sfx('boom'); if (g.shake) g.shake(4); g.noise(14); g.look(); if (g.fieldT !== undefined) g.fieldT = 0; if (g.rng() < 0.6) g.dropAt(g.mkItem('wood', {}), d.x + 0.5, d.y + 0.5); void F; }
+  g.gaolerDoorFalls = gaveWay;   /* v0.44: powder opens it too (src/bombs.js) */
   var ud0 = g.useDoor; g.useDoor = function (d) { if (!d || !d.gaoler || d.state === 'open') return ud0.apply(g, arguments); var p = g.p;
     if (!g.run.saidGaoler) { g.run.saidGaoler = 1; g.log('The Gaol Master\u2019s door. There is no lock on this side: it is barred within. It will have to come down.', '#ffd9a0'); }
     return g.act('search', L.kickT, function () { if (d.state === 'open') return; d.hp = (d.hp === undefined ? L.doorHp : d.hp) - (L.kick[0] + g.rng() * (L.kick[1] - L.kick[0])) * (1 + Math.max(0, g.attr('str') - 5) * 0.06); g.noise(L.kickNoise); if (A.sfx) A.sfx('hit'); g.burst(d.x + 0.5, d.y + 0.5, '#a07840', 6); if (g.shake) g.shake(1.5);

@@ -378,7 +378,7 @@
         else { e.lost += dt; if (e.lost > 5) { e.aware = 0; e.lost = 0; e.home = { x: e.x, y: e.y }; } }
       } else e.ang = Math.atan2(dy, dx);
       for (j = 0; j < fs.length; j++) { var o = fs[j]; if (o === e || o.dead || o.st.sleep) continue; /* a sleeper does not shove */ var ox = e.x - o.x, oy = e.y - o.y, od = ox * ox + oy * oy, rr = e.r + o.r + 0.1; if (od < rr * rr && od > 0.0001) { od = Math.sqrt(od); g.move(e, ox / od * (rr - od) * 0.5, oy / od * (rr - od) * 0.5, e.r); } }
-      if (e.cd <= 0 && los) { if (ranged && ad <= 10) { e.wind = e.windT = 0.4; } else if (!ranged && ad <= reach + 0.2) { e.wind = e.windT = def.boss ? 0.5 : 0.36; } }
+      if (e.cd <= 0 && los) { if (ranged && ad <= 10) { if (!g.press || g.press(e, true, T)) e.wind = e.windT = 0.4; } else if (!ranged && ad <= reach + 0.2) { if (!g.press || g.press(e, false, T)) e.wind = e.windT = def.boss ? 0.5 : 0.36; } }   /* v0.44: a crowd waits its turn (src/press.js) */
       if (def.boss) g.bossBrain(e, dt, ad);
       e.act = moved ? 'walk' : 'idle'; if (moved) e.anim += dt * def.spd * 0.45;
     }

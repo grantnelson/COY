@@ -186,7 +186,7 @@
     T(ctx, p.tp > 0 ? p.tp + (p.tp > 1 ? ' points to spend' : ' point to spend') : 'no points to spend', X0 + 868, Y0 + 14, { size: 10, align: 'right', color: p.tp > 0 ? '#80ff90' : '#8a8490' });
     D.TALENTS.forEach(function (t) { if (g.talentOpen(t.id)) nOpen++; });
     /* the tabs */
-    BR.forEach(function (b, bi) { var tx = X0 + 26 + bi * 211, ty = Y0 + 36, tw = 207, th = 26, on = bi === tab, spent = 0, ready = false, hot = UI.over(tx, ty, tw, th);
+    BR.forEach(function (b, bi) { var step = 844 / BR.length, tx = Math.round(X0 + 26 + bi * step), ty = Y0 + 36, tw = Math.round(step) - 4, th = 26,   /* v0.44: as many tabs as there are boughs */ on = bi === tab, spent = 0, ready = false, hot = UI.over(tx, ty, tw, th);
       D.TALENTS.forEach(function (t) { if (t.br !== bi) return; spent += tal(t.id); if (!g.talentBar(t.id)) ready = true; });
       if (UI.button(ctx, tx, ty, tw, th, '', { id: 'taltab' + bi })) { g.talTab = bi; }
       ctx.fillStyle = on ? '#1c1626' : hot ? '#15101c' : '#0c090f'; ctx.fillRect(tx, ty, tw, th + (on ? 2 : 0)); ctx.strokeStyle = on ? b[2] : '#3a3440'; ctx.lineWidth = 1; ctx.strokeRect(tx + 0.5, ty + 0.5, tw - 1, th - 1 + (on ? 2 : 0)); if (on) { ctx.fillStyle = '#1c1626'; ctx.fillRect(tx + 1, ty + th - 1, tw - 2, 4); ctx.fillStyle = b[2]; ctx.fillRect(tx, ty, tw, 2); }
@@ -215,7 +215,7 @@
       if (hm === 1) G.wrap(ctx, hov.d[0], X0 + 40, Y0 + 418, 812, 15, { size: 10, kind: 'serif', color: !ha ? '#5a5462' : hr ? '#ffd878' : '#f0e6c8' });
       else for (i = 0; i < hm; i++) T(ctx, ['I', 'II', 'III'][i] + '   ' + hov.d[i], X0 + 40, Y0 + 418 + i * 16, { size: 10, kind: 'serif', color: !ha ? '#5a5462' : i < hr ? '#ffd878' : i === hr ? '#f0e6c8' : '#6a6470' }); }
     else { G.wrap(ctx, 'One point a level, and a second every fifth: you cannot have it all. Of the ' + D.TALENTS.length + ' talents, ' + nOpen + ' are open to ' + D.talentWho() + '; the chained ones belong to other lives. A talent needs the one above it in its vein. None may take its second or third rank until some other talent stands at the rank below. The fifth tier holds single talents that end a vein; some are a new skill, used like a spell.', X0 + 40, Y0 + 400, 812, 15, { size: 10, kind: 'serif', color: '#a8a0b0' }); }
-    T(ctx, '1\u20134 or Tab: the boughs      L or ESC: close', W / 2, Y0 + 476, { size: 8, align: 'center', color: '#6a6470' }); }
+    T(ctx, '1\u2013' + BR.length + ' or Tab: the boughs      L or ESC: close', W / 2, Y0 + 476, { size: 8, align: 'center', color: '#6a6470' }); }
   g.drawTalents = drawTree;
   var hooked = false;
   function install() {

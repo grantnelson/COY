@@ -59,6 +59,7 @@
     potionHp: 0.42,       /* drink a known healing draught below this */
     restHp: [0.88, 0.45], /* rest below this when nothing is near: careful, bold (v0.33: was 0.78, 0.4: he goes into the next fight nearer whole) */
     eat: 320, drink: 260, /* hunger and thirst at which it eats and drinks */
+    crowd: 3,
     wands: ['w_sleep', 'w_fire', 'w_cold', 'w_lightning', 'w_missile', 'w_strike', 'w_slow'],   /* v0.40: the wands he will use in a fight, in the order he reaches for them */
     quiver: 6,   /* v0.40: arrows he must have again before the bow comes back out */
     mealNut: 50, mealCost: 100, starving: 60,   /* v0.40: what counts as a meal (feeds at least this much, and is not worth more than this to sell); below this hunger even rotten food is eaten */
@@ -182,7 +183,12 @@
       au.zapT = now; au.state = 'zapping a wand'; var c0 = it.charges; if (g.zapAt(it, ang) === false) continue; it._auZ = c0; return true; }
     if (dire && !AU.noWand) { var un = ws.filter(function (q) { return !g.isKnown(q); })[0]; if (un) { au.zapT = now; au.state = 'zapping what he cannot name'; g.log('Autoplay: nothing else for it.', '#e8c66a'); un._auDud = (un._auDud || 0) + 0.34 >= 1 ? 1 : (un._auDud || 0) + 0.34; if (g.zapAt(un, ang) !== false) return true; } }
     return false; }
+  /* v0.44: powder. He gets out of a blast that is coming, his own or anyone's; and he throws one when a pack is worth it (src/bombs.js decides) */
+  function powder(list) { var p = g.p, nb = g.bombNear ? g.bombNear(0.7) : null, i; if (nb && !p.act) { var a = nb.d < 0.05 ? p.ang + 3.1416 : Math.atan2(p.y - nb.y, p.x - nb.x), turns = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4];
+      for (i = 0; i < turns.length; i++) { var tx = nb.x + Math.cos(a + turns[i]) * (nb.r + 1.5), ty = nb.y + Math.sin(a + turns[i]) * (nb.r + 1.5); if (g.F.free(tx, ty, 0.35) && go(tx, ty, null, 0.3)) { au.state = 'getting clear of the blast'; return true; } } }
+    if (!AU.noBomb && g.bombAuto && !p.act && list.length >= 2 && g.bombAuto(list)) { au.state = 'throwing powder'; return true; } return false; }
   function care(list) { var p = g.p, d = p.d, s = set(), it, hot = list.some(onto);
+    if (powder(list)) return true;
     if (hot && tech(list)) return true;
     if (hot && wandUse(list)) return true;   /* v0.40 */
     if (p.hp < d.maxHp * AU.potionHp) { it = p.inv.filter(function (q) { return D.ITEMS[q.k].cls === 'potion' && g.run.known[q.k] && /heal/.test(q.k); })[0]; if (it && g.run.time - (au.quaffT || -9) > 3) { au.quaffT = g.run.time; au.state = 'drinking a draught'; g.useItem(it); return true; } if (spell(null, 99)) return true; }
@@ -229,6 +235,7 @@
     if (bad && canRun && !(au.fleeBan > now)) { if (!(au.fleeFrom > now - AU.flee[0] - 1)) au.fleeFrom = now; if (now - au.fleeFrom > AU.flee[0]) { au.fleeBan = now + AU.flee[1]; bad = false; } } else bad = false;
     /* 1. a blow is beginning within reach of him: get out from under it */
     var wind = null; for (i = 0; i < hot.length; i++) { var e = hot[i]; if (!shooter(e) && e.wind > 0 && !helpless(e) && !e.st.fear && !stale(e) && e._d <= foeReach(e) + 0.55 && canDodge(e)) { wind = e; break; } } if (au.outBan > g.run.time) wind = null;
+    if (wind && hot.filter(function (q) { return !shooter(q) && !helpless(q) && q._d <= foeReach(q) + 0.6; }).length >= AU.crowd) wind = null;   /* v0.44: with three or more at arm's length there is always a blow beginning: stepping out from under one walks him into the next. He stands and fights. */
     if (wind) { if (au.windOf !== wind || g.run.time - au.windAt > 1.2) { au.windOf = wind; au.windAt = g.run.time; } if (g.run.time - au.windAt >= AU.react) { if (!au.outSince || now - (au.outLast || -9) > 1) au.outSince = now; au.outLast = now; if (now - au.outSince > 3) { au.outBan = now + 4; au.outSince = null; }   /* v0.33: three seconds of nothing but stepping aside is enough: he stands and trades blows a while */
       au.state = 'stepping out from under ' + wind.def.n; if (au.outOf === wind && now - au.outAt < 0.18 && au.outV && clearAt(p.x + au.outV.x * 0.55, p.y + au.outV.y * 0.55)) { g.moveV = { x: au.outV.x, y: au.outV.y }; p.path = null; p.tgt = null; return true; } if (away(wind.x, wind.y)) { au.outOf = wind; au.outAt = now; au.outV = { x: g.moveV.x, y: g.moveV.y }; return true; } } else { wait(); return true; } }
     /* 2. hurt, or outmatched: go back the way he came, if he can outpace them */
@@ -253,6 +260,7 @@
     /* 5. blade to blade, one at a time */
     var t2 = near, rE = foeReach(t2), rM = myReach(t2), d2 = t2._d, others = hot.filter(function (e) { return e !== t2 && !shooter(e) && e._d < foeReach(e) + 1.3 && e.cd < swingT() + 0.25; });
     au.state = 'fighting ' + t2.def.n;
+    if (hot.filter(function (q) { return !shooter(q) && !helpless(q) && q._d <= foeReach(q) + 0.6; }).length >= AU.crowd) { p.tgt = t2; return true; }   /* v0.44: ringed by three or more, there is no opening to wait for (the ones behind are waiting for theirs): he strikes */
     if (shooter(t2) || helpless(t2) || (rM > rE + 0.75 && !bow())) { p.tgt = t2; return true; }                 /* an archer is run down; a helpless thing is struck; a longer weapon strikes first */
     if (others.length >= 1 && !held && canRun && au.crumbs.length > 2 && !(au.fleeBan > now)) { au.state = 'drawing them out one at a time'; if (retreat(hot)) { au.backAt = now; return true; } }
     if (!canDodge(t2)) { p.tgt = t2; return true; }                                                 /* no dancing to be done with this one: stand and trade */
@@ -414,6 +422,7 @@
   function keepV(it) { var d = idef(it), p = g.p, cls = d.cls; if (g.slotOf(it)) return 100; if (it.bknown && it.buc < 0) return 1; if (cls === 'key' || it.own || it.gift) return 90;
     if (it.k === 'lockpick' || it.k === 'skeletonkey') return 70; if (it.k === 'carddeck') return 60; if (d.tarot !== undefined) return it.pre || it.suf ? 40 : 14;   /* v0.37 */
     if (d.skin) return 95;   /* v0.40: the skin is never thrown away, full or empty */
+    if (d.bomb) return g.bombSpec && /set|mine/.test((g.bombSpec(it) || {}).land || '') ? 12 : 58;   /* v0.44: what he can throw he keeps; what must be set down and run from, he does not use */
     if (cls === 'food' && cureK(it)) return 42;
     if (cls === 'food' && mealK(it)) return gone(it) === 2 ? 3 : count(mealK) <= 5 ? 45 : 9;
     if (drinkK(it) || it.k === 'water' || d.drink >= 100) return count(drinkK) <= 4 ? 45 : 9;
