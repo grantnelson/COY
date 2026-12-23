@@ -60,7 +60,8 @@
       case 'bandage': K.tube(b, f, [[[-0.07, 0.07, 0], 0.07], [[0.07, 0.07, 0], 0.07]], WHITE, function (a, v, o) { var m = 0.86 + 0.14 * sin(a * 9); o[0] *= m; o[1] *= m; o[2] *= m; }, { seg: 12 }); bx(b, f, 0.07, 0.0, -0.06, 0.22, 0.008, 0.06, WHITE); break;
       case 'whetstone': bx(b, f, -0.14, 0, -0.06, 0.14, 0.045, 0.06, STONE); bx(b, f, -0.14, 0.045, -0.06, 0.14, 0.05, 0.06, M([150, 148, 156], 0.3, 12)); break;
       case 'holysymbol': for (i = 0; i < 20; i++) { var a2 = i / 20 * PI2; sp(b, f, [cos(a2) * 0.16, 0.012, sin(a2) * 0.1 - 0.08], 0.011, GOLD); } bx(b, f, -0.02, 0.0, -0.02, 0.02, 0.022, 0.2, GOLD); bx(b, f, -0.07, 0.0, 0.06, 0.07, 0.022, 0.1, GOLD); sp(b, f, [0, 0.03, 0.08], 0.02, glass([220, 40, 50])); break;
-      default: if (D.ITEMS[k] && D.ITEMS[k].venom) { potion(b, f, D.ITEMS[k].vcol || [110, 170, 60], 1); bx(b, f, -0.045, 0.07, 0.05, 0.045, 0.13, 0.058, M([24, 20, 26], 0.1, 6)); sp(b, f, [0, 0.105, 0.06], 0.018, BONE); break; }   /* v0.40: a named venom: a dark label with a pale mark on it */
+      default: if (D.ITEMS[k] && typeof D.ITEMS[k].art === 'function') { D.ITEMS[k].art(b, f, COY.itemKit); break; }   /* v0.42: a thing that brings its own picture */
+        if (D.ITEMS[k] && D.ITEMS[k].venom) { potion(b, f, D.ITEMS[k].vcol || [110, 170, 60], 1); bx(b, f, -0.045, 0.07, 0.05, 0.045, 0.13, 0.058, M([24, 20, 26], 0.1, 6)); sp(b, f, [0, 0.105, 0.06], 0.018, BONE); break; }   /* v0.40: a named venom: a dark label with a pale mark on it */
         bx(b, f, -0.1, 0, -0.08, 0.1, 0.1, 0.08, WOOD); } }
   // ------------------------------------------------------------------ one thing, by kind
   /* v0.26: the kit is shared, so the armoury can draw its own bases with the same hand */

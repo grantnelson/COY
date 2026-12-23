@@ -10,7 +10,7 @@
   COY.quickCfg = function (seed) {
     var rng = COY.RNG(seed !== undefined ? seed : ((Date.now() ^ (Math.random() * 1e9)) >>> 0)), leaf = rng.pick(D.CRIME_LEAVES).id, know = rng.pick(D.knowFor(leaf)), b = COY.rollBody(rng), at = D.classBase(leaf, know), spent = {}, ids = D.ATTRS.map(function (a) { return a.id; }), n = D.SPEND, guard = 0;
     while (n > 0 && guard++ < 300) { var a = rng.pick(ids); if (at[a] < 9) { at[a]++; spent[a] = (spent[a] || 0) + 1; n--; } }
-    return { seed: String(rng.int(100000, 999999)), name: D.randName(rng), crime: leaf, know: know, attrs: at, spent: spent, neg: D.withTie(b.neg, leaf),
+    return { seed: String(rng.int(100000, 999999)), name: D.randName(rng, b.neg.gender), crime: leaf, know: know, attrs: at, spent: spent, neg: D.withTie(b.neg, leaf),
       look: { skin: rng.int(0, 5), hair: rng.int(0, 5), style: rng.int(0, R3.STYLES.length - 1), beard: b.neg.gender !== 1 ? rng.int(0, R3.BEARDS.length - 1) : 0 }, diff: 1, quick: true };
   };
   COY.quickplay = function (seed) { var cfg = COY.quickCfg(seed); COY.pressed = {}; if (A.splashStop) A.splashStop(); if (A.splash) A.splash('descend'); g.start(cfg); COY.setState('play'); return cfg; };

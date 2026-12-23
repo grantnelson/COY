@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   var COY = root.COY = {};
-  COY.VERSION = 'v0.41 "Turnkey"';
+  COY.VERSION = 'v0.42 "First Stone"';
   COY.W = 960; COY.H = 540;      // logical resolution (scaled to window)
   COY.TW = 32; COY.TH = 24;      // tile size on screen (y squashed = fake 3/4 view)
   COY.VIEW_CY = 222;             // screen y the hero is centered on (HUD sits below)

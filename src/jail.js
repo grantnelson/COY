@@ -96,7 +96,7 @@
     ['A PRAYER, COPIED OUT FORTY TIMES', 'Let me be forgotten. Let me be forgotten. Let me be forgotten. The fortieth line stops halfway.'],
     ['A BILL OF FARE', 'Warders: bread, ale, meat on feast days. Prisoners: what the warders leave. Lower tiers: nothing is sent down. Nothing has been asked for.'],
     ['A PAGE TORN FROM A CONFESSION', '...and I further admit that I thought ill of the tax, and said so aloud, in my own house, to my own child, who is the one that told you.'],
-    ['A TURNKEY\u2019S RECKONING', 'Keys issued: twelve. Keys returned: eleven. Jorvald says he dropped his in the pit. Jorvald has new boots. I have said nothing yet.'],
+    ['A TURNKEY\u2019S RECKONING', 'Keys issued: twelve. Keys returned: eleven. Osbert says he dropped his in the pit. Osbert has new boots. I have said nothing yet.'],
     ['INSTRUCTIONS, MUCH THUMBED', 'The condemned are not to be told the day. Hope keeps them quiet, and quiet is cheaper than chains.'],
     ['A MAP, MOSTLY WRONG', 'Someone tried to draw the way up from memory. Every stair is marked "locked?" and at the top they have written only: SKY. I THINK.'],
     ['AN OVERSEER\u2019S REPORT', 'Yield from the labour pit is down a third. The dead do not dig. Suggest the necromancer be consulted about whether that need remain true.'],

@@ -357,6 +357,7 @@
   };
   R3.GROUND = { flag: ['flag', [92, 90, 102], 0.9], cobble: ['cobble', [110, 106, 104], 1.0], plank: ['plank', [116, 84, 52], 0.7], plate: ['plate', [84, 98, 114], 0.6, 0.5], cave: ['rough', [78, 72, 82], 1.1], dirt: ['rough', [100, 78, 54], 0.9], grass: ['soft', [66, 108, 52], 0.8], drygrass: ['soft', [128, 118, 66], 0.8], sand: ['soft', [176, 156, 106], 0.5], snow: ['soft', [222, 228, 238], 0.35, 0.3], mud: ['rough', [76, 62, 48], 0.8, 0.3], carpet: ['carpet', [128, 26, 36], 0.5], crop: ['plank', [108, 110, 50], 0.9], water: ['wave', [30, 70, 118], 0.5, 0.8], ice: ['soft', [160, 198, 222], 0.2, 0.7], moss: ['soft', [58, 88, 62], 0.9], marble: ['flag', [168, 164, 170], 0.5, 0.3], sludge: ['wave', [80, 170, 46], 0.5, 0.6] };
   R3.GIDS = Object.keys(R3.GROUND);
+  R3.SURF = SURF;   /* v0.42: a later module may add a kind of surface, and a ground that uses it (R3.GROUND.x = [...]; R3.GIDS.push('x')) */
   function surfPix(kind, col, rough, spec, u, v, seed, lit) { // lit height-field colour at (u,v)
     var fn = SURF[kind], e = 0.012, h = fn(u, v, seed), hx = fn(u + e, v, seed) - h, hy = fn(u, v + e, seed) - h, k = rough * 0.9 / e * 0.012, nx = -hx * k * 60, ny = -hy * k * 60, nl = Math.sqrt(nx * nx + ny * ny + 1);
     var df = Math.max(0, (nx * -0.5 + ny * -0.45 + 0.75) / nl), l = (0.42 + df * 0.75) * (0.78 + h * 0.3) * lit, sp2 = spec ? Math.pow(Math.max(0, (nx * -0.3 + ny * -0.3 + 0.9) / nl), 16) * spec * 90 : 0, g = 1 + (COY.hash2((u * 64) | 0, (v * 64) | 0, seed) - 0.5) * 0.08;
