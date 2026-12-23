@@ -435,15 +435,22 @@
     if (!m.saddled) { g.log('You need a saddle on ' + m.n + ' first.', '#ff9060'); return false; }
     return g.act('climb', 1.0, function () { p.mount = m; g.log('You mount ' + m.n + '.', '#ffd060'); });
   };
+  D.FOLLOW_FAN = [0, 0.9, -0.9, 0.45, -0.45, 1.5, -1.5];   /* v0.45: where each follower walks: so many radians to either side of straight behind you */
   D.FOLLOW = [1.6, 0.7, 4.5];   // a follower stops this close; starts again this much farther; inside this range it keeps your pace
   g.updateAllies = function (dt) {
     var p = g.p, F = g.F, as = g.allies, i, hp0 = g._heroAt || { x: p.x, y: p.y, f: F };
-    g.heroPace = dt > 0 && hp0.f === F ? Math.min(p.d.speed * 1.6, Math.hypot(p.x - hp0.x, p.y - hp0.y) / dt) : 0; g._heroAt = { x: p.x, y: p.y, f: F };   /* how fast you are actually moving, for those who follow */
+    g.heroPace = dt > 0 && hp0.f === F ? Math.min(p.d.speed * 1.6, Math.hypot(p.x - hp0.x, p.y - hp0.y) / dt) : 0; g._heroAt = { x: p.x, y: p.y, f: F };
+    var tr = g._trail; if (!tr || tr.f !== F) tr = g._trail = { x: p.x, y: p.y, f: F }; if (Math.hypot(p.x - tr.x, p.y - tr.y) > 0.6) { g.trailAng = Math.atan2(p.y - tr.y, p.x - tr.x); tr.x = p.x; tr.y = p.y; }   /* the way you have been going, which is not always the way you face */   /* how fast you are actually moving, for those who follow */
     for (i = 0; i < as.length; i++) {
       var a = as[i]; if (a.dead) continue; a.life -= dt; if (a.life <= 0) { a.dead = true; g.burst(a.x, a.y, '#c8c8b0', 8); continue; }
       if (a.flashT > 0) a.flashT -= dt; if (a.cd > 0) a.cd -= dt; tickStatus(a, dt); if (a.dead) continue;
       if (p.mount === a) { a.x = p.x; a.y = p.y; a.ang = p.ang; a.act = p.moving ? 'walk' : 'idle'; if (p.moving) a.anim += dt * 2.4; continue; }
       var def = a.def, sp = def.spd * dt, tgt = null, bd = 7, moved = false, dp = g.dist(a, p);
+      /* v0.45: shoved by you: it gets out of your way, sideways if there is room and ahead of you if there is not, at its own walking pace */
+      if (a.aside && a.aside.t > 0 && !(a.wind > 0)) { var As = a.aside; As.t -= dt; var sx = As.x, sy = As.y, rr = Math.min(a.r || 0.3, 0.42), L = { x: -sy, y: sx }, R = { x: sy, y: -sx };
+        if (As.side === null || As.side === undefined) { var cr = sx * (a.y - p.y) - sy * (a.x - p.x), first = cr >= 0 ? L : R, other = cr >= 0 ? R : L; As.side = F.free(a.x + first.x * 0.6, a.y + first.y * 0.6, rr) ? (first === L ? 1 : -1) : F.free(a.x + other.x * 0.6, a.y + other.y * 0.6, rr) ? (other === L ? 1 : -1) : 0; }   /* the side it is already nearer, if there is room there; the other; or on ahead of you. Once chosen it keeps to it */
+        var x0 = a.x, y0 = a.y; if (As.side) stepDir(a, As.side > 0 ? L : R, sp); if (Math.hypot(a.x - x0, a.y - y0) < sp * 0.3) { As.side = 0; stepDir(a, { x: sx, y: sy }, sp); }
+        moved = Math.hypot(a.x - x0, a.y - y0) > sp * 0.2; a.act = moved ? 'walk' : 'idle'; if (moved) a.anim += dt * def.spd * 0.45; a.follow = 0; continue; }
       /* v0.43: orders. follow (as it always was); stay (holds the spot it was left on, and fights what comes near it); heel (follows, and keeps out of fights); hunt (goes for anything hostile it can see, noticed or not, and for what you are fighting first) */
       var ord = a.order || 'follow', post = ord === 'stay' ? (a.post || (a.post = { x: a.x, y: a.y })) : null; if (ord === 'hunt') bd = 9.5;
       if (ord !== 'heel') g.foes.forEach(function (e) { if (e.dead || e.tame || (e.aware < 2 && ord !== 'hunt') || !g.hostile(e)) return; var d = g.dist(e, a); if (ord === 'hunt' && e === p.tgt) d *= 0.4; if (post && g.dist(e, post) > 6) return; if (d < bd && F.los(a.x, a.y, e.x, e.y)) { bd = d; tgt = e; } });
@@ -452,9 +459,14 @@
       if (tgt && (dp < 12 || post)) { var rch = 1.3 + (tgt.def.big ? 0.8 : 0); if (bd > rch) moved = stepTo(a, tgt.x, tgt.y, Math.min(sp, bd - rch + 0.1)); else { a.ang = g.angTo(a, tgt); if (a.cd <= 0) { a.wind = 0.3; a.tgt = tgt; } } }
       else if (post) { var pd = Math.hypot(post.x - a.x, post.y - a.y); if (pd > 0.45) moved = stepTo(a, post.x, post.y, Math.min(sp, pd)); }
       else if ((a.follow = dp > D.FOLLOW[0] + (i % 3) * 0.6 + D.FOLLOW[1] ? 1 : dp < D.FOLLOW[0] + (i % 3) * 0.6 ? 0 : a.follow)) { var k0 = D.FOLLOW[0] + (i % 3) * 0.6, sp2 = sp * (dp > 5 ? 1.35 : 0.95), hs = g.heroPace * dt; if (dp < D.FOLLOW[2] && hs > 0.0001) sp2 = Math.min(sp2, hs * (dp > k0 + 1.5 ? 1.12 : 1));   /* close behind you, a faster companion keeps your pace instead of catching up and stopping, over and over */
-        var v = dp < 6 && F.los(a.x, a.y, p.x, p.y) ? null : F.descend(F.field, a.x, a.y); moved = v ? stepDir(a, v, sp2) : stepTo(a, p.x, p.y, Math.min(sp2, dp - k0 + 0.15)); if (dp > 15 || (!moved && dp > 5)) { a.stuck = (a.stuck || 0) + dt; if (a.stuck > 1.5 || dp > 22) { a.x = p.x; a.y = p.y; a.stuck = 0; } } else a.stuck = 0; }
+        var v = dp < 6 && F.los(a.x, a.y, p.x, p.y) ? null : F.descend(F.field, a.x, a.y), slot = null;
+        if (!v) { var so = D.FOLLOW_FAN[i % D.FOLLOW_FAN.length], sa = (g.trailAng === undefined ? p.ang : g.trailAng) + Math.PI + so, qx = p.x + Math.cos(sa) * k0, qy = p.y + Math.sin(sa) * k0; if (so && F.free(qx, qy, 0.32) && F.los(p.x, p.y, qx, qy)) slot = { x: qx, y: qy }; }   /* v0.45: not all on the one line behind you: each has its own place in a fan */
+        moved = v ? stepDir(a, v, sp2) : slot ? stepTo(a, slot.x, slot.y, Math.min(sp2, Math.hypot(slot.x - a.x, slot.y - a.y))) : stepTo(a, p.x, p.y, Math.min(sp2, dp - k0 + 0.15)); if (dp > 15 || (!moved && dp > 5)) { a.stuck = (a.stuck || 0) + dt; if (a.stuck > 1.5 || dp > 22) { a.x = p.x; a.y = p.y; a.stuck = 0; } } else a.stuck = 0; }
       a.act = moved ? 'walk' : 'idle'; if (moved) a.anim += dt * def.spd * 0.45;
     }
+    /* v0.45: two companions are never in the one place: where they overlap, each gives way half the distance */
+    for (i = 0; i < as.length; i++) { var u = as[i]; if (u.dead || u === p.mount) continue; for (var j2 = i + 1; j2 < as.length; j2++) { var w = as[j2]; if (w.dead || w === p.mount) continue; var ux = u.x - w.x, uy = u.y - w.y, ud = ux * ux + uy * uy, ur = Math.min(u.r || 0.3, 0.42) + Math.min(w.r || 0.3, 0.42) + 0.06; if (ud >= ur * ur) continue;
+        var dd = Math.sqrt(ud); if (dd < 1e-3) { ux = Math.cos(i * 2.4 + j2); uy = Math.sin(i * 2.4 + j2); dd = 0; } else { ux /= dd; uy /= dd; } var push = Math.min((ur - dd) * 0.5, 2.2 * dt + 0.004); g.move(u, ux * push, uy * push, u.r); g.move(w, -ux * push, -uy * push, w.r); } }
   };
 
   // ------------------------------------------------------------------ projectiles and telegraphed zones

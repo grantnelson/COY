@@ -205,16 +205,15 @@
     if (P.enter || P[' '] || P.e || P.f || P.z) { COY.pressed = {}; g.lobThrow(); return; }
     var ang = Math.atan2(a.y - p.y, a.x - p.x), d = Math.hypot(a.x - p.x, a.y - p.y), big = COY.keys && COY.keys.shift, ch = false; if (P.arrowleft || P.a) { ang -= big ? 0.3 : 0.1; ch = true; } if (P.arrowright || P.d) { ang += big ? 0.3 : 0.1; ch = true; } if (P.arrowup || P.w) { d += big ? 1 : 0.4; ch = true; } if (P.arrowdown || P.s) { d -= big ? 1 : 0.4; ch = true; }
     if (ch) { d = Math.max(1, Math.min(g.bombRange(a.it), d)); a.x = p.x + cos(ang) * d; a.y = p.y + sin(ang) * d; a.keyed = 1; } COY.pressed = {}; };
-  function ring(ctx, x, y, r, z) { var i, s; ctx.beginPath(); for (i = 0; i <= 28; i++) { s = g.w2s(x + cos(i / 28 * PI2) * r, y + sin(i / 28 * PI2) * r); if (i) ctx.lineTo(s[0], s[1]); else ctx.moveTo(s[0], s[1]); } ctx.closePath(); void z; }
   g.drawLob = function (ctx) { var a = g.lob, p = g.p; if (!a || !p) return; var K = specOf(a.it); if (!K) { g.lobCancel(); return; } var inWorld = UI.my > 24 && UI.my < (g.HUD_Y || COY.H), z = g.zoom || 1, i;
     if (!a.armed) { if (!UI.down && !UI.clicked) a.armed = true; } if (Math.abs(UI.mx - a.mx) + Math.abs(UI.my - a.my) > 3) { a.mx = UI.mx; a.my = UI.my; a.keyed = 0; a.moved = 1; }
     if (a.moved && !a.keyed && inWorld) { var w = g.s2w(UI.mx, UI.my); a.x = w.x; a.y = w.y; }
-    var L = g.bombLand(a.it, a.x, a.y), self = Math.hypot(L.x - p.x, L.y - p.y) < K.r;
+    var L = g.bombLand(a.it, a.x, a.y);
     ctx.save(); ctx.beginPath(); ctx.rect(0, 24, COY.W, (g.HUD_Y || COY.H) - 24); ctx.clip(); ctx.lineCap = 'round';
     /* the throw, as a line of dots rising and falling */
     var s0 = g.w2s(p.x, p.y), s1 = g.w2s(L.x, L.y), h = (0.5 + L.d / BM.speed * 1.1) * 39 * z; ctx.fillStyle = '#f0e8d0'; for (i = 1; i < 14; i++) { var u = i / 14; ctx.globalAlpha = 0.25 + 0.6 * u; ctx.beginPath(); ctx.arc(s0[0] + (s1[0] - s0[0]) * u, s0[1] - 30 * z * (1 - u) + (s1[1] - s0[1]) * u - 4 * h * u * (1 - u), 1.6, 0, PI2); ctx.fill(); }
-    /* where it bursts, and how far */
-    ctx.globalAlpha = 0.16; ctx.fillStyle = self ? '#ff4030' : '#ffb060'; ring(ctx, L.x, L.y, K.r); ctx.fill(); ctx.globalAlpha = 0.85; ctx.strokeStyle = self ? '#ff5040' : '#ffc070'; ctx.lineWidth = 1.5; ring(ctx, L.x, L.y, K.r); ctx.stroke(); ctx.globalAlpha = 0.9; ctx.fillStyle = '#fff0d0'; ctx.beginPath(); ctx.arc(s1[0], s1[1], 2.2, 0, PI2); ctx.fill();
+    /* where it comes down: a mark on the floor, and nothing about how far it reaches (v0.45: you learn that by using them) */
+    ctx.globalAlpha = 0.9; ctx.strokeStyle = '#fff0d0'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(s1[0], s1[1], 7 * z, 3.5 * z, 0, 0, PI2); ctx.stroke(); ctx.fillStyle = '#fff0d0'; ctx.beginPath(); ctx.arc(s1[0], s1[1], 1.8, 0, PI2); ctx.fill();
     ctx.restore();
     var nm = g.itemName(a.it, true), txt = 'Throw the ' + nm + ':  mouse or arrows to place,  click or Enter to throw,  Esc to put it away', tw, bx, by = (g.HUD_Y || COY.H) - 24;
     ctx.font = G.font(10); tw = Math.min(COY.W - 40, ctx.measureText(txt).width + 20); bx = Math.round(COY.W / 2 - tw / 2); ctx.fillStyle = 'rgba(10,8,12,0.86)'; ctx.fillRect(bx, by, tw, 18); ctx.strokeStyle = '#6a5a3a'; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, tw - 1, 17);
@@ -232,7 +231,7 @@
 
   /* what the cursor is on */
   var hv0 = g.hoverInfo; if (hv0) g.hoverInfo = function () { var out = hv0.apply(g, arguments); try { var F = g.F, Bs = F && F.bombs; if (!Bs || !Bs.length || g.overlay || g.dialog || g.shop || (out && out.col === '#ff9070')) return out; var UIx = COY.ui, w = g.s2w(UIx.mx, UIx.my), i; if (UIx.my < 24 || UIx.my > (g.HUD_Y || 9999)) return out;
-      for (i = 0; i < Bs.length; i++) { var b = Bs[i], K = KN[b.k]; if (!K || b.st === 'air' || Math.hypot(b.x - w.x, b.y - w.y) > 0.7 || (F.sees && !F.sees(b.x, b.y))) continue; return b.st === 'lit' ? { name: 'A lit ' + K.n, hint: 'about to burst: ' + K.r + ' paces', col: '#ff9070' } : { name: 'A ' + K.n + ', set', hint: b.st === 'armed' ? 'armed: the next foot on it' : 'not yet armed', col: '#ffb090' }; } } catch (e) { err(e); } return out; };
+      for (i = 0; i < Bs.length; i++) { var b = Bs[i], K = KN[b.k]; if (!K || b.st === 'air' || Math.hypot(b.x - w.x, b.y - w.y) > 0.7 || (F.sees && !F.sees(b.x, b.y))) continue; return b.st === 'lit' ? { name: 'A lit ' + K.n, hint: 'about to burst', col: '#ff9070' } : { name: 'A ' + K.n + ', set', hint: b.st === 'armed' ? 'armed: the next foot on it' : 'not yet armed', col: '#ffb090' }; } } catch (e) { err(e); } return out; };
 
   // ------------------------------------------------------------------ autoplay: is this pack worth one, and is anyone of mine in the way
   /* Where each of them will be when it comes down: the ones that have seen him are walking at him, and stop when they reach him. He throws at where

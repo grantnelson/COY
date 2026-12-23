@@ -200,11 +200,14 @@
     var l = Math.hypot(ax - x, ay - y); return l < 1e-6 ? null : { x: (ax - x) / l, y: (ay - y) / l }; };
   function sidestep(p, F, alongX, sgn, pref) { var k, j; for (k = 0.05; k <= 0.5001; k += 0.05) for (j = 0; j < 2; j++) { var s = j ? -pref : pref, ox = alongX ? 0 : s * k, oy = alongX ? s * k : 0; if (!F.free(p.x + ox, p.y + oy, BODY) || !F.free(p.x + ox * 0.5, p.y + oy * 0.5, BODY)) continue; if (F.free(p.x + ox + (alongX ? sgn * 0.08 : 0), p.y + oy + (alongX ? 0 : sgn * 0.08), BODY)) return s * k; } return 0; }
 
+  D.SHOVE = [1.0, 0.3];   /* v0.45: seconds of pushing at a companion before you squeeze past it; seconds it keeps stepping aside after the last push */
   g.walk = function (v, dt) {
     var p = g.p, d = p.d, F = g.F, w = D.WEATHER[g.weather()], sp = (p.mount ? p.mount.def.spd * 0.85 : d.speed) * (p.sneak ? 0.5 / (p.mount ? 1 : D.WALK_BOOST) : 1) * (p.st.haste ? 1 + p.st.haste.v : 1) * (p.st.slow ? 0.6 : 1) * (1 - 0.35 * p.cold) * (1 - (F.def.out ? (w.slow || 0) : 0)), i;
     if (F.inWater(p.x, p.y) && !p.st.levit) sp *= p.mount ? 0.8 : 0.55;
     p.ang = Math.atan2(v.y, v.x); var ox = p.x, oy = p.y, st = sp * dt, nx = p.x + v.x * st, ny = p.y + v.y * st;
     for (i = 0; i < g.foes.length && !g.ghost; i++) { var e = g.foes[i]; if (e.dead || e.tame || /forgotten/.test(e.def.tags) || (!g.hostile(e) && !e.st.sleep && !/neutral/.test(e.def.tags))) continue;   /* v0.17: the forgotten do not hold a corridor against you; you step past */ var rr = 0.34 + e.r, ex = nx - e.x, ey = ny - e.y; if (ex * ex + ey * ey < rr * rr && (ox - e.x) * (ox - e.x) + (oy - e.y) * (oy - e.y) >= ex * ex + ey * ey) { st = 0; break; } }
+    /* v0.45: those who walk with you have bodies. Walk into one and you are stopped; it steps out of your way at its own pace (g.updateAllies). One that cannot get out of the way (a dead end, a doorway) is squeezed past after a moment: nobody is ever walled in by his own dog. */
+    var held = null; if (st > 0 && !g.ghost) for (i = 0; i < g.allies.length; i++) { var al = g.allies[i]; if (al.dead || al === p.mount || /phantom|fly/.test((al.def && al.def.tags) || '')) continue; var ra = 0.26 + (al.r || 0.3) * 0.8, ax = nx - al.x, ay = ny - al.y, bxo = ox - al.x, byo = oy - al.y; if (ax * ax + ay * ay < ra * ra && bxo * bxo + byo * byo >= ax * ax + ay * ay) { var fresh = !(g.run.time - (al.pushAt || -9) < 0.3); al.pushT = (fresh ? 0 : al.pushT || 0) + dt; al.pushAt = g.run.time; al.aside = { x: v.x, y: v.y, t: D.SHOVE[1], side: fresh || !al.aside ? null : al.aside.side }; if (al.pushT < D.SHOVE[0]) { held = al; st = 0; break; } } }
     if (st > 0) { if (!g.move(p, v.x * st, v.y * st, 0.3)) { g.bump(p.x + v.x * 0.6, p.y + v.y * 0.6); if (!g.move(p, v.x * st, 0, 0.3) && !g.move(p, 0, v.y * st, 0.3)) st = 0; }
       /* v0.24.1: what a wall took of the step is not simply lost. Sliding along it, he keeps his pace; pushing at the edge of a corner or a
          piece of furniture, he steps sideways round it. Flat against a wall with nowhere to slide, he still stands. */
@@ -218,7 +221,7 @@
         else if (bX && (!bY || Math.abs(v.x) >= Math.abs(v.y))) { side = sidestep(p, F, true, sgx, Math.abs(v.y) > 0.02 ? sgy : (p.y - Math.floor(p.y) < 0.5 ? 1 : -1)); if (side) g.move(p, 0, (side > 0 ? 1 : -1) * Math.min(rem, Math.abs(side)), 0.3); }
         else if (bY) { side = sidestep(p, F, false, sgy, Math.abs(v.x) > 0.02 ? sgx : (p.x - Math.floor(p.x) < 0.5 ? 1 : -1)); if (side) g.move(p, (side > 0 ? 1 : -1) * Math.min(rem, Math.abs(side)), 0, 0.3); }
         if (Math.hypot(p.x - ox, p.y - oy) > 1e-6) st = sp * dt; } }
-    var moved = Math.hypot(p.x - ox, p.y - oy); if (moved < Math.max(0.0005, sp * dt * 0.2)) { p.moving = false;   /* pushing at a wall is not walking */ if (p.path) { p.stuckT = (p.stuckT || 0) + dt; if (p.stuckT > 0.5) { p.path = null; p.stuckT = 0; } } return; } p.stuckT = 0;
+    var moved = Math.hypot(p.x - ox, p.y - oy); if (moved < Math.max(0.0005, sp * dt * 0.2)) { p.moving = false;   /* pushing at a wall is not walking */ if (p.path && !held) { p.stuckT = (p.stuckT || 0) + dt; if (p.stuckT > 0.5) { p.path = null; p.stuckT = 0; } } return; } p.stuckT = 0;
     p.moving = true; p.walkAnim = (p.walkAnim || 0) + moved * 0.42; p.anim = p.walkAnim; g.walked = (g.walked || 0) + moved;
     for (i = 0; i < F.traps.length; i++) { var t = F.traps[i]; if (t.sprung || t.mine || p.st.levit || Math.abs(t.x - p.x) > 0.45 || Math.abs(t.y - p.y) > 0.45) continue; if (t.found && !p.st.confuse && !p.st.blind && !p.path) continue; if (t.found && p.path && !p.st.confuse && !p.st.blind) { continue; } g.spring(t); return; }
     p.stepAcc = (p.stepAcc || 0) + moved; if (p.stepAcc >= 1) { p.stepAcc = 0; g.searchAround(2.2, false, p.sneak ? 0.5 : 0.22); if (!p.sneak) g.noise(d.noisy ? 7 : 4.5); g.exercise('spd', 0.004); if (!p.sneak && !p.mount) A.sfx('step'); }
@@ -410,7 +413,7 @@
       g.exercise('int', 0.2); g.noise(6); A.sfx(sp.sk === 'electric' ? 'zap' : sp.sk === 'water' ? 'frost' : 'cast');
       var ca = Math.cos(p.ang), sa = Math.sin(p.ang), bolt = function (o) { var v = o.v || 12; o.x = p.x + ca * 0.6; o.y = p.y + sa * 0.6; o.vx = ca * v; o.vy = sa * v; o.side = 'p'; o.life = 1.3; o.magic = 1; o.glow = 1; g.projs.push(o); };
       switch (sp.id) {
-        case 'drain': e = g.foesAhead(8)[0]; if (!e) { g.log('There is no one to drain.'); break; } k = g.hit(e, pw * 1.2, 'dark', { magic: 1 }); g.heal(k * 0.5); g.fx.push({ k: 'ray', x: p.x, y: p.y, x1: e.x, y1: e.y, c: '#d02030', t: 0.25, T: 0.25 }); break;
+        case 'drain': e = g.foesAhead(8)[0]; if (!e) { g.log('There is no one to drain.'); break; } k = g.hit(e, pw * 1.2, 'dark', { magic: 1 }); g.heal(k * 0.6);   /* v0.45: three fifths of the harm comes back, not half: at the first level it cost more blood than it returned */ g.fx.push({ k: 'ray', x: p.x, y: p.y, x1: e.x, y1: e.y, c: '#d02030', t: 0.25, T: 0.25 }); break;
         case 'hemorrhage': e = g.foesAhead(8)[0]; if (e) { g.hit(e, pw * 0.5, 'dark', { magic: 1, bleed: pw * 0.5 }); } break;
         case 'terrify': g.foesAhead(8).forEach(function (f) { g.status(f, 'fear', 7 + lv); }); g.fx.push({ k: 'boom', x: p.x + ca * 3, y: p.y + sa * 3, r: 4, c: '#8050c0', t: 0.3, T: 0.3 }); break;
         case 'raise': var mine = g.allies.filter(function (a) { return a.id === 'risen' && !a.dead; }); if (mine.length >= 2) mine[0].dead = true; var rs = g.addPet('risen', p.x + ca * 1.5, p.y + sa * 1.5, { life: 60 + lv * 10 }); rs.hp = rs.maxHp = Math.round(24 + pw * 2); rs.dmgMul = 1 + pw / 20; break;
