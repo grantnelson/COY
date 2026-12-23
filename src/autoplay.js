@@ -59,6 +59,11 @@
     potionHp: 0.42,       /* drink a known healing draught below this */
     restHp: [0.88, 0.45], /* rest below this when nothing is near: careful, bold (v0.33: was 0.78, 0.4: he goes into the next fight nearer whole) */
     eat: 320, drink: 260, /* hunger and thirst at which it eats and drinks */
+    wands: ['w_sleep', 'w_fire', 'w_cold', 'w_lightning', 'w_missile', 'w_strike', 'w_slow'],   /* v0.40: the wands he will use in a fight, in the order he reaches for them */
+    quiver: 6,   /* v0.40: arrows he must have again before the bow comes back out */
+    mealNut: 50, mealCost: 100, starving: 60,   /* v0.40: what counts as a meal (feeds at least this much, and is not worth more than this to sell); below this hunger even rotten food is eaten */
+    waterGiveUp: 30, waterNo: 120,
+    fill: [10, 26], thirstFar: 1e9,   /* v0.40: how far he will turn aside to water: with one drink missing from the skin; with two missing. With the skin empty, or thirsty with nothing to drink, any water he has seen */
     kite: [0.8, 3.0],     /* with a bow or a spell: once he is opening the distance he opens it this much further than he needs; and for this many seconds at most before he turns and looses */
     flee: [6, 20],        /* seconds he will run before he turns and fights, and seconds before he will run again */
     choke: 7,             /* seconds he will spend getting to a narrow place */
@@ -164,8 +169,20 @@
       else if (k === 'nova') use = now - (au.novaT || -99) > 3 && (g.techNear(2.8).length >= 2 || (low && g.techNear(2.2).length >= 1));
       else if (k === 'vanish') use = now - (au.vanT || -99) > 15 && p.hp < p.d.maxHp * 0.3 && g.techNear(3).length >= 1;
       if (use && g.cast(i)) { au[{ warcry: 'cryT', whirlwind: 'whirlT', nova: 'novaT', vanish: 'vanT' }[k]] = now; au.state = k === 'warcry' ? 'roaring' : k === 'whirlwind' ? 'turning his weapon through them' : k === 'nova' ? 'unbinding' : 'vanishing'; return true; } } return false; }
+  /* v0.40: wands. One he knows to be a weapon is used when the fight is worth a charge (more than one on him, or he is hurt, or it is something big), at what is
+     coming, and only along a line that strikes it and neither a friend nor himself. One he cannot name is tried when there is nothing else for it. */
+  function wandUse(list) { var p = g.p, now = g.run.time, hot = list.filter(onto), i; if (!g.wandLine || !hot.length || now - (au.zapT || -9) < 2.2 || p.act) return false;
+    var hard = hot.length >= 2 || p.hp < p.d.maxHp * 0.6 || hot.some(function (e) { return e.def.boss || e.elite || e.maxHp > p.d.maxHp * 1.2; }), dire = p.hp < p.d.maxHp * AU.gamble;
+    if (!hard) return false; var tg = hot.filter(function (e) { return e._d > 1.6 && e._d < 9 && g.F.los(p.x, p.y, e.x, e.y) && g.canSee(e); }).sort(function (a, b) { return a._d - b._d; })[0]; if (!tg) return false;
+    var ws = p.inv.filter(function (q) { return idef(q).cls === 'wand' && !(q.id && q.charges <= 0) && !(q.bknown && q.buc < 0) && !q._auDud; }); if (!ws.length) return false; var ang = g.angTo(p, tg);
+    for (i = 0; i < AU.wands.length; i++) { var k = AU.wands[i], it = ws.filter(function (q) { return q.k === k && g.isKnown(q); })[0]; if (!it) continue; if (k === 'w_sleep' && hot.length < 2) continue;
+      var tr = g.wandLine(k, ang); if (!tr || tr.hits.some(function (h) { return h.who !== 'foe'; }) || !tr.hits.some(function (h) { return h.e === tg; })) continue;
+      au.zapT = now; au.state = 'zapping a wand'; var c0 = it.charges; if (g.zapAt(it, ang) === false) continue; it._auZ = c0; return true; }
+    if (dire && !AU.noWand) { var un = ws.filter(function (q) { return !g.isKnown(q); })[0]; if (un) { au.zapT = now; au.state = 'zapping what he cannot name'; g.log('Autoplay: nothing else for it.', '#e8c66a'); un._auDud = (un._auDud || 0) + 0.34 >= 1 ? 1 : (un._auDud || 0) + 0.34; if (g.zapAt(un, ang) !== false) return true; } }
+    return false; }
   function care(list) { var p = g.p, d = p.d, s = set(), it, hot = list.some(onto);
     if (hot && tech(list)) return true;
+    if (hot && wandUse(list)) return true;   /* v0.40 */
     if (p.hp < d.maxHp * AU.potionHp) { it = p.inv.filter(function (q) { return D.ITEMS[q.k].cls === 'potion' && g.run.known[q.k] && /heal/.test(q.k); })[0]; if (it && g.run.time - (au.quaffT || -9) > 3) { au.quaffT = g.run.time; au.state = 'drinking a draught'; g.useItem(it); return true; } if (spell(null, 99)) return true; }
     if (hot && p.hp < d.maxHp * AU.gamble && g.run.time - (au.quaffT || -9) > 3) { it = p.inv.filter(function (q) { return D.ITEMS[q.k].cls === 'potion' && !g.run.known[q.k] && !(q.bknown && q.buc < 0); })[0]; if (it) { au.quaffT = g.run.time; au.state = 'drinking what he cannot name'; g.log('Autoplay: nothing else for it.', '#e8c66a'); g.useItem(it); return true; } }
     if (p.hp < Math.max(6, d.maxHp / 7) && p.prayT !== undefined && p.prayT <= 200 && (p.luckV || 0) >= 0 && (p.sin || 0) < 3 && !p.damned && !g.flag('atheist') && !au.prayed) { au.prayed = 1; au.state = 'praying'; if (g.pray(false)) return true; }
@@ -177,11 +194,14 @@
     if (p.st.bleed && g.tend && !nearThreat(4) && g.run.time - (au.tendT || -9) > 1.2) { au.tendT = g.run.time; au.state = 'binding a wound'; if (g.tend()) return true; }
     if (p.woes && g.woeList && g.run.time - (au.cureT || -9) > 5) { var wl = g.woeList(), ci; for (ci = 0; ci < wl.length; ci++) { var wq = wl[ci], cure = p.inv.filter(function (q) { var k = q.k === 'water' ? (q.buc > 0 && q.bknown ? 'holywater' : 'water') : D.ITEMS[q.k].cls === 'potion' && /heal/.test(q.k) ? (g.run.known[q.k] ? 'heal' : null) : q.k === 'uncurse' ? (g.run.known[q.k] ? 'uncurse' : null) : q.k, c = k && D.WOE_CURES[k]; return c && c[wq.def.kind] >= wq.def.deg && !(q.bknown && q.buc < 0); })[0]; if (cure) { au.cureT = g.run.time; au.state = 'treating the ' + wq.def.n; g.useItem(cure); return true; } } }
     if (p.st.bleed || (p.hp < d.maxHp * AU.bandHp && !nearThreat(9) && g.run.time - (au.bandT || -9) > 2.5)) { it = g.findItem('bandage'); if (it) { au.bandT = g.run.time; au.state = 'binding a wound'; g.useItem(it); return true; } }   /* v0.33: a bandage mends as well as staunches: used when he is well down and nothing is near */
-    if (p.nut < AU.eat) { it = p.inv.filter(function (q) { return D.ITEMS[q.k].cls === 'food' && !(q.bknown && q.buc < 0); })[0]; if (it && g.run.time - (au.ateT || -9) > 4) { au.ateT = g.run.time; au.state = 'eating'; g.useItem(it); return true; } }
-    if (p.water !== undefined && p.water < AU.drink) { it = p.inv.filter(function (q) { var dd = D.ITEMS[q.k]; return dd.drink || q.k === 'water'; })[0]; if (it && g.run.time - (au.drankT || -9) > 4) { au.drankT = g.run.time; au.state = 'drinking'; g.useItem(it); return true; } }
+    /* v0.40: a meal is something that feeds. He used to take the first thing filed under food, which could be the waterskin (so a hungry man drank his water away and went on starving),
+       a vial of antivenom, a gold carp or rotten meat */
+    if (p.nut < AU.eat) { it = meal(); if (it && g.run.time - (au.ateT || -9) > 4) { au.ateT = g.run.time; au.state = 'eating'; g.useItem(it); return true; } }
+    /* v0.40: and a drink is something with a drink in it. An empty skin was 'drunk' every four seconds for the rest of the sentence, which is the stop-and-start you saw */
+    if (p.water !== undefined && p.water < AU.drink) { it = sip(); if (it && g.run.time - (au.drankT || -9) > 4) { au.drankT = g.run.time; au.state = 'drinking'; g.useItem(it); return true; } }
     /* rest: only with nothing after him, only if he will not starve doing it */
     var want = p.hp < d.maxHp * AU.restHp[s.bold ? 1 : 0] || (!s.bold && g.spells && g.spells.length && p.fp < d.maxFp * 0.4);
-    if (want && !nearThreat(14) && !(p.nut < 150 && !p.inv.some(function (q) { return D.ITEMS[q.k].cls === 'food'; })) && g.run.time - (au.restAt || -99) > 20) { au.restAt = g.run.time; if (g.startRest()) { au.state = 'resting'; return true; } }
+    if (want && !nearThreat(14) && !(p.nut < 150 && !p.inv.some(mealK)) && g.run.time - (au.restAt || -99) > 20) { au.restAt = g.run.time; if (g.startRest()) { au.state = 'resting'; return true; } }
     return false; }
 
   // ------------------------------------------------------------------ fighting, boldly
@@ -252,7 +272,8 @@
     if (p.d.burden) return false;
     /* v0.33: with the pack full, a thing is only picked up if it joins a heap he already carries, or is worth more than the least of what he has (which tidy() will then put down) */
     if (p.inv.length >= AU.packFull) p.inv.forEach(function (x) { if (!g.slotOf(x)) low = Math.min(low, keepV(x)); });
-    function room(it) { if (p.inv.length < AU.packFull) return true; var d = idef(it); if ((d.stack || /potion|scroll|food|gem/.test(d.cls)) && p.inv.some(function (o) { return o.k === it.k && o.buc === it.buc && !!o.bknown === !!it.bknown && !g.slotOf(o); })) return true; return !full && keepV(it) > low + 5; }
+    /* v0.40: one short of full, a thing is not picked up only to be put straight down again: a bow off every dead archer was walked to, lifted and dropped, forty times in a sentence */
+    function room(it) { if (p.inv.length < AU.packFull - 1) return true; var d = idef(it); if (p.inv.length < AU.packFull && keepV(it) >= 31) return true; if ((d.stack || /potion|scroll|food|gem/.test(d.cls)) && p.inv.some(function (o) { return o.k === it.k && o.buc === it.buc && !!o.bknown === !!it.bknown && !g.slotOf(o); })) return true; return !full && keepV(it) > low + 5; }
     for (i = 0; i < F.items.length; i++) { var q = F.items[i], it = q.it; if (q._auSkip || it.shop || it.owner || (it.bknown && it.buc < 0)) continue; if (!F.seen[fl(q.y) * F.n + fl(q.x)]) continue; if (!room(it)) { q._auSkip = 1; continue; } var d = g.dist(q, p); if (d < bd) { bd = d; best = q; } }
     for (i = 0; i < F.objs.length; i++) { var o = F.objs[i]; if (o.type !== 'chest' || o.open || o.gone || o._auSkip) continue; if (!F.seen[fl(o.y) * F.n + fl(o.x)]) continue; var d2 = g.dist(o, p) + 1; if (d2 < bd) { bd = d2; best = o; } }
     var gold = F.gold || []; for (i = 0; i < gold.length; i++) { var gq = gold[i]; if (gq._auSkip || !F.seen[fl(gq.y) * F.n + fl(gq.x)]) continue; var d3 = g.dist(gq, p); if (d3 < bd) { bd = d3; best = gq; } }
@@ -267,6 +288,26 @@
 
   // ------------------------------------------------------------------ v0.30: people. Merchants, prisoners, crooks, goblins
   /* Gold he keeps back from arms and armour, so there is always bread money; and how many he will have at his back. */
+  /* v0.40: water. The places on this floor he has seen where a skin can be filled: wells, clean furniture, the bank of open water; and, for a man with nothing
+     left to drink, the doubtful ones too (a bucket, wash water, a puddle, foul water, a fountain that may do anything) */
+  function waters() { var F = g.F, p = g.p, n = F.n, sn = F.seen, now = g.run.time, out = [], WA = D.WATER, i; if (au.watF !== F.id) { au.bank = {}; au.wat = null; } if (au.wat && au.watF === F.id && now - au.watT < 2.5) return au.wat;
+    F.props.forEach(function (pr) { if (pr._auNo > now || pr.broken || !sn[fl(pr.y) * n + fl(pr.x)]) return; if (pr.id === 'well') out.push({ o: pr, kind: 'well', ok: 1 }); else if (WA.at[pr.id] && g.waterAt(pr)) { var o = WA.at[pr.id]; out.push({ o: pr, kind: pr.id, ok: !(o.foul && (!o.foulIn || o.foulIn.test(pr.room || ''))) }); } });
+    (F.perils || []).forEach(function (q) { if (q.type === 'fountain' && !q.gone && !(q._auNo > now) && sn[fl(q.y) * n + fl(q.x)]) out.push({ o: q, kind: 'fountain', ok: 0 }); });
+    if (F.water) { var best = -1, bd = 1e9, bank = au.bank || (au.bank = {}); for (i = 0; i < n * n; i++) { if (!F.water[i] || !sn[i]) continue; var x = i % n, y = (i - x) / n, k; for (k = 0; k < 4; k++) { var ax = x + DX[k], ay = y + DY[k], j = ay * n + ax; if (ax < 1 || ay < 1 || ax >= n - 1 || ay >= n - 1 || F.water[j] || !sn[j] || F.wall[j] || F.block[j]) continue; if (bank[j] && bank[j]._auNo > now) continue; var d = (ax + 0.5 - p.x) * (ax + 0.5 - p.x) + (ay + 0.5 - p.y) * (ay + 0.5 - p.y); if (d < bd) { bd = d; best = j; } } }
+      if (best >= 0) { var b = bank[best] || (bank[best] = { x: best % n + 0.5, y: fl(best / n) + 0.5 }); out.push({ o: b, kind: 'wet', ok: !WA.foulStyles.test(F.def.style) }); } }
+    au.wat = out; au.watF = F.id; au.watT = now; return out; }
+  function water() { var p = g.p, F = g.F, now = g.run.time; if (p.water === undefined || !g.waterNeed || !g.drinkAt || !g.waterNeed() || nearThreat(9)) return false;
+    var room = g.skinRoom(), left = g.skinLeft(), dry = p.water < AU.drink && !sip(), R = dry || (room && !left) ? AU.thirstFar : room >= 2 ? AU.fill[1] : room >= 1 || p.water < 500 ? AU.fill[0] : 0, any = dry || (left === 0 && p.water < 500), best = null, bd = R;
+    if (!R || (!room && p.water >= 500)) return false;
+    waters().forEach(function (w) { if (!w.ok && !any) return; if (w.kind === 'fountain' && !dry) return; if (D.WATER.at[w.kind] && !D.WATER.at[w.kind].fill && !dry) return; var d = g.dist(w.o, p) + (w.ok ? 0 : 6); if (d < bd) { bd = d; best = w; } });
+    if (!best) return false; var o = best.o, wet = best.kind === 'wet';
+    if (goUse(o, wet ? 0.45 : 1.6, function () { var done = false;
+      if (wet) done = !!(F.nearWater && F.nearWater(p.x, p.y, 1.1)) && g.drinkAt('wet'); else if (best.kind === 'well') done = g.drinkAt('well'); else if (best.kind === 'fountain') done = !!g.act('search', 0.8, function () { g.drinkFountain(o); }); else done = g.drinkAt(o.id, o);
+      if (!done && o._auTry > 2) o._auNo = now + AU.waterNo; au.wat = null; return !!done; }, dry ? 'going to water' : 'filling the waterskin')) {
+      /* water he has been walking to for half a minute and has not drunk at cannot be got at from here: it is left alone for a while, not walked at for ever */
+      if (au.watAt !== o) { au.watAt = o; au.watT0 = now; } else if (now - au.watT0 > AU.waterGiveUp) { o._auNo = now + AU.waterNo; o._auTry = 0; o._auAt = null; au.wat = null; au.watAt = null; p.path = null; return false; } return true; }
+    o._auNo = now + AU.waterNo; o._auTry = 0; o._auAt = null; au.wat = null; return false; }
+  AU.waters = waters;
   function reserve() { return 20 + (g.area.tier || 0) * 6; }
   function band() { var p = g.p; return g.allies.filter(function (a) { return !a.dead && a !== p.mount && a.life > 1e8; }).length; }
   function count(f) { return g.p.inv.reduce(function (a, it) { return a + (f(it) ? (it.q || 1) : 0); }, 0); }
@@ -283,7 +324,17 @@
     if (d.two && p.eq.offhand) return false; if (s === 'offhand' && p.eq.weapon && idef(p.eq.weapon).two) return false;
     if (!cur) return s !== 'weapon' || !g.p.eq.weapon; if (s === 'weapon' && !sameKind(it, cur)) return false; return worth(it) > worth(cur) * 1.25 + 0.3; }
   function healK(it) { return idef(it).cls === 'potion' && /heal/.test(it.k) && g.isKnown(it); }
-  function drinkK(it) { var d = idef(it); return (d.drink || it.k === 'water') && g.isKnown(it); }
+  /* v0.40: what is a meal, what is a drink, and what is neither though it is filed with them (the skin, the cures, a fish worth three hundred gold) */
+  function mealK(it) { var d = idef(it); return d.cls === 'food' && (d.nut || 0) >= AU.mealNut && !d.skin && !d.cure && !d.drink && (d.cost || 0) < AU.mealCost && !(it.bknown && it.buc < 0); }
+  function cureK(it) { var d = idef(it); return d.cls === 'food' && !d.skin && !mealK(it) && !(d.drink >= 100); }
+  function drinkK(it) { var d = idef(it); if (d.skin) return (it.charges || 0) > 0; if (it.k === 'water') return g.isKnown(it) && !(it.bknown && it.buc !== 0); return !!(d.drink >= 100 && !d.cure && g.isKnown(it)); }
+  function gone(it) { return g.freshness ? g.freshness(it) : 0; }
+  /* the meal he takes: nothing rotten unless he is starving; what is going off before what will keep; cooked before raw */
+  function meal() { var p = g.p, c = p.inv.filter(mealK).filter(function (q) { return gone(q) < 2 || p.nut < AU.starving; }); if (!c.length) return null;
+    var v = function (q) { var d = idef(q), f = gone(q); return (f === 2 ? 100 : 0) + (d.raw ? 20 : 0) - f * 5 + (d.keep ? 0 : 3); }; return c.sort(function (a, b) { return v(a) - v(b); })[0]; }
+  /* the drink he takes: the skin first (it can be filled again), then plain water, then whatever else is wet */
+  function sip() { var c = g.p.inv.filter(drinkK); if (!c.length) return null; var v = function (q) { return idef(q).skin ? 0 : q.k === 'water' ? 1 : 2; }; return c.sort(function (a, b) { return v(a) - v(b); })[0]; }
+  AU.meal = meal; AU.sip = sip;
   function said(n, r) { if (typeof r === 'string' && r && r !== 'stay') g.log(n.def.n + ': \u201c' + r + '\u201d', '#d8d0b8'); }
   function opt(n, re) { var o = n.def.opts(g, n).filter(function (q) { return re.test(q.l) && !q.off; })[0]; return o || null; }
   function costOf(o) { var m = /\((\d+)g\)/.exec(o.l); return m ? +m[1] : 0; }
@@ -293,8 +344,8 @@
     function price(i) { return g.price(g.baseCost(st[i]) * sh.buyMul); }
     p.inv.slice().forEach(function (it) { var s = slotFor(it), d = idef(it); if (!s || g.slotOf(it) || it.own || it.gift || d.thrown || it.k === 'rags') return; var cur = p.eq[s]; if (!cur || (s === 'weapon' && !sameKind(it, cur)) || worth(it) > worth(cur)) return; var nm = g.itemName(it); if (g.sell(it)) did.push('sold ' + nm); });
     function stock(pred, want, keep) { var k = 0, j, c, bc; while (want() && k++ < 8) { j = -1; bc = 1e9; for (var i = 0; i < st.length; i++) if (pred(st[i]) && !(st[i].bknown && st[i].buc < 0)) { c = price(i); if (c < bc) { bc = c; j = i; } } if (j < 0 || p.gold - bc < keep) return; var nm = g.itemName(st[j]); if (!g.buy(j)) return; did.push('bought ' + nm); } }
-    if (st.length) { stock(function (q) { return idef(q).cls === 'food'; }, function () { return count(function (q) { return idef(q).cls === 'food'; }) < 3; }, 4);
-      if (p.water !== undefined) stock(drinkK, function () { return count(drinkK) < 2; }, 4);
+    if (st.length) { stock(mealK, function () { return count(mealK) < 3; }, 4);   /* v0.40: meals, counted as meals: the skin and the cures used to count as two of his three */
+      if (p.water !== undefined) stock(function (q) { return drinkK(q) && !idef(q).skin; }, function () { return g.skinLeft && g.skinLeft() + count(function (q) { return drinkK(q) && !idef(q).skin; }) < 2; }, 4);   /* something to drink is bought only when the skin is nearly dry */
       stock(function (q) { return q.k === 'bandage'; }, function () { return count(function (q) { return q.k === 'bandage'; }) < 3; }, 8);
       stock(healK, function () { return count(healK) < 3; }, 12);
       var am = g.weaponDef && g.weaponDef().ranged; if (am) stock(function (q) { return q.k === am; }, function () { return count(function (q) { return q.k === am; }) < 30; }, 8);
@@ -309,10 +360,10 @@
   var DEALS = {
     trader: 'trade', shopkeeper: 'trade', chemist: 'trade', armorsmith: 'trade', baker: 'bread', cleric: 'mend',
     prisoner: 'free', criminal: 'crook', bigchief: 'tribute', nurse: 'nurse', alewife: 'bread' };
-  function errandOf(n, s) { var k = DEALS[n.id] || (/^v_/.test(n.id) ? 'trade' : null), p = g.p; if (!k || n.dead || n._auDone || n._auSkip) return null;
+  function errandOf(n, s) { var k = DEALS[n.id] || (/^v_/.test(n.id) ? 'trade' : null), p = g.p; if (n.id === 'stalker') return n.stalking && !n.paid && !n.dead && !n._auSkip ? 'shadow' : null;   /* v0.40: he does not let it follow him */ if (!k || n.dead || n._auDone || n._auSkip) return null;
     if (k === 'nurse') return s.trade && (p.hp < p.d.maxHp * 0.7 || p.st.bleed || (g.woeList && g.woeList().some(function (q) { return q.def.kind !== 'curse'; }))) && p.gold >= 15 ? 'nurse' : null;   /* v0.36 */
     if (k === 'trade' || k === 'bread' || k === 'mend') { if (!s.trade) return null;
-      if (k === 'bread' && (count(function (q) { return idef(q).cls === 'food'; }) >= 3 || p.gold < 20)) return null;
+      if (k === 'bread' && (count(mealK) >= 3 || p.gold < 20)) return null;   /* v0.40: meals, not the skin and the cures */
       if (k === 'mend' && !(p.hp < p.d.maxHp * 0.7 || p.st.sick || p.st.poison || ['weapon', 'offhand', 'body', 'head', 'hands', 'feet', 'cloak', 'belt', 'ring1', 'ring2', 'amulet'].some(function (sl) { var it = p.eq[sl]; return it && it.bknown && it.buc < 0; }))) return null;
       if (k === 'trade' && !opt(n, /^(Trade|Fence my goods|Buy what fell)/)) return null; return k; }
     if (!s.band) return null;
@@ -320,6 +371,7 @@
     if (k === 'tribute') return !n.paid && g.area.truce !== 'goblin' && opt(n, /^Offer tribute/) && p.gold - costOf(opt(n, /^Offer tribute/)) >= reserve() * 2 ? 'tribute' : null;
     return k; }
   function deal(n, k, s) { var p = g.p, o;
+    if (k === 'shadow') { o = opt(n, /^Teach me/) || opt(n, /^Get away/); if (o) use(n, o); g.dialog = null; return true; }
     if (k === 'free') { if (n.chained) { o = (s.keys && opt(n, /^Pick the shackle/)) || (s.keys && spare('cellkey') && opt(n, /^Use a cell key/)) || (p.hp > p.d.maxHp * 0.45 && opt(n, /^Break the chains/));
         if (!o || (n._auTry = (n._auTry || 0) + 1) > 4) return true; au.state = 'freeing a prisoner'; use(n, o); return !n.chained ? false : n._auTry > 4; }
       o = band() < AU.bandMax ? opt(n, /^Come with me/) : opt(n, /^Run/); if (o) { au.state = 'freeing a prisoner'; use(n, o); } return true; }
@@ -327,12 +379,12 @@
     if (k === 'tribute') { o = opt(n, /^Offer tribute/); if (o) use(n, o); return true; }
     if (k === 'nurse') { if ((o = opt(n, /^Bind and dress/)) && p.gold - costOf(o) >= 0) use(n, o); if ((o = opt(n, /^Physic/)) && p.gold - costOf(o) >= 0) use(n, o); n._auDone = 1; return true; }
     if (k === 'mend') { if (p.hp < p.d.maxHp * 0.7 && (o = opt(n, /^Be healed/))) use(n, o); if ((p.st.sick || p.st.poison) && (o = opt(n, /^Cure what ails/)) && p.gold - costOf(o) >= 0) use(n, o); if ((o = opt(n, /^Lift my curses/)) && p.gold - costOf(o) >= reserve()) use(n, o); return true; }
-    if (k === 'bread') { var j = 0; while (j++ < 4 && count(function (q) { return idef(q).cls === 'food'; }) < 3 && (o = opt(n, /^(Buy (a loaf|hardtack)|A meat pie)/)) && p.gold - costOf(o) >= 4) use(n, o); return true; }
+    if (k === 'bread') { var j = 0; while (j++ < 4 && count(mealK) < 3 && (o = opt(n, /^(Buy (a loaf|hardtack)|A meat pie)/)) && p.gold - costOf(o) >= 4) use(n, o); return true; }
     /* a smith: mended, edged, reinforced, while there is money beyond the reserve; then his stall */
     if (n.id === 'armorsmith') ['^Mend my', '^Put an edge', '^Reinforce'].forEach(function (re) { o = opt(n, new RegExp(re)); if (o && p.gold - costOf(o) >= reserve()) use(n, o); });
     if (n.id === 'chemist' && (o = opt(n, /^Name my potions/)) && p.inv.filter(function (q) { return idef(q).cls === 'potion' && !g.isKnown(q); }).length >= 3 && p.gold - costOf(o) >= reserve()) use(n, o);
     o = opt(n, /^(Trade|Fence my goods|Buy what fell)/); if (o) { o.f(); if (g.shop) trade(n); } g.shop = null; g.dialog = null; return true; }
-  var DOING = { nurse: 'going to be nursed by', trade: 'going to trade with', bread: 'going to buy bread from', mend: 'going to be mended by', free: 'going to free', crook: 'going to talk with', tribute: 'going to pay tribute to' };
+  var DOING = { shadow: 'turning on', nurse: 'going to be nursed by', trade: 'going to trade with', bread: 'going to buy bread from', mend: 'going to be mended by', free: 'going to free', crook: 'going to talk with', tribute: 'going to pay tribute to' };
   function errand(s) { var p = g.p, F = g.F, best = null, bk = null, bd = 1e9, now = g.run.time; if (nearThreat(9)) return false;
     g.npcs.forEach(function (n) { if (n.dead || !F.seen[fl(n.y) * F.n + fl(n.x)]) return; var k = errandOf(n, s); if (!k) return; var d = g.dist(n, p); if (d < bd) { bd = d; best = n; bk = k; } });
     if (!best) return false;
@@ -359,11 +411,16 @@
   /* How much a thing in the pack is worth keeping, 0 to 100. Under 10 is junk. */
   function keepV(it) { var d = idef(it), p = g.p, cls = d.cls; if (g.slotOf(it)) return 100; if (it.bknown && it.buc < 0) return 1; if (cls === 'key' || it.own || it.gift) return 90;
     if (it.k === 'lockpick' || it.k === 'skeletonkey') return 70; if (it.k === 'carddeck') return 60; if (d.tarot !== undefined) return it.pre || it.suf ? 40 : 14;   /* v0.37 */
-    if (cls === 'food') return count(function (q) { return idef(q).cls === 'food'; }) <= 5 ? 45 : 9;
-    if (drinkK(it) || it.k === 'water') return count(drinkK) <= 4 ? 45 : 9;
+    if (d.skin) return 95;   /* v0.40: the skin is never thrown away, full or empty */
+    if (cls === 'food' && cureK(it)) return 42;
+    if (cls === 'food' && mealK(it)) return gone(it) === 2 ? 3 : count(mealK) <= 5 ? 45 : 9;
+    if (drinkK(it) || it.k === 'water' || d.drink >= 100) return count(drinkK) <= 4 ? 45 : 9;
     if (it.k === 'bandage') return 50; if (cls === 'potion') return healK(it) ? 60 : 30; if (cls === 'wand') return 40; if (cls === 'scroll' || cls === 'ring' || cls === 'amulet' || cls === 'gem') return 32; if (cls === 'book') return 28;
     if (cls === 'ammo') { var am = g.weaponDef && g.weaponDef().ranged; return it.k === am ? 55 : 4; }
-    var s = slotFor(it); if (s) { if (d.thrown) return 14; var cur = p.eq[s]; if (!cur) return 50; if (s === 'weapon' && !sameKind(it, cur)) return d.ranged || bow() ? 6 : 12; return worth(it) > worth(cur) ? 52 : 5; }
+    if (it._auBow) return 56;   /* v0.40: the bow he put by when the arrows ran out */
+    var s = slotFor(it); if (s) { if (d.thrown) return 14; var cur = p.eq[s]; if (!cur) return 50;
+      /* v0.40: an archer keeps one hand weapon by him, the best he has */
+      if (s === 'weapon' && idef(cur).ranged && !d.ranged && !casterK(d) && !(it.bknown && it.buc < 0) && !p.inv.some(function (q) { var dq = idef(q); return q !== it && !g.slotOf(q) && slotFor(q) === 'weapon' && !dq.ranged && !dq.thrown && !casterK(dq) && (worth(q) > worth(it) || (worth(q) === worth(it) && p.inv.indexOf(q) < p.inv.indexOf(it))); })) return 48; if (s === 'weapon' && !sameKind(it, cur)) return d.ranged || bow() ? 6 : 12; return worth(it) > worth(cur) ? 52 : 5; }
     if (cls === 'tool') return 22; return 12; }
   AU.keepV = function (it) { return keepV(it); };
   function wt(it) { var w = idef(it).w; return (w === undefined ? 1 : w) * (it.q >= 1 ? it.q : 1); }
@@ -375,6 +432,12 @@
     au.tidyT = now; au.state = 'sorting his pack'; return dropIt(w.it, bur ? 'too heavy' : 'no room'); }
   /* something better than what he wears, in his pack: on it goes. What he does not know to be safe he tries only if it is much better. */
   function gearUp() { var p = g.p, now = g.run.time; if (now - (au.gearT || -9) < 1.5 || nearThreat(8) || p.act) return false; au.gearT = now;
+    /* v0.40: a bow with nothing to shoot is a poor club. With the quiver empty he takes up the best hand weapon he carries, and goes back to the bow when he has
+       a handful of arrows again */
+    var cw = p.eq.weapon, cwd = cw && idef(cw), hand = function (q) { var dq = idef(q); return slotFor(q) === 'weapon' && !g.slotOf(q) && !dq.ranged && !dq.thrown && !casterK(dq) && !(q.bknown && q.buc < 0) && worth(q) > 0; };
+    if (cw && cwd.ranged && !g.findItem(cwd.ranged) && !(cw.bknown && cw.buc < 0)) { var side = p.inv.filter(hand).sort(function (a, b) { return worth(b) - worth(a); })[0];
+      if (side && g.equip(cw)) { if (g.equip(side)) { cw._auBow = 1; au.state = 'taking up a hand weapon'; g.log('Autoplay: no ' + (idef({ k: cwd.ranged }).n || 'arrow') + 's left. He takes up the ' + g.itemName(side) + '.', '#e8c66a'); return true; } g.equip(cw); } }
+    else if (cw && !cwd.ranged && !(cw.bknown && cw.buc < 0)) { var bw = p.inv.filter(function (q) { return q._auBow && !g.slotOf(q); })[0], am = bw && idef(bw).ranged; if (bw && am && count(function (q) { return q.k === am; }) >= AU.quiver && g.equip(cw)) { if (g.equip(bw)) { bw._auBow = 0; au.state = 'taking up the bow again'; g.log('Autoplay: arrows again. He takes up the ' + g.itemName(bw) + '.', '#e8c66a'); return true; } g.equip(cw); } }
     for (var i = 0; i < p.inv.length; i++) { var it = p.inv[i], s = slotFor(it), d = idef(it); if (!s || g.slotOf(it) || it._auWorn || d.thrown || (it.bknown && it.buc < 0)) continue; var cur = p.eq[s]; if (!better(it)) continue;
       if (!(it.bknown && it.buc >= 0) && cur && worth(it) < worth(cur) * 1.5) continue; if (cur && cur.bknown && cur.buc < 0) continue;
       it._auWorn = 1; au.state = 'putting on something better'; var nm = g.itemName(it); if (cur && !g.equip(cur)) continue; if (g.equip(it)) { g.log('Autoplay: takes up the ' + nm + '.', '#e8c66a'); return true; } if (cur && !g.slotOf(cur)) g.equip(cur); }
@@ -521,6 +584,7 @@
     if (tidy()) return; if (gearUp()) return;   /* v0.33 */
     if (s.keys && (p.ball || p.manacled) && spare('cellkey') && g.unlockIrons && !g.lockedIn() && !nearThreat(6) && (au.ironTry = (au.ironTry || 0) + 1) < 4) { au.state = 'unlocking his irons'; if (g.unlockIrons()) return; }
     if ((s.trade || s.band) && errand(s)) return;   /* v0.30: merchants, prisoners, crooks */
+    if (water()) return;   /* v0.40: the skin is filled when it is short and there is water he has seen */
     if (s.loot && loot(s.press ? AU.lootPress : AU.lootR)) return;
     /* pressing on: the way on is taken as soon as it can be. Not pressing on: every corner of the level is seen first, and then he stops. */
     var inSide = !!F.byway;   /* v0.33: a side area is looked over whole, whatever Press on says; then he leaves it */

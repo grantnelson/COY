@@ -109,6 +109,7 @@
     var fire = near(F.props.filter(function (q) { return /campfire|forge|oven|torch|cavepaint/.test(q.id); }), 1.7), raw = p.inv.filter(function (it) { return D.ITEMS[it.k].raw && g.freshness(it) < 2; })[0];
     if (fire && raw) return g.act('search', 1.6, function () { var k = raw.k === 'fish' ? 'cookedfish' : 'cookedmeat'; g.take(raw); g.give(g.mkItem(k, { buc: raw.buc }), true); A.sfx('cast'); g.log('You hold it over the fire until it stops being raw.', '#ffd9a0'); });
     var well = near(F.props.filter(function (q) { return q.id === 'well'; }), 1.7), wet = F.nearWater && F.nearWater(p.x, p.y, 1.1);
+    if ((well || wet) && g.drinkAt) { if (g.waterNeed()) return g.drinkAt(well ? 'well' : 'wet'); return int0.apply(g, arguments); }   /* v0.40: one way to drink (src/water.js); nothing is drunk that is not wanted */
     if (well || wet) return g.act('search', 0.8, function () { var foul = !well && /pit|lab|tunnel|alley|shanty/.test(F.def.style); p.water = 1000; p.inv.forEach(function (it) { if (it.k === 'waterskin') it.charges = 3; }); A.sfx('potion'); if (foul && !g.flag('wildling') && g.rng() < 0.3) vomit('The water was foul. You are sick.'); else g.log(well ? 'Cold, clean well water. You drink and fill your skin.' : 'You drink your fill and top up the waterskin.', '#a0d0ff'); });
     return int0.apply(g, arguments);
   };

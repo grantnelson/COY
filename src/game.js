@@ -170,7 +170,7 @@
     if (p.act) return false;
     g.autoAim(wd.ranged ? 11 : wd.reach + 1.4);
     if (wd.ranged) {
-      var ammo = g.findItem(wd.ranged); if (!ammo) { g.log('No ' + D.ITEMS[wd.ranged].n + 's left! You swing the ' + wd.n + ' like a club.', '#ff9060'); wd = { dmg: [1, 4], dt: 'blunt', reach: 1.1, t: 0.5 }; w = null; }
+      var ammo = g.findItem(wd.ranged); if (!ammo) { if (!(g.run.time - (p.noAmmoT === undefined ? -99 : p.noAmmoT) < 20)) { p.noAmmoT = g.run.time; g.log('No ' + D.ITEMS[wd.ranged].n + 's left! You swing the ' + wd.n + ' like a club.', '#ff9060'); }   /* v0.40: said once in a while, not at every swing */ wd = { dmg: [1, 4], dt: 'blunt', reach: 1.1, t: 0.5 }; w = null; }
       else { var crowd = g.foesNear(D.CROWD[0]).some(function (e) { return g.hostile(e) && e.aware >= 2; }); if (crowd && !(g.run.crowdT > g.run.time - 6)) { g.run.crowdT = g.run.time; g.text(p, 'crowded', '#ffb090'); }
       return g.act('attack', wd.t * (crowd ? D.CROWD[1] : 1) / (p.d.aspd * (1 + g.skill('r_aspd') * 0.06)), function () {
         g.take(ammo); A.sfx('shoot'); g.noise(4); g.train('r_aspd', 1); g.train('arrowspeed', 1);
