@@ -27,6 +27,7 @@
      one soft-edged hole to cut the dark with, and one glow for each colour of flame. */
   var holeC = null, glows = {};
   function holePic() { if (!holeC) { holeC = G.mk(128, 128); var x = holeC.getContext('2d'), gr = x.createRadialGradient(64, 64, 64 * 0.12, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.55, 'rgba(0,0,0,0.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); } return holeC; }
+  var BURNC = [255, 140, 50];
   function glowPic(c) { var k = c[0] + ',' + c[1] + ',' + c[2], q = glows[k]; if (!q) { q = glows[k] = G.mk(96, 96); var x = q.getContext('2d'), gr = x.createRadialGradient(48, 48, 0, 48, 48, 48); gr.addColorStop(0, 'rgba(' + k + ',0.16)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 96, 96); } return q; }
   function fogCanvas(F) {
     if (!F.fogC) { F.fogC = G.mk(F.n, F.n); F.fogX = F.fogC.getContext('2d'); F.fogI = F.fogX.createImageData(F.n, F.n); F.fogDirty = true; }
@@ -42,6 +43,7 @@
   function abed(m) { if (!m || !m.P) return m; if (!m._abed) { var P = {}, k; for (k in m.P) P[k] = m.P[k]; P.weapon = null; P.shield = 0; m._abed = R3.model(m.rig, P, m.sc); } return m._abed; }
   function actor(ctx, e, act, f, o) {
     var ex = o && o.at ? o.at[0] : e.x, ey = o && o.at ? o.at[1] : e.y, x = DX(ex, ey), y = DY(ex, ey), big = e.def && e.def.big, c = R3.frame((o && o.model) || e.model, act, f, dir8(e.ang), o && o.sneak);
+    if (e === g.p) g.heroFlameAt = c.flame ? [x + c.flame[0] * dz, y + c.flame[1] * dz] : null;
     if (act !== 'dead') shadow(ctx, x, y, (e.r || 0.3) * (big ? 1.6 : 1.05));
     if (e.elite && act !== 'dead' && !e.dead) { var ec = g.eliteCol(e), er = (e.r || 0.3) * (big ? 1.9 : 1.35) * 64 * dz * (e.elite.r === 'unique' ? 1.25 : 1); ctx.save(); ctx.strokeStyle = ec; ctx.globalAlpha *= 0.55 + 0.25 * Math.sin((COY.clock || 0) * 4 + e.x); ctx.lineWidth = Math.max(1.5, 2.4 * dz); ctx.beginPath(); ctx.ellipse(x, y, er, er * 0.5, 0, 0, 6.2832); ctx.stroke(); if (e.ew > 0) { ctx.strokeStyle = '#a8d8ff'; ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.ellipse(x, y - 30 * dz, er * 0.9, er * 1.1, 0, 0, 6.2832); ctx.stroke(); } ctx.restore(); }   /* v0.32: a ring under what is more than its kind */
     if (o && o.ghost) ctx.globalAlpha *= 0.55;
@@ -156,11 +158,16 @@
       hole(p.x, p.y, Math.max(p.d.light * 1.3, 6.2) * (0.97 + (p.d.light ? COY.noise2(tr * 6, 1, 2) * 0.06 : 0)), p.d.light ? 1 : 0.85);
       for (i = 0; i < F.lights.length; i++) { q = F.lights[i]; if (F.seen[Math.floor(q.y) * n + Math.floor(q.x)]) hole(q.x, q.y, q.r * (q.fire ? 0.9 + COY.noise2(tr * 6 + i * 9, i, 4) * 0.2 : 1), 0.95); }
       for (i = 0; i < g.projs.length; i++) if (g.projs[i].glow) hole(g.projs[i].x, g.projs[i].y, 2.5, 0.8);
+      /* v0.46: whatever is on fire lights the ground round it */ for (i = 0; i < g.foes.length; i++) { q = g.foes[i]; if (!q.dead && q.st && q.st.burn && F.sees(q.x, q.y)) hole(q.x, q.y, 2.6 * (0.9 + COY.noise2(tr * 8 + i, i, 6) * 0.2), 0.8); }
       for (i = 0; i < g.fx.length; i++) if (g.fx[i].k === 'boom') hole(g.fx[i].x, g.fx[i].y, g.fx[i].r * 2, 0.9);
       if (mistIn && mistL) { /* the mist is dimmed by the dark exactly as it was when it lay beneath it: what the dark covers is taken out of the mist first, both at a quarter size */ var mq = mistL.x; mq.setTransform(1, 0, 0, 1, 0, 0); mq.globalAlpha = 1; mq.globalCompositeOperation = 'destination-out'; mq.drawImage(light, 0, 0); mq.globalCompositeOperation = 'source-over'; lx.globalCompositeOperation = 'lighter'; lx.drawImage(mistL, 0, 0, LW, LH); lx.globalCompositeOperation = 'source-over'; }
       ctx.drawImage(light, 0, 0, DW, DH);
-      ctx.globalCompositeOperation = 'lighter'; for (i = 0; i < F.lights.length; i++) { q = F.lights[i]; if (!F.sees(q.x, q.y)) continue; var gx2 = DX(q.x, q.y), gy2 = DY(q.x, q.y) - 40 * dz, gr2 = q.r * 26 * dz; if (gx2 < -gr2 || gx2 > DW + gr2 || gy2 < -gr2 || gy2 > view + gr2) continue; ctx.drawImage(glowPic(q.c), gx2 - gr2, gy2 - gr2, gr2 * 2, gr2 * 2); } ctx.globalCompositeOperation = 'source-over';
+      ctx.globalCompositeOperation = 'lighter'; for (i = 0; i < F.lights.length; i++) { q = F.lights[i]; if (!F.sees(q.x, q.y)) continue; var gx2 = DX(q.x, q.y), gy2 = DY(q.x, q.y) - 40 * dz, gr2 = q.r * 26 * dz; if (gx2 < -gr2 || gx2 > DW + gr2 || gy2 < -gr2 || gy2 > view + gr2) continue; ctx.drawImage(glowPic(q.c), gx2 - gr2, gy2 - gr2, gr2 * 2, gr2 * 2); }
+      for (i = 0; i < g.foes.length; i++) { q = g.foes[i]; if (!q.dead && q.st && q.st.burn && F.sees(q.x, q.y)) { var bg = 2.6 * 26 * dz; ctx.drawImage(glowPic(BURNC), DX(q.x, q.y) - bg, DY(q.x, q.y) - 30 * dz - bg, bg * 2, bg * 2); } }
+      if (g.drawHeroLight) g.drawHeroLight(ctx, DX, DY, dz, tr, glowPic);
+      ctx.globalCompositeOperation = 'source-over';
     }
+    if (g.drawHeroFlame) g.drawHeroFlame(ctx, dz, tr);
     if (p.st.halluc) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'hsla(' + ((tr * 90) % 360) + ',90%,50%,0.12)'; ctx.fillRect(0, 0, DW, view); ctx.globalCompositeOperation = 'source-over'; }
     if (p.cold > 0.3) { ctx.fillStyle = 'rgba(150,200,255,' + (p.cold - 0.3) * 0.25 + ')'; ctx.fillRect(0, 0, DW, view); }
     if (g.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + clamp(g.flash, 0, 0.8) + ')'; ctx.fillRect(0, 0, DW, view); }

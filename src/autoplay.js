@@ -186,7 +186,7 @@
   /* v0.44: powder. He gets out of a blast that is coming, his own or anyone's; and he throws one when a pack is worth it (src/bombs.js decides) */
   function powder(list) { var p = g.p, nb = g.bombNear ? g.bombNear(0.7) : null, i; if (nb && !p.act) { var a = nb.d < 0.05 ? p.ang + 3.1416 : Math.atan2(p.y - nb.y, p.x - nb.x), turns = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4];
       for (i = 0; i < turns.length; i++) { var tx = nb.x + Math.cos(a + turns[i]) * (nb.r + 1.5), ty = nb.y + Math.sin(a + turns[i]) * (nb.r + 1.5); if (g.F.free(tx, ty, 0.35) && go(tx, ty, null, 0.3)) { au.state = 'getting clear of the blast'; return true; } } }
-    if (!AU.noBomb && g.bombAuto && !p.act && list.length >= 2 && g.bombAuto(list)) { au.state = 'throwing powder'; return true; } return false; }
+    if (nb) return false; if (!AU.noBomb && g.bombAuto && !p.act && list.length >= 2 && g.bombAuto(list)) { au.state = 'throwing powder'; return true; } return false; }
   function care(list) { var p = g.p, d = p.d, s = set(), it, hot = list.some(onto);
     if (powder(list)) return true;
     if (hot && tech(list)) return true;
@@ -579,6 +579,9 @@
     if (s.talents && p.tp > 0 && g.talentUp) g.autoBuild();   /* v0.35 */
     if (g.run.time - (au.plT || -9) > 0.5) { au.plT = g.run.time; plates(true); }
     crumb(); list = seen(); if (Math.hypot(p.x - (au.mx || 0), p.y - (au.my || 0)) > 0.1) { au.mx = p.x; au.my = p.y; au.mvT = g.run.time; }
+    /* v0.46: powder before anything else, fight or no fight. He gets out of a blast that is coming; and with a fuse burning a few paces off he does not go on with his errand toward it:
+       he once threw a blasting stick, went back to breaking a rat-hole beside where it lay, and was caught by it. */
+    if (!p.act && g.bombNear) { if (g.bombNear(0.7) && powder([])) return; var fuse = g.bombNear(2.4); if (fuse && !list.some(function (e) { return onto(e) && e._d < foeReach(e) + 0.4; })) { p.path = null; p.tgt = null; au.state = 'keeping back from the fuse'; au.mvT = g.run.time; wait(); return; } }
     /* 1. the warning: given at once, even with his hands full */
     for (i = 0; i < list.length; i++) if (!list[i]._auS) { list[i]._auS = 1; if (s.warn) { stop(name(list[i]) + (onto(list[i]) ? ' has seen you.' : list[i].st.sleep ? ' lies asleep ahead.' : ' is in sight, and has not seen you.'), true); return; } }
     var heard = hearing(); if (heard) { if (s.warn) { stop(heard, true); return; } if (g.run.time - au.said > 12) { au.said = g.run.time; g.log('You hear ' + heard, '#c8b0e0'); } }

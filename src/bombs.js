@@ -30,27 +30,27 @@
     furn: { crate: 0.03, barrel: 0.03, weaponbarrel: 0.04, footlocker: 0.05, strongbox: 0.06, cabinet: 0.02, cabinetopen: 0.02, sacks: 0.02, toolrack: 0.12, workbench: 0.14, tooltable: 0.12, contraband: 0.25, gaolerdesk: 0.1 },
     zone: [[/^(workshop|encamp)/, 2], [/^(passage|pit|chamber|pitch|canyon|den|lab)/, 1.4]],
     carry: [[/goblin/, 0.07], [/guard|human/, 0.012]],
-    auto: { n: 3, two: 0.6, safe: 0.9, every: 2.5 },
+    auto: { n: 3, two: 0.6, safe: 1.2, every: 2.5 },
     kinds: {
-      squib: { n: 'goblin squib', land: 'impact', r: 1.3, dmg: [6, 10], fear: 2.5, min: 0, wt: 10, stack: [1, 3], w: 0.2, cost: 8, noise: 14, heavy: 0,
+      squib: { n: 'goblin squib', land: 'impact', r: 1.0, dmg: [6, 10], fear: 2.5, min: 0, wt: 10, stack: [1, 3], w: 0.2, cost: 8, noise: 14, heavy: 0,
         d: 'A twist of waxed paper packed with bad powder and worse intentions. It goes off where it lands. Beasts cannot bear it.' },
-      copper: { n: 'rough copper bomb', land: 'fuse', fuse: 1.4, r: 1.9, dmg: [16, 24], min: 0, wt: 10, stack: [1, 2], w: 0.8, cost: 22, noise: 16, heavy: 0,
+      copper: { n: 'rough copper bomb', land: 'fuse', fuse: 1.4, r: 1.4, dmg: [16, 24], min: 0, wt: 10, stack: [1, 2], w: 0.8, cost: 22, noise: 16, heavy: 0,
         d: 'Two beaten copper cups crimped together round a fistful of powder, with a length of slow match. Goblin work: nothing about it is straight.' },
-      firepot: { n: 'goblin firepot', land: 'impact', r: 2.0, dmg: [7, 11], dt: 'fire', burn: 4, min: 0, wt: 6, stack: [1, 1], w: 0.7, cost: 24, noise: 10, heavy: 0,
+      firepot: { n: 'goblin firepot', land: 'impact', r: 1.5, dmg: [7, 11], dt: 'fire', burn: 4, min: 0, wt: 6, stack: [1, 1], w: 0.7, cost: 24, noise: 10, heavy: 0,
         d: 'A clay pot of something that burns on water, stoppered with a rag. It breaks where it lands and sets alight whatever it wets.' },
-      flash: { n: 'flash pouch', land: 'impact', r: 2.6, dmg: null, flash: 2.5, min: 1, wt: 5, stack: [1, 2], w: 0.2, cost: 18, noise: 18, heavy: 0,
+      flash: { n: 'flash pouch', land: 'impact', r: 2.0, dmg: null, flash: 2.5, min: 1, wt: 5, stack: [1, 2], w: 0.2, cost: 18, noise: 18, heavy: 0,
         d: 'A greased pouch of white powder that burns all at once. It hurts nothing. Whatever is looking at it sees nothing else for a while.' },
-      bronze: { n: 'small bronze bomb', land: 'impact', r: 1.7, dmg: [14, 20], stun: 0.8, min: 2, wt: 7, stack: [1, 1], w: 0.8, cost: 30, noise: 16, heavy: 0,
+      bronze: { n: 'small bronze bomb', land: 'impact', r: 1.3, dmg: [14, 20], stun: 0.8, min: 2, wt: 7, stack: [1, 1], w: 0.8, cost: 30, noise: 16, heavy: 0,
         d: 'A cast bronze ball the size of an apple, with a goblin striker set in the top. It goes off on whatever it hits.' },
-      nailpot: { n: 'pot of nails', land: 'impact', r: 1.8, dmg: [10, 15], bleed: 1, min: 2, wt: 6, stack: [1, 1], w: 1.0, cost: 28, noise: 15, heavy: 0.5,
+      nailpot: { n: 'pot of nails', land: 'impact', r: 1.4, dmg: [10, 15], bleed: 1, min: 2, wt: 6, stack: [1, 1], w: 1.0, cost: 28, noise: 15, heavy: 0.5,
         d: 'A sealed pot that rattles: powder in the middle, horseshoe nails and broken glass round it. What it catches, it opens.' },
-      stick: { n: 'blasting stick', land: 'fuse', fuse: 2.2, r: 2.5, dmg: [28, 40], breach: 1, min: 4, wt: 5, stack: [1, 1], w: 0.6, cost: 45, noise: 20, heavy: 0,
+      stick: { n: 'blasting stick', land: 'fuse', fuse: 2.2, r: 1.9, dmg: [28, 40], breach: 1, min: 4, wt: 5, stack: [1, 1], w: 0.6, cost: 45, noise: 20, heavy: 0,
         d: 'A paper tube of mining powder, tamped hard, with a long fuse. Made to bring down a rock face. It will open a door.' },
-      mine: { n: 'stamp-mine', land: 'mine', arm: 1.5, trig: 0.9, r: 2.2, dmg: [32, 44], min: 5, wt: 3, stack: [1, 1], w: 1.5, cost: 50, noise: 18, heavy: 0,
+      mine: { n: 'stamp-mine', land: 'mine', arm: 1.5, trig: 0.9, r: 1.7, dmg: [32, 44], min: 5, wt: 3, stack: [1, 1], w: 1.5, cost: 50, noise: 18, heavy: 0,
         d: 'A flat iron dish with a sprung lid. You set it down and walk away. The next foot to come down on it, anyone\u2019s foot, is the last thing that foot does.' },
-      iron: { n: 'big iron bomb', land: 'fuse', fuse: 2.0, r: 2.9, dmg: [42, 58], stun: 1.2, breach: 1, min: 8, wt: 3, stack: [1, 1], w: 3, cost: 80, noise: 24, heavy: 1.5,
+      iron: { n: 'big iron bomb', land: 'fuse', fuse: 2.0, r: 2.2, dmg: [42, 58], stun: 1.2, breach: 1, min: 8, wt: 3, stack: [1, 1], w: 3, cost: 80, noise: 24, heavy: 1.5,
         d: 'A black iron ball as big as a head, with a handle cast on for the goblin who has to carry it. It does not go far when thrown. Neither should you be.' },
-      charge: { n: 'sapper\u2019s charge', land: 'set', fuse: 2.5, r: 3.3, dmg: [60, 80], breach: 1, min: 8, wt: 2, stack: [1, 1], w: 4, cost: 110, noise: 28, heavy: 0,
+      charge: { n: 'sapper\u2019s charge', land: 'set', fuse: 2.5, r: 2.6, dmg: [60, 80], breach: 1, min: 8, wt: 2, stack: [1, 1], w: 4, cost: 110, noise: 28, heavy: 0,
         d: 'A keg the size of a bucket, pitch-sealed, with a short fuse and a goblin maker\u2019s mark burned in the lid. It is set down, not thrown. The sapper who sets it is expected to run.' }
     }
   };
@@ -164,7 +164,7 @@
         if (trg) { fx('trap'); boom(b); } } }
     /* burning, with powder about you */
     g.cookAcc = (g.cookAcc || 0) + dt; if (g.cookAcc < 1) return; g.cookAcc -= 1;
-    if (p.st && p.st.burn && !g.run.over) { var mine = bombsIn(p.inv); if (mine.length) { var oc = [1, 0.6, 0.3, 0][tal('oilcloth')]; if (!p.cookSaid) { p.cookSaid = 1; if (oc > 0) g.log('You are burning, and there is powder in your pack.', '#ff5030'); }
+    if (p.st && p.st.burn && !p.st.burn.cautery && !g.run.over) { var mine = bombsIn(p.inv);   /* v0.46: not when the burning is a wound he is searing shut himself: that is a hot iron on an arm, not a man on fire */ if (mine.length) { var oc = [1, 0.6, 0.3, 0][tal('oilcloth')]; if (!p.cookSaid) { p.cookSaid = 1; if (oc > 0) g.log('You are burning, and there is powder in your pack.', '#ff5030'); }
         if (oc > 0 && g.rng() < BM.cook * oc) { var it = mine[fl(g.rng() * mine.length)], Kp = specOf(it); g.take(it); g.log('The fire finds the ' + Kp.n + ' in your pack.', '#ff3020'); g.explode(p.x, p.y, Kp, { by: 'world', buc: it.buc, self: 1, quiet: 1, cause: 'Blown up by the powder in his own pack' }); } } } else if (p.cookSaid) p.cookSaid = 0;
     g.foes.slice().forEach(function (e) { if (e.dead || !e.bombK) return; var hot = e.st && e.st.burn; if (!hot && !e.cookNow) return;
       if (e.cookNow || g.rng() < BM.carrierCook) { e.cookNow = 0; var Ke = KN[e.bombK]; e.bombK = null; if (!Ke) return; if (!F.sees || F.sees(e.x, e.y)) g.log('The fire reaches what the ' + e.def.n + ' was carrying.', '#ffd060'); g.explode(e.x, e.y, Ke, { by: 'world', buc: 0 }); } }); }
@@ -243,10 +243,10 @@
     var seen = list.filter(function (e) { return !e.dead && Math.hypot(e.x - p.x, e.y - p.y) < BM.range[2] + 3 && F.los(p.x, p.y, e.x, e.y); }); if (seen.length < 2) return false;
     function at(e, tau) { var d = Math.hypot(e.x - p.x, e.y - p.y), stop = (e.def.reach || 1.15) * 0.8, shooter = e.def.ai === 'ranged' || e.def.ai === 'caster'; if (e.aware < 2 || e.st.sleep || e.st.stun || e.st.held || shooter || d <= stop) return { x: e.x, y: e.y };
       var go = Math.min(d - stop, (e.def.spd || 2) * (e.st.slow ? 0.5 : 1) * (e.st.haste ? 1.4 : 1) * tau), k = (d - go) / d; return { x: p.x + (e.x - p.x) * k, y: p.y + (e.y - p.y) * k }; }
-    its.forEach(function (it) { var K = specOf(it), R = g.bombRange(it), need = K.r + AU.safe, d0, pass;
+    its.forEach(function (it) { var K = specOf(it), R = g.bombRange(it), need = K.r + AU.safe + (K.land === 'fuse' ? 0.5 : 0), d0, pass;
       for (pass = 0; pass < 2; pass++) { d0 = pass ? 5 : 3.5; var tau = actT + d0 / BM.speed + (K.land === 'fuse' ? K.fuse * [1, 0.75, 0.5, 0.25][tal('cookfuse')] : 0), pos = seen.map(function (e) { return at(e, tau); }), cands = pos.slice(), cx = 0, cy = 0; pos.forEach(function (q) { cx += q.x; cy += q.y; }); cands.push({ x: cx / pos.length, y: cy / pos.length });
         cands.forEach(function (c) { var d = Math.hypot(c.x - p.x, c.y - p.y); if (d > R || d < need || !F.los(p.x, p.y, c.x, c.y)) return; var L = g.bombLand(it, c.x, c.y); if (!L || Math.hypot(L.x - c.x, L.y - c.y) > 0.4) return;
-          if (friends.some(function (a) { return Math.hypot(a.x - c.x, a.y - c.y) < K.r + (a.order === 'stay' || a.order === 'heel' ? 0.8 : 2.6); }) ||   /* a companion who will have run in among them by the time it lands */ calm.some(function (q) { return Math.hypot(q.x - c.x, q.y - c.y) < K.r + 0.5; })) return;
+          if (friends.some(function (a) { return Math.hypot(a.x - c.x, a.y - c.y) < K.r + (a.order === 'stay' || a.order === 'heel' ? 0.8 : 3.6); }) ||   /* a companion who will have run in among them by the time it lands */ calm.some(function (q) { return Math.hypot(q.x - c.x, q.y - c.y) < K.r + 0.5; })) return;
           var n = 0, worth = 0, avg = K.dmg ? (K.dmg[0] + K.dmg[1]) / 2 * (1 + tier * BM.tier) : 0; pos.forEach(function (q, i) { var e = seen[i], de = Math.hypot(q.x - c.x, q.y - c.y); if (de > K.r * 0.9) return; n++; worth += K.dmg ? Math.min(1, e.hp / Math.max(1, avg * fall(de, K.r))) + (e.elite || e.def.boss ? 0.5 : 0) : 0.6; });
           if (n < 2 || (n < AU.n && !hurt && seen.length < AU.n)) return;   /* three in it; or two, when he is hurt or there are more of them about than that */ var score = worth + n * 0.3 - K.cost * 0.004 - Math.abs(d - d0) * 0.05; if (!best || score > best.score) best = { it: it, x: c.x, y: c.y, score: score, n: n }; }); } });
     if (!best) return false; var ok = g.throwBomb(best.it, best.x, best.y); if (ok !== false) g.bombAutoN = (g.bombAutoN || 0) + 1; return ok !== false; };

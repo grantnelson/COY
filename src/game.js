@@ -322,8 +322,9 @@
     if (g.area.truce && t.indexOf(g.area.truce) >= 0 && !(g.area.angry && g.area.angry[e.id])) return false;
     return true;
   };
+  g.noticeR = function (e) { return sightOf(e); };
   function sightOf(e) { // how far this foe can notice the hero right now
-    var p = g.p, d = p.d, t = e.def.tags, dark = g.darkness(), r = 9;
+    var p = g.p, d = p.d, t = e.def.tags, dark = g.darkAt ? g.darkAt(p.x, p.y) : g.darkness(), r = 9;   /* v0.46: the dark where you stand, which a wall torch beside you takes most of away */
     r *= 1 - dark * 0.55 * (d.light > 0 ? 0 : 1); if (d.light > 0 && dark > 0.3) r *= 1.15;
     r *= 1 - d.stealth * (0.5 + dark * 0.5); if (p.sneak) { r *= 0.55; } if (p.st.invis && !e.def.boss) r *= 0.25;
     if (g.flag('overlooked')) r *= 0.7; if (t.indexOf('guard') >= 0) { if (g.flag('hated')) r *= 1.3; if (p.neg.gender === 0) r *= 1.15; }
@@ -440,7 +441,7 @@
   g.updateAllies = function (dt) {
     var p = g.p, F = g.F, as = g.allies, i, hp0 = g._heroAt || { x: p.x, y: p.y, f: F };
     g.heroPace = dt > 0 && hp0.f === F ? Math.min(p.d.speed * 1.6, Math.hypot(p.x - hp0.x, p.y - hp0.y) / dt) : 0; g._heroAt = { x: p.x, y: p.y, f: F };
-    var tr = g._trail; if (!tr || tr.f !== F) tr = g._trail = { x: p.x, y: p.y, f: F }; if (Math.hypot(p.x - tr.x, p.y - tr.y) > 0.6) { g.trailAng = Math.atan2(p.y - tr.y, p.x - tr.x); tr.x = p.x; tr.y = p.y; }   /* the way you have been going, which is not always the way you face */   /* how fast you are actually moving, for those who follow */
+    var tr = g.run.trail; if (!tr || tr.f !== F.seed) tr = g.run.trail = { x: p.x, y: p.y, f: F.seed };   /* v0.46: kept with the run, so a resumed sentence trails its followers exactly as one that never stopped */ if (Math.hypot(p.x - tr.x, p.y - tr.y) > 0.6) { g.trailAng = Math.atan2(p.y - tr.y, p.x - tr.x); tr.x = p.x; tr.y = p.y; }   /* the way you have been going, which is not always the way you face */   /* how fast you are actually moving, for those who follow */
     for (i = 0; i < as.length; i++) {
       var a = as[i]; if (a.dead) continue; a.life -= dt; if (a.life <= 0) { a.dead = true; g.burst(a.x, a.y, '#c8c8b0', 8); continue; }
       if (a.flashT > 0) a.flashT -= dt; if (a.cd > 0) a.cd -= dt; tickStatus(a, dt); if (a.dead) continue;

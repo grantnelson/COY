@@ -345,7 +345,8 @@
     for (k in sch.look) if (P[k] === undefined || k === 'weapon') P[k] = sch.look[k];
     // --- what is actually worn and wielded
     if (eq) {
-      P.weapon = eq.weapon ? eq.weapon.k : (eq.offhand && eq.offhand.k === 'torch' ? 'torch' : null); if (P.weapon === 'legendrod') P.weapon = 'rod';
+      P.weapon = eq.weapon ? eq.weapon.k : null; if (P.weapon === 'legendrod') P.weapon = 'rod';
+      /* v0.46: a torch was drawn only when the weapon hand was empty, and then in the weapon hand. It is held in the off hand, where it is. */ P.offLight = eq.offhand && (eq.offhand.k === 'torch' || eq.offhand.k === 'lantern') ? eq.offhand.k + (eq.offhand.lit ? '' : 'out') : null;
       P.glowWeapon = eq.glow || null; P.robe = null; P.pauldron = 0;
       if (eq.body) { var al = ARMOR_LOOK[eq.body.k]; if (al) { for (k in al) P[k] = al[k]; if (eq.body.k === 'robe') { P.garb = 'robe'; P.top = sch.look.robe || [60, 50, 80]; } } }
       else { P.garb = woman ? 'none' : 'boxers'; P.bare = 1; ['sash', 'medal', 'purse', 'ledger', 'belt', 'vials', 'kilt', 'brokenSymbol', 'collar', 'scarf'].forEach(function (q) { delete P[q]; }); }   // stripped: smallclothes, and nothing that hangs from clothes

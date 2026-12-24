@@ -246,14 +246,14 @@
   F('hedgeshade', 'hedge shade', 'blob', { col: [30, 80, 40], eyes: 2, size: 9, leafy: 1 }, 23, 76, [9, 17], 2.8, 2, 'melee', 'plant', { lore: 'The maze is not empty. The maze is not asleep.', ab: 'hold' });
   F('scarecrow', 'scarecrow', 'human', { bulk: 0.6, skin: [190, 160, 90], garb: 'rags', top: [120, 80, 40], legs: [100, 70, 40], hat: 'straw', weapon: 'spear', stoop: 0.3 }, 23, 80, [10, 18], 2.6, 2, 'melee', 'construct', { lore: 'It was put there to frighten crows. It has moved on to bigger things.' });
   F('snowwolf', 'snow wolf', 'quad', { len: 15, ht: 9, col: [220, 224, 232], tail: 1, ear: 2 }, 30, 100, [13, 22], 5.2, 3, 'melee', 'beast', { lore: 'You will not see it until the snow moves.', ab: 'chill' });
-  F('yeti', 'yeti', 'human', { h: 1.35, bulk: 1.8, skin: [226, 230, 236], garb: 'none', hair: 3, armLen: 1.3, stoop: 0.4 }, 33, 240, [16, 28], 3.0, 4, 'melee', 'beast giant', { lore: 'Older than the kingdom. Indifferent to it.', ab: 'chill' });
+  F('yeti', 'yeti', 'human', { h: 1.35, bulk: 1.8, skin: [206, 212, 222], garb: 'none', hair: 3, armLen: 1.3, stoop: 0.4, fx: ['pelt'] }, 33, 240, [16, 28], 3.0, 4, 'melee', 'beast giant', { lore: 'Older than the kingdom. Indifferent to it.', ab: 'chill' });
   F('frostwraith', 'frost wraith', 'human', { wisp: 1, ghost: 1, skin: [190, 220, 255], garb: 'robe', top: [160, 200, 240], hair: 2 }, 31, 90, [12, 22], 3.0, 5, 'melee', 'undead fly', { lore: 'The cold, given a grudge.', ab: 'chill' });
   F('palaceguard', 'palace guard', 'human', { garb: 'armor', top: [220, 220, 230], legs: [60, 80, 140], hat: 'helm', weapon: 'longsword', shield: 1, cloak: [60, 80, 160], bulk: 1.2 }, 30, 140, [14, 24], 2.9, 7, 'melee', 'guard human', { lore: 'The Imperator\u2019s best. Unfortunately.' });
   F('moatserpent', 'the Moat Serpent', 'worm', { col: [40, 110, 100], len: 14, size: 7, fin: 1 }, 24, 420, [12, 24], 3.0, 4, 'melee', 'beast boss', { lore: 'Something in the moat remembers the last swimmer.', boss: 1, water: 1, big: 1 });
   F('executioner', 'the Lord Executioner', 'human', { garb: 'armor', top: [30, 30, 36], legs: [24, 24, 28], hood: 1, mask: 'half', weapon: 'greataxe', bulk: 1.7, h: 1.25, cloak: [120, 16, 16] }, 36, 900, [20, 36], 2.8, 9, 'melee', 'human boss', { lore: 'The last door has a man standing in it.', boss: 1, ab: 'summon' });
-  F('demon', 'the Demon', 'human', { skin: [170, 30, 30], horns: 1, wings: 1, tail: 1, garb: 'none', h: 1.25, bulk: 1.5, weapon: 'spear', glowWeapon: [255, 80, 30] }, 30, 400, [16, 30], 3.4, 7, 'melee', 'demon', { lore: 'It was polite until you said no.', cast: 1, pcol: '#ff5020' });
+  F('demon', 'the Demon', 'human', { skin: [150, 26, 26], horns: 1, wings: 1, tail: 1, garb: 'none', h: 1.25, bulk: 1.5, weapon: 'spear', glowWeapon: [255, 80, 30], fx: ['leather'] }, 30, 400, [16, 30], 3.4, 7, 'melee', 'demon', { lore: 'It was polite until you said no.', cast: 1, pcol: '#ff5020' });
   F('stalkerfoe', 'the Stalker', 'human', { ghost: 1, skin: [150, 150, 170], garb: 'tunic', top: [60, 60, 80], hood: 1, weapon: 'dagger' }, 20, 120, [10, 20], 3.8, 4, 'melee', 'human', { lore: 'You never saw it. That was the point.', invisible: 1 });
-  F('phantom', 'something', 'blob', { col: [200, 200, 220], eyes: 2, size: 8 }, 1, 1, [0, 0], 3.0, 0, 'melee', 'phantom', { lore: 'It was never there.' });
+  F('phantom', 'something', 'blob', { col: [200, 200, 220], eyes: 2, size: 8, alpha: 0.5 }, 1, 1, [0, 0], 3.0, 0, 'melee', 'phantom', { lore: 'It was never there.' });
   // companions (pet system) and mounts (mount system)
   F('cat', 'cat', 'quad', { len: 9, ht: 5, col: [30, 30, 34], tail: 2, ear: 2 }, 1, 14, [2, 5], 5.0, 2, 'melee', 'beast pet', { lore: 'A familiar.' });
   F('petrat', 'tame rat', 'quad', { len: 8, ht: 4, col: [150, 140, 130], tail: 2, ear: 1 }, 1, 10, [1, 4], 4.6, 1, 'melee', 'beast pet', { lore: 'It shared your cell. It shares your crusts.' });
@@ -263,7 +263,7 @@
   F('risen', 'risen bones', 'human', { skull: 1, bulk: 0.5, skin: [200, 200, 180], garb: 'none', weapon: 'club' }, 4, 24, [3, 8], 3.0, 2, 'melee', 'undead pet', { lore: 'It does what it is told.' });
   F('strider', 'pale strider', 'quad', { len: 18, ht: 13, col: [214, 210, 200], tail: 1, ear: 2, legLen: 1.5, mane: 1 }, 8, 80, [4, 9], 5.6, 2, 'melee', 'beast pet mount', { lore: 'Swift as regret.', mount: 1 });
   F('warg', 'warg', 'quad', { len: 17, ht: 11, col: [60, 50, 50], tail: 1, ear: 2, mane: 1 }, 14, 120, [8, 16], 5.4, 3, 'melee', 'beast pet mount', { lore: 'A gift from a chief. Do not turn your back on it. (You have to, to ride it.)', mount: 1 });
-  F('koko', 'Koko the Ape', 'human', { h: 1.15, bulk: 1.9, skin: [60, 50, 44], garb: 'none', hair: 0, armLen: 1.45, legLen: 0.7, stoop: 0.55, ape: 1 }, 20, 260, [12, 24], 3.8, 4, 'melee', 'beast pet mount', { lore: 'Regards you with enormous patience.', mount: 1 });
+  F('koko', 'Koko the Ape', 'human', { h: 1.15, bulk: 1.9, skin: [60, 50, 44], garb: 'none', hair: 0, armLen: 1.45, legLen: 0.7, stoop: 0.55, ape: 1, fx: ['pelt'] }, 20, 260, [12, 24], 3.8, 4, 'melee', 'beast pet mount', { lore: 'Regards you with enormous patience.', mount: 1 });
 
   // ================================================================= weather
   D.WEATHER = {
