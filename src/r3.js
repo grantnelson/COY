@@ -246,14 +246,24 @@
   // ------------------------------------------------------------------ models: sprites rendered on demand per facing x action x frame
   var FRAMES = { idle: 1, walk: 8, attack: 6, cast: 2, hurt: 1, dead: 1 };
   R3.model = function (rig, P, scale) { return { rig: rig, P: P, sc: scale || 1, cache: {}, n: 0 }; };
+  /* v0.46: the picture grows to fit what is drawn in it. Every figure was drawn on a canvas sized for a man, scaled by the creature's
+     scale and nothing else, so whatever was long or wide (the Moat Serpent, the Deep Mother, the dragon, a spear held high) was cut
+     off square at the canvas's edge. Now a pose that reaches the edge is drawn again on a larger canvas, and the model remembers. */
+  function touches(b) { var c = b.c, w = b.w, h = b.h, x, y, n = 0; for (x = 0; x < w; x++) { if (c[(w + x) * 4 + 3] > 40) n++; if (c[((h - 2) * w + x) * 4 + 3] > 40) n++; } for (y = 0; y < h; y++) { if (c[(y * w + 1) * 4 + 3] > 40) n++; if (c[(y * w + w - 2) * 4 + 3] > 40) n++; } return n > 1; }
+  function render1(m, act, f, dir, sneak, gr) { var k = Math.max(1, m.sc), w = Math.ceil(124 * k * gr), h = Math.ceil(136 * k * gr), b = new Buf(w, h, w / 2, h - Math.round(30 * k * gr)), cam = new Cam(dir * 0.7854, m.sc, act === 'dead' ? -1.45 : 0);
+    BUILD[m.rig](b, cam, m.P, { act: act === 'dead' ? 'hurt' : act, f: f, sneak: sneak }); return b; }
   R3.render = function (m, act, f, dir, sneak) { // -> pixel buffer (used by the test as well)
-    var k = Math.max(1, m.sc), w = Math.ceil(124 * k), h = Math.ceil(136 * k), b = new Buf(w, h, w / 2, h - Math.round(30 * k)), cam = new Cam(dir * 0.7854, m.sc, act === 'dead' ? -1.45 : 0);
-    BUILD[m.rig](b, cam, m.P, { act: act === 'dead' ? 'hurt' : act, f: f, sneak: sneak }); return b;
+    var b = render1(m, act, f, dir, sneak, m.grow || 1); while ((m.grow || 1) < 3.4 && touches(b)) { m.grow = (m.grow || 1) * 1.3; b = render1(m, act, f, dir, sneak, m.grow); } return b;
   };
+  /* v0.46: a figure's picture is kept trimmed to the figure. Most of each canvas was empty margin, and now that a canvas can grow, a
+     big creature's would be mostly margin: this keeps what is stored to what is drawn. The anchor moves with it, so nothing shifts. */
+  R3.crop = function (c) { var d = c.raw, w = c.width, h = c.height; if (!d || !w || !h) return c; var x0 = w, y0 = h, x1 = -1, y1 = -1, x, y; for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) return c; x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(w - 1, x1 + 1); y1 = Math.min(h - 1, y1 + 1); var bw = x1 - x0 + 1, bh = y1 - y0 + 1; if (bw * bh > w * h * 0.8) return c;
+    var n = G.mk(bw, bh), raw = new Uint8ClampedArray(bw * bh * 4); for (y = 0; y < bh; y++) raw.set(d.subarray(((y + y0) * w + x0) * 4, ((y + y0) * w + x0 + bw) * 4), y * bw * 4); var cx = n.getContext('2d'); if (cx && cx.drawImage) cx.drawImage(c, -x0, -y0); n.ax = c.ax - x0; n.ay = c.ay - y0; n.raw = raw; if (c.flame) n.flame = c.flame; return n; };
   R3.frame = function (m, act, f, dir, sneak) {
     var n = FRAMES[act] || 1, fi = Math.min(n - 1, Math.floor((((f % 1) + 1) % 1) * n)); if (act === 'attack' || act === 'cast') fi = Math.min(n - 1, Math.floor(COY.clamp(f, 0, 0.999) * n));
     dir = ((Math.round(dir) % 8) + 8) % 8; var key = act + fi + '_' + dir + (sneak === 'sit' ? 't' : sneak ? 's' : ''), c = m.cache[key];
-    if (!c) { if (R3.budget !== undefined && (R3.budget <= 0 || R3.fms <= 0) && m.last) return m.last; if (R3.budget !== undefined) R3.budget--; var t0 = R3.now(); c = m.cache[key] = R3.toCanvas(R3.render(m, act, n > 1 ? fi / (act === 'walk' ? n : n - 1) : 0, dir, sneak)); m.n++; if (R3.fms !== undefined) R3.fms -= R3.now() - t0; }   /* v0.27: a count and a few milliseconds a frame; a figure keeps its last pose until its new one is drawn */
+    if (!c) { if (R3.budget !== undefined && (R3.budget <= 0 || R3.fms <= 0) && m.last) return m.last; if (R3.budget !== undefined) R3.budget--; var t0 = R3.now(); c = m.cache[key] = R3.crop(R3.toCanvas(R3.render(m, act, n > 1 ? fi / (act === 'walk' ? n : n - 1) : 0, dir, sneak))); m.n++; if (R3.fms !== undefined) R3.fms -= R3.now() - t0; }   /* v0.27: a count and a few milliseconds a frame; a figure keeps its last pose until its new one is drawn */
     m.last = c; return c;
   };
   var foeModels = {};
