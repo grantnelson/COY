@@ -389,7 +389,7 @@
     if (!wtr) { g.log('There is no water in reach of your line.'); return false; }
     return g.act('fish', Math.max(1.5, 6 - g.skill('castspeed') * 0.42 - (lr ? 1 : 0)), function () {
       g.train('castspeed', 6); g.train('castdist', 4);
-      if (g.rng() > 0.42 + g.skill('fishsense') * 0.05 + p.luckV * 0.02 + (lr ? 0.2 : 0)) { g.log('Not a nibble.'); g.train('fishsense', 3); return; }
+      if (g.rng() > 0.42 + g.skill('fishsense') * 0.05 + p.luckV * 0.02 + (lr ? 0.2 : 0) + (g.tide ? g.tide() * 0.07 : 0)) {   /* v0.48: fish bite on the high tides of the new and the full moon, and sulk at the quarters */ g.log('Not a nibble.'); g.train('fishsense', 3); return; }
       g.train('fishsense', 10); var deep = g.skill('castdist') + (lr ? 5 : 0), r = g.rng() * 100;
       if (r < 2 + deep * 0.6) { g.give('goldcarp'); g.log('A golden carp! It shines like a coin.', '#ffd060'); }
       else if (r < 10 + deep * 2) { var it = g.randItem(g.rng.pick(['ring', 'gem', 'potion', 'wand', 'amulet']), 3); g.give(it); g.log('Something heavy. Not a fish.', '#ffd060'); }
