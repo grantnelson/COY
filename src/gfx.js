@@ -93,7 +93,8 @@
     ctx.fillStyle = '#050403'; ctx.fillRect(x, y, w, h);
     if (fw > 0) { ctx.fillStyle = col; ctx.fillRect(x + 1, y + 1, fw, ih); ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.fillRect(x + 1, y + 1, fw, Math.max(1, Math.round(ih * 0.3))); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x + 1, y + 1 + Math.round(ih * 0.66), fw, ih - Math.round(ih * 0.66)); if (frac < 1 && h > 4) { ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.fillRect(x + fw, y + 1, 1, ih); } }
     ctx.strokeStyle = '#6b5632'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); ctx.fillStyle = '#9a8050'; ctx.fillRect(x, y, w, 1);
-    if (label) G.text(ctx, label, x + w / 2, y + (h - 10) / 2 - 1, { size: 9, align: 'center', color: '#f4ecd8' });
+    /* v0.50: the figures on a bar are smaller than the bar and sit in its middle, with air above and below (they ran from its top edge to its bottom) */
+    if (label) { var ls = Math.max(6, Math.min(7.5, h - 5.5)), lpx = ls * 1.18 * (COY.settings && COY.settings.bigText ? 1.15 : 1); G.text(ctx, label, x + w / 2, y + h / 2 - lpx * 0.53, { size: ls, align: 'center', color: '#f4ecd8' }); G.barLabel = { size: ls, px: lpx, h: h }; }
   };
   // ---------------------------------------------------------------- portraits
   /* v0.49: a figure drawn for the interface is drawn large for it. The portrait in the corner was the hero's field sprite, some forty

@@ -54,11 +54,19 @@
     var kind = e.n || base.n;
     if (rank === 'tainted' && !e.fx && g.affix && D.AFFIX && D.AFFIX.bile) { g.affix(e, ['bile', 'Tainted']); kind = e.n; }
     else if (rank === 'tainted') kind = 'Tainted ' + kind;
-    if (rank === 'magic') e.n = MODS[mods[0]].n + ' ' + kind;
+    /* v0.50: every uncommon, rare and unique creature has a name of its own, built in src/names.js (D.foeName), and no two in a sentence
+       share one. The dice are untouched: a rare or unique one still takes its two throws, which now seed a stream of the name's own;
+       an uncommon one, which took none, is seeded from where and what it is. */
+    var named = rank === 'magic' || rank === 'rare' || rank === 'unique', nmS = null;
+    if (!D.foeName) nmS = null; else if (rank === 'rare' || rank === 'unique') nmS = COY.RNG(COY.hashStr('foe|' + g.rng() + '|' + g.rng()));
+    else if (rank === 'magic') nmS = COY.RNG(COY.hashStr('foe|' + (g.run ? g.run.seed : '') + '|' + (g.F ? g.F.id : '') + '|' + Math.round((e.x || 0) * 8) + '|' + Math.round((e.y || 0) * 8) + '|' + base.id + '|' + mods[0] + '|' + (g.foes ? g.foes.length : 0) + '|' + (g.run ? Math.round((g.run.time || 0) * 10) : 0)));
+    if (named && D.foeName) { if (g.nameRun !== g.run) { g.nameRun = g.run; g.namesUsed = {}; } e.n = D.foeName(base, rank, mods, kind, nmS, { place: o.place, not: g.namesUsed }); g.namesUsed[e.n] = 1; if (g.properFoe) g.properFoe(e.n); }
+    else if (rank === 'magic') e.n = MODS[mods[0]].n + ' ' + kind;
     else if (rank === 'rare') e.n = pick(NA) + pick(NB) + ' the ' + kind;
-    else if (rank === 'unique') { e.n = pick(FIRST) + ', ' + pick(TITLE) + ' of the ' + (o.place || 'Deep'); def.boss = true; def.lore = 'Once ' + (/^[aeiou]/i.test(base.n) ? 'an ' : 'a ') + base.n + '. Not any more.'; e.isBoss = true; }
+    else if (rank === 'unique') e.n = pick(FIRST) + ', ' + pick(TITLE) + ' of the ' + (o.place || 'Deep');
     else e.n = kind;
-    def.n = e.n; def.eliteOf = base.id; e.def = def; e.elite = { r: rank, mods: mods, kind: base.n }; return e; };
+    if (rank === 'unique') { def.boss = true; def.lore = 'Once ' + (/^[aeiou]/i.test(base.n) ? 'an ' : 'a ') + base.n + '. Not any more.'; e.isBoss = true; }
+    def.n = e.n; def.eliteOf = base.id; e.def = def; e.elite = { r: rank, mods: mods, kind: base.n }; if (named && D.foeName) e.elite.named = 1; return e; };
   /* short, for the hover label; long, said once in the log when it is first seen */
   g.eliteLine = function (e) { return e && e.elite ? EL.word[e.elite.r] + ': ' + e.elite.mods.map(function (m) { return MODS[m].n.toLowerCase(); }).join(', ') : ''; };
   g.eliteSay = function (e) { var el = e.elite; return (el.r === 'unique' ? e.n + '. ' : cap(/^[aeiou]/i.test(EL.word[el.r]) ? 'an ' : 'a ') + EL.word[el.r] + ' creature: ' + e.n + '. ') + el.mods.map(function (m) { return MODS[m].n + ': ' + MODS[m].d + '.'; }).join(' '); };
