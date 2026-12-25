@@ -137,7 +137,7 @@
   function epitaph(ctx, y) {
     var run = g.run, p = g.p, act = D.ACTS.filter(function (a) { return a.id === g.area.def.act; })[0], sc = g.score ? g.score() : null, rows = [['Points', sc ? COY.fmtPoints(sc.total) : '0'], ['Name', run.name], ['Level', p.lvl], ['Crime', g.leaf.cat.n + ' (' + g.leaf.n + ')'], ['Knowledge', g.school.n], ['Reached', act.n + ': ' + g.area.def.n],
       ['Skills learned', Object.keys(p.skills).filter(function (k) { return p.skills[k].lv > 0; }).length], ['Slain', run.kills], ['Time lived', fmtTime(run.time)], ['Justice', g.DIFF[run.diff]], ['Seed', run.seed]];
-    rows.forEach(function (r, i) { T(ctx, r[0], W / 2 - 150, y + i * 16, { size: i ? 10 : 11, color: i ? '#8a8490' : '#ffd878' }); T(ctx, String(r[1]).slice(0, 44), W / 2 + 150, y + i * 16 - (i ? 0 : 1), { size: i ? 11 : 13, kind: i ? 'serif' : 'mono', align: 'right', color: i ? '#e8d8b0' : '#ffe9a0' }); });
+    rows.forEach(function (r, i) { T(ctx, r[0], W / 2 - 150, y + i * 16, { size: i ? 10 : 11, color: i ? '#8a8490' : '#ffd878' }); T(ctx, G.fit(ctx, String(r[1]), 222, i ? 11 : 13, i ? 'serif' : 'mono'), W / 2 + 150, y + i * 16 - (i ? 0 : 1), { size: i ? 11 : 13, kind: i ? 'serif' : 'mono', align: 'right', color: i ? '#e8d8b0' : '#ffe9a0' });   /* v0.49: fitted by width */ });
     if (sc) T(ctx, sc.parts.filter(function (q) { return q[2] > 0; }).map(function (q) { return (q[0] === 'walked free' || q[0] === 'free, by the Name' ? q[0] : q[1] + ' ' + q[0]) + ' ' + COY.fmtPoints(q[2]); }).join('   \u00b7   ') || 'Nothing climbed, nothing gained.', W / 2, 382, { size: 9, align: 'center', color: '#a89878' });
   }
   function achievements(ctx, y) {
@@ -173,7 +173,7 @@
   };
 
   // ------------------------------------------------------------ hall of records
-  function die(ctx, x, y, col) { ctx.fillStyle = col; ctx.fillRect(x, y, 9, 9); ctx.fillStyle = '#140c10'; [[2, 2], [6, 2], [4, 4], [2, 6], [6, 6]].forEach(function (q) { ctx.fillRect(x + q[0], y + q[1], 1.4, 1.4); }); }
+  function die(ctx, x, y, col) { ctx.fillStyle = col; ctx.fillRect(x, y, 9, 9); ctx.fillStyle = '#150e0b'; [[2, 2], [6, 2], [4, 4], [2, 6], [6, 6]].forEach(function (q) { ctx.fillRect(x + q[0], y + q[1], 1.4, 1.4); }); }
   S.records = {
     enter: function (a) { this.back = a.back || 'menu'; this.t = 0; this.sel = 0; },
     update: function (dt) { this.t += dt; var n = Math.min(18, COY.records().length); if (COY.pressed.escape) COY.setState(this.back); if (COY.pressed.arrowdown) this.sel = Math.min(n - 1, this.sel + 1); if (COY.pressed.arrowup) this.sel = Math.max(0, this.sel - 1); },
@@ -195,7 +195,7 @@
       // the one chosen, as they stood at the end
       var s = recs[Math.min(this.sel, recs.length - 1)];
       if (s) { var im = COY.portraitImg ? COY.portraitImg(s.pic) : null, px = 818, fy = 322;
-        ctx.fillStyle = '#0c0810'; ctx.fillRect(716, 76, 204, 256); var gr = ctx.createRadialGradient(px, 250, 10, px, 220, 150); gr.addColorStop(0, s.won ? 'rgba(120,96,30,0.5)' : 'rgba(96,24,20,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gr; ctx.fillRect(716, 76, 204, 256);
+        ctx.fillStyle = '#0d0a08'; ctx.fillRect(716, 76, 204, 256); var gr = ctx.createRadialGradient(px, 250, 10, px, 220, 150); gr.addColorStop(0, s.won ? 'rgba(120,96,30,0.5)' : 'rgba(96,24,20,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gr; ctx.fillRect(716, 76, 204, 256);
         ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.ellipse(px, fy - 4, 46, 9, 0, 0, 6.2832); ctx.fill();
         if (im) { var k = Math.min(232 / im.naturalHeight, 190 / im.naturalWidth), iw = im.naturalWidth * k, ih = im.naturalHeight * k; ctx.imageSmoothingEnabled = true; ctx.drawImage(im, px - iw / 2, fy - ih, iw, ih); }
         else T(ctx, s.pic ? '...' : 'No likeness was taken.', px, 196, { size: 10, kind: 'serif', align: 'center', color: '#6a6470' });

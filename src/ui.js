@@ -14,11 +14,13 @@
       var id = o.id || label, hov = !o.off && this.over(x, y, w, h);
       this.regs[id] = { x: x, y: y, w: w, h: h, off: !!o.off };
       G.panel(ctx, x, y, w, h, { dark: o.off ? 0.55 : hov ? 0 : 0.25, inset: o.sel });
-      if (o.sel) { ctx.fillStyle = 'rgba(200,150,40,0.22)'; ctx.fillRect(x + 2, y + 2, w - 4, h - 4); }
-      if (hov) { ctx.strokeStyle = '#e8c860'; ctx.lineWidth = 1; ctx.strokeRect(x + 2.5, y + 2.5, w - 5, h - 5); }
-      var size = o.size || 13, room = w - (o.align === 'left' ? 14 : 8) - (o.sub ? o.sub.length * 5 + 10 : 0); ctx.font = G.font(size, o.kind || 'serif'); while (size > 6 && ctx.measureText(label).width > room) { size -= 0.5; ctx.font = G.font(size, o.kind || 'serif'); }   // long loot names shrink to stay inside their row
-      G.text(ctx, label, o.align === 'left' ? x + 10 : x + w / 2, y + (h - size) / 2 - 1, { size: size, kind: o.kind || 'serif', align: o.align === 'left' ? 'left' : 'center', color: o.off ? '#6a6470' : o.color || (hov || o.sel ? '#ffe9a0' : '#d8c890') });
-      if (o.sub) G.text(ctx, o.sub, x + w - 8, y + (h - 9) / 2, { size: 9, align: 'right', color: '#8a8490' });
+      /* v0.49: a button stands proud of the panel it is set in: lit along its top, shaded at its foot. One that is chosen is pressed in and glows; one under the hand takes a gold line. */
+      if (o.sel) { ctx.fillStyle = 'rgba(200,150,40,0.2)'; ctx.fillRect(x + 2, y + 2, w - 4, h - 4); ctx.strokeStyle = 'rgba(214,178,90,0.75)'; ctx.lineWidth = 1; ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3); }
+      else if (!o.off && ctx.createLinearGradient) { var bg = ctx.createLinearGradient(0, y, 0, y + h); bg.addColorStop(0, hov ? 'rgba(255,226,150,0.2)' : 'rgba(255,236,190,0.1)'); bg.addColorStop(0.45, 'rgba(255,236,190,0.02)'); bg.addColorStop(1, 'rgba(0,0,0,0.3)'); ctx.fillStyle = bg; ctx.fillRect(x + 2, y + 2, w - 4, h - 4); }
+      if (hov) { ctx.strokeStyle = '#e8c860'; ctx.lineWidth = 1; ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3); }
+      var size = o.size || 13, subW = 0; if (o.sub) { ctx.font = G.font(9); subW = ctx.measureText(o.sub).width + 12; } var room = w - (o.align === 'left' ? 14 : 8) - subW; ctx.font = G.font(size, o.kind || 'serif'); while (size > 6 && ctx.measureText(label).width > room) { size -= 0.5; ctx.font = G.font(size, o.kind || 'serif'); }   // long loot names shrink to stay inside their row
+      G.text(ctx, label, o.align === 'left' ? x + 10 : x + w / 2, y + (h - size) / 2 - 1, { size: size, kind: o.kind || 'serif', align: o.align === 'left' ? 'left' : 'center', color: o.off ? '#6e6657' : o.color || (hov || o.sel ? '#ffe9a0' : '#d8c890') });
+      if (o.sub) G.text(ctx, o.sub, x + w - 8, y + (h - 9) / 2, { size: 9, align: 'right', color: o.subColor || '#958c78' });
       var hit = (hov && this.clicked) || (!o.off && o.key && COY.pressed[o.key]);
       if (hit) { this.clicked = false; if (o.key) COY.pressed[o.key] = false; COY.audio.sfx('click'); return true; }
       return false;
@@ -35,7 +37,7 @@
       return val;
     },
     toggle: function (ctx, x, y, w, label, val) {
-      if (this.button(ctx, x, y, w, 24, label, { align: 'left', sub: val ? '[ ON ]' : '[ OFF ]', id: label })) return !val;
+      if (this.button(ctx, x, y, w, 24, label, { align: 'left', sub: val ? 'ON' : 'OFF', subColor: val ? '#e8c860' : '#6e6657', id: label })) return !val;   /* v0.49: said plainly, lit when on; it was '[ ON ]' in brackets like a terminal */
       return val;
     }
   };

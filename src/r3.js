@@ -14,13 +14,13 @@
   R3.M = M;
 
   function Buf(w, h, ax, ay) { this.w = w * SS; this.h = h * SS; this.ow = w; this.oh = h; this.ax = ax * SS; this.ay = ay * SS; this.z = new Float32Array(this.w * this.h).fill(-1e9); this.c = new Uint8ClampedArray(this.w * this.h * 4); }
-  function Cam(ang, sc, tilt) { this.s = Math.sin(ang); this.co = Math.cos(ang); this.k = K * (sc || 1); this.tilt = tilt || 0; }
+  function Cam(ang, sc, tilt, pitch) { this.s = Math.sin(ang); this.co = Math.cos(ang); this.k = K * (sc || 1); this.tilt = tilt || 0; this.sp = SP; this.cp = CP; if (pitch !== undefined && pitch !== null) { this.sp = Math.sin(pitch); this.cp = Math.cos(pitch); } }   /* v0.49: a model may ask for its own pitch (a portrait is taken from in front, not from the gallery above) */
   // model space (x right, y up, z forward) -> camera space [screenX, screenY(down), depth toward eye]
   Cam.prototype.t = function (p) {
     var x = p[0], y = p[1], z = p[2];
     if (this.tilt) { var ct = Math.cos(this.tilt), st = Math.sin(this.tilt), y2 = y * ct - z * st, z2 = y * st + z * ct; y = y2 + 0.1; z = z2; }   // lying dead
     var gx = -x * this.s + z * this.co, gz = x * this.co + z * this.s;
-    return [gx * this.k, (gz * SP - y * CP) * this.k, (gz * CP + y * SP) * this.k];
+    return [gx * this.k, (gz * this.sp - y * this.cp) * this.k, (gz * this.cp + y * this.sp) * this.k];
   };
   function px(b, x, y, z, m, nx, ny, nz, tint) {
     if (x < 0 || y < 0 || x >= b.w || y >= b.h) return; var i = y * b.w + x; if (z <= b.z[i]) return;
@@ -66,7 +66,7 @@
     for (y = 0; y < b.oh; y++) for (x = 0; x < b.ow; x++) { var r = 0, g2 = 0, bl = 0, a = 0; for (var q = 0; q < 4; q++) { i = ((y * 2 + (q >> 1)) * w + x * 2 + (q & 1)) * 4; var al = c[i + 3]; r += c[i] * al; g2 += c[i + 1] * al; bl += c[i + 2] * al; a += al; } var j = (y * b.ow + x) * 4; if (a) { out[j] = r / a; out[j + 1] = g2 / a; out[j + 2] = bl / a; out[j + 3] = a / 4; } }
     return out;
   };
-  R3.toCanvas = function (b) { var d = R3.finish(b), c = G.mk(b.ow, b.oh), x = c.getContext('2d'), img = x.createImageData(b.ow, b.oh); if (img.data.set) img.data.set(d); x.putImageData(img, 0, 0); c.ax = b.ax / SS; c.ay = b.ay / SS; c.raw = d; return c; };
+  R3.toCanvas = function (b) { var d = R3.finish(b), c = G.mk(b.ow, b.oh), x = c.getContext('2d'), img = x.createImageData(b.ow, b.oh); if (img.data.set) img.data.set(d); x.putImageData(img, 0, 0); c.ax = b.ax / SS; c.ay = b.ay / SS; c.raw = d; if (b.head) c.head = b.head; return c; };
 
   // ------------------------------------------------------------------ weapons, held in the right hand along direction d
   function weapon(b, cam, type, h, d, glow) {
@@ -250,7 +250,7 @@
      scale and nothing else, so whatever was long or wide (the Moat Serpent, the Deep Mother, the dragon, a spear held high) was cut
      off square at the canvas's edge. Now a pose that reaches the edge is drawn again on a larger canvas, and the model remembers. */
   function touches(b) { var c = b.c, w = b.w, h = b.h, x, y, n = 0; for (x = 0; x < w; x++) { if (c[(w + x) * 4 + 3] > 40) n++; if (c[((h - 2) * w + x) * 4 + 3] > 40) n++; } for (y = 0; y < h; y++) { if (c[(y * w + 1) * 4 + 3] > 40) n++; if (c[(y * w + w - 2) * 4 + 3] > 40) n++; } return n > 1; }
-  function render1(m, act, f, dir, sneak, gr) { var k = Math.max(1, m.sc), w = Math.ceil(124 * k * gr), h = Math.ceil(136 * k * gr), b = new Buf(w, h, w / 2, h - Math.round(30 * k * gr)), cam = new Cam(dir * 0.7854, m.sc, act === 'dead' ? -1.45 : 0);
+  function render1(m, act, f, dir, sneak, gr) { var k = Math.max(1, m.sc), w = Math.ceil(124 * k * gr), h = Math.ceil(136 * k * gr), b = new Buf(w, h, w / 2, h - Math.round(30 * k * gr)), cam = new Cam(dir * 0.7854 + (m.yaw || 0), m.sc, act === 'dead' ? -1.45 : 0, m.pitch);
     BUILD[m.rig](b, cam, m.P, { act: act === 'dead' ? 'hurt' : act, f: f, sneak: sneak }); return b; }
   R3.render = function (m, act, f, dir, sneak) { // -> pixel buffer (used by the test as well)
     var b = render1(m, act, f, dir, sneak, m.grow || 1); while ((m.grow || 1) < 3.4 && touches(b)) { m.grow = (m.grow || 1) * 1.3; b = render1(m, act, f, dir, sneak, m.grow); } return b;
@@ -259,7 +259,7 @@
      big creature's would be mostly margin: this keeps what is stored to what is drawn. The anchor moves with it, so nothing shifts. */
   R3.crop = function (c) { var d = c.raw, w = c.width, h = c.height; if (!d || !w || !h) return c; var x0 = w, y0 = h, x1 = -1, y1 = -1, x, y; for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     if (x1 < 0) return c; x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(w - 1, x1 + 1); y1 = Math.min(h - 1, y1 + 1); var bw = x1 - x0 + 1, bh = y1 - y0 + 1; if (bw * bh > w * h * 0.8) return c;
-    var n = G.mk(bw, bh), raw = new Uint8ClampedArray(bw * bh * 4); for (y = 0; y < bh; y++) raw.set(d.subarray(((y + y0) * w + x0) * 4, ((y + y0) * w + x0 + bw) * 4), y * bw * 4); var cx = n.getContext('2d'); if (cx && cx.drawImage) cx.drawImage(c, -x0, -y0); n.ax = c.ax - x0; n.ay = c.ay - y0; n.raw = raw; if (c.flame) n.flame = c.flame; return n; };
+    var n = G.mk(bw, bh), raw = new Uint8ClampedArray(bw * bh * 4); for (y = 0; y < bh; y++) raw.set(d.subarray(((y + y0) * w + x0) * 4, ((y + y0) * w + x0 + bw) * 4), y * bw * 4); var cx = n.getContext('2d'); if (cx && cx.drawImage) cx.drawImage(c, -x0, -y0); n.ax = c.ax - x0; n.ay = c.ay - y0; n.raw = raw; if (c.flame) n.flame = c.flame; if (c.head) n.head = c.head; return n; };
   R3.frame = function (m, act, f, dir, sneak) {
     var n = FRAMES[act] || 1, fi = Math.min(n - 1, Math.floor((((f % 1) + 1) % 1) * n)); if (act === 'attack' || act === 'cast') fi = Math.min(n - 1, Math.floor(COY.clamp(f, 0, 0.999) * n));
     dir = ((Math.round(dir) % 8) + 8) % 8; var key = act + fi + '_' + dir + (sneak === 'sit' ? 't' : sneak ? 's' : ''), c = m.cache[key];

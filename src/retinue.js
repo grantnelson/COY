@@ -124,7 +124,7 @@
       o.push({ l: 'Talk', f: function () { g.dialog = null; if (g.talkAlly) g.talkAlly(a); } }); return o; };
     return { id: 'company', ally: a, x: a.x, y: a.y, model: a.model, def: def }; }
   g.compPanel = function (a) { if (!needs(a)) return false; a.menu = null; g.dialog = { npc: panel(a), reply: null }; if (A.sfx) A.sfx('click'); return true; };
-  g.companyPanel = function () { var all = g.company(); if (!all.length) { g.log('Nobody walks with you.', '#a8a0b0'); return false; }
+  g.companyPanel = function () { var all = g.company(); if (!all.length) { g.log('Nobody walks with you.', '#aba28e'); return false; }
     var def = { n: 'Your company', rar: 'parley', tag: all.length + (all.length > 1 ? ' with you' : ' with you'), say: '' };
     def.opts = function () { var live = g.company(), o = []; def.say = live.map(function (a) { var m = mood(a); return Name(a) + ': ' + (m.length ? m.join(', ') : 'well') + ', ' + RT.orders[a.order || 'follow'][1] + '.'; }).join(' ') || 'Nobody is left.';
       Object.keys(RT.orders).forEach(function (k) { o.push({ l: 'All: ' + RT.orders[k][0].charAt(0).toLowerCase() + RT.orders[k][0].slice(1), off: !live.length, f: function () { live.forEach(function (a) { g.compOrder(a, k, true); }); g.log('Your company: ' + RT.orders[k][1] + '.', '#c0e0a0'); return 'stay'; } }); }); return o; };

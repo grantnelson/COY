@@ -58,7 +58,7 @@
   // ------------------------------------------------------------------ Game Design: the page of cards
   var ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'];
   function itemOf(n, q) { return { k: 'tarot' + n, pre: q && q.pre || null, suf: q && q.suf || null }; }
-  function empty(ctx, x, y, w, h, n, big) { ctx.fillStyle = '#0c0a10'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = '#2c2832'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); ctx.strokeStyle = '#1c1a22'; ctx.strokeRect(x + 3.5, y + 3.5, w - 7, h - 7); T(ctx, ROMAN[n], x + w / 2, y + h / 2 - (big ? 9 : 5), { size: big ? 16 : 9, kind: 'serif', align: 'center', color: '#3a3642' }); }
+  function empty(ctx, x, y, w, h, n, big) { ctx.fillStyle = '#0c0a08'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = '#2c2832'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); ctx.strokeStyle = '#1c1a22'; ctx.strokeRect(x + 3.5, y + 3.5, w - 7, h - 7); T(ctx, ROMAN[n], x + w / 2, y + h / 2 - (big ? 9 : 5), { size: big ? 16 : 9, kind: 'serif', align: 'center', color: '#3a3642' }); }
   COY.drawTarotTab = function (ctx, cx) { var i, n = 22, gx = 34, gy = 100, cw = 60, ch = 92, px = 66, py = 104, seen = 0, sm = ctx.imageSmoothingEnabled; if (cx.card === undefined || cx.card < 0 || cx.card > 21) cx.card = 0;
     var P = COY.pressed; if (P.arrowright) cx.card = (cx.card + 1) % n; if (P.arrowleft) cx.card = (cx.card + n - 1) % n; if (P.arrowdown || P.arrowup) cx.card = (cx.card + 11) % n;
     for (i = 0; i < n; i++) { var x = gx + (i % 11) * px, y = gy + fl(i / 11) * py, q = COY.seenCard(i), hot = UI.over(x, y, cw, ch);
@@ -69,16 +69,16 @@
     var s = COY.seenCard(cx.card), bx = 786, by = 100; if (s) { ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(bx + 4, by + 5, 120, 184); try { ctx.drawImage(COY.cardArtBig(itemOf(cx.card, s)), bx, by, 120, 184); } catch (e) { empty(ctx, bx, by, 120, 184, cx.card, true); } } else empty(ctx, bx, by, 120, 184, cx.card, true);
     ctx.imageSmoothingEnabled = sm; var ty = 322;
     if (s) { var it = itemOf(cx.card, s), nm = String(g.itemName ? g.itemName(it, true) : D.TAROT[cx.card][0]).replace(/^tarot card:\s*/i, ''), info = g.cardInfo ? g.cardInfo(it) : null;
-      T(ctx, ROMAN[cx.card], gx, ty + 4, { size: 11, kind: 'mono', color: '#8a8490' }); T(ctx, nm, gx + 44, ty, { size: 18, kind: 'title', color: s.pre || s.suf ? '#ffd878' : '#f0e6c8' });
+      T(ctx, ROMAN[cx.card], gx, ty + 4, { size: 11, kind: 'mono', color: '#958c78' }); T(ctx, nm, gx + 44, ty, { size: 18, kind: 'title', color: s.pre || s.suf ? '#ffd878' : '#f0e6c8' });
       G.wrap(ctx, D.TAROT[cx.card][1], gx + 44, ty + 28, 660, 15, { size: 11, kind: 'serif', color: '#d8d0b8' }); if (info) T(ctx, info, gx + 44, ty + 62, { size: 10, color: '#a0d0a0' });
-      T(ctx, s.pre || s.suf ? 'The best of this card you have seen.' : 'Seen plain. There are rarer ones.', gx + 44, ty + 80, { size: 9, color: '#8a8490' }); }
+      T(ctx, s.pre || s.suf ? 'The best of this card you have seen.' : 'Seen plain. There are rarer ones.', gx + 44, ty + 80, { size: 9, color: '#958c78' }); }
     else { T(ctx, ROMAN[cx.card], gx, ty + 4, { size: 11, kind: 'mono', color: '#5a5660' }); T(ctx, 'Not yet seen', gx + 44, ty, { size: 18, kind: 'title', color: '#5a5660' }); }
-    T(ctx, seen + ' of ' + n + ' cards seen. A card is written in when its face is first shown to you, and again when you see a rarer one of it.', gx, 462, { size: 9, color: '#8a8490' }); };
+    T(ctx, seen + ' of ' + n + ' cards seen. A card is written in when its face is first shown to you, and again when you see a rarer one of it.', gx, 462, { size: 9, color: '#958c78' }); };
 
   // ------------------------------------------------------------------ the hall of records, most points first
-  function die(ctx, x, y, col) { ctx.fillStyle = col; ctx.fillRect(x, y, 9, 9); ctx.fillStyle = '#140c10'; [[2, 2], [6, 2], [4, 4], [2, 6], [6, 6]].forEach(function (q) { ctx.fillRect(x + q[0], y + q[1], 1.4, 1.4); }); }
+  function die(ctx, x, y, col) { ctx.fillStyle = col; ctx.fillRect(x, y, 9, 9); ctx.fillStyle = '#150e0b'; [[2, 2], [6, 2], [4, 4], [2, 6], [6, 6]].forEach(function (q) { ctx.fillRect(x + q[0], y + q[1], 1.4, 1.4); }); }
   function fmtTime(s) { s = Math.max(0, Math.round(s)); var h = fl(s / 3600), m = fl((s % 3600) / 60), q = s % 60; return (h ? h + 'h ' : '') + (m < 10 && h ? '0' : '') + m + 'm ' + (q < 10 ? '0' : '') + q + 's'; }
-  function cell(ctx, s, x, y, w, o) { ctx.save(); ctx.beginPath(); ctx.rect(x, y - 4, w, 19); ctx.clip(); T(ctx, s, o.align === 'right' ? x + w : x, y, o); ctx.restore(); }   /* a column never writes into the next one */
+  function cell(ctx, s, x, y, w, o) { T(ctx, G.fit(ctx, s, w, o.size, o.kind), o.align === 'right' ? x + w : x, y, o); }   /* v0.49: what will not fit ends in an ellipsis at a letter; it was sliced through wherever the column ended */   /* a column never writes into the next one */
   var ROWS = 18;
   S.records = {
     enter: function (a) { this.back = (a && a.back) || 'menu'; this.t = 0; this.sel = 0; this.top = 0; this.list = COY.ranked(); },
@@ -90,39 +90,39 @@
       G.title(ctx, 'HALL OF RECORDS', W / 2, 36, 30); var recs = this.list || (this.list = COY.ranked()), i;
       G.panel(ctx, 30, 66, 668, 400, { gold: true, dark: 0.3 }); G.panel(ctx, 706, 66, 224, 400, { gold: true, dark: 0.3 });
       var X = { rank: 40, mark: 62, name: 86, crime: 240, know: 334, lv: 428, at: 452, fate: 548, pts: 636 };
-      [['#', X.rank], ['NAME', X.name], ['CRIME', X.crime], ['KNOWLEDGE', X.know], ['LV', X.lv], ['REACHED', X.at], ['FATE', X.fate]].forEach(function (c) { T(ctx, c[0], c[1], 78, { size: 9, color: '#8a8490' }); }); T(ctx, 'POINTS', 688, 78, { size: 9, align: 'right', color: '#ffd878' });
-      if (!recs.length) T(ctx, 'The tally is empty. No one has yet been condemned.', 364, 240, { size: 13, kind: 'serif', align: 'center', color: '#8a8490' });
+      [['#', X.rank], ['NAME', X.name], ['CRIME', X.crime], ['KNOWLEDGE', X.know], ['LV', X.lv], ['REACHED', X.at], ['FATE', X.fate]].forEach(function (c) { T(ctx, c[0], c[1], 78, { size: 9, color: '#958c78' }); }); T(ctx, 'POINTS', 688, 78, { size: 9, align: 'right', color: '#ffd878' });
+      if (!recs.length) T(ctx, 'The tally is empty. No one has yet been condemned.', 364, 240, { size: 13, kind: 'serif', align: 'center', color: '#958c78' });
       for (i = this.top; i < recs.length && i < this.top + ROWS; i++) {
         var r = recs[i], y = 96 + (i - this.top) * 20, col = r.won ? '#ffd040' : '#d8d0b8';
         if (UI.over(36, y - 4, 656, 20) && (UI.mx !== this.lmx || UI.my !== this.lmy)) this.sel = i; if (UI.button(ctx, 36, y - 4, 656, 20, '', { id: 'rec' + (i - this.top), bare: true })) this.sel = i;
-        ctx.fillStyle = i === this.sel ? 'rgba(214,170,70,0.16)' : '#120e18'; ctx.fillRect(36, y - 4, 656, 19); if (i === this.sel) { ctx.strokeStyle = '#d6aa46'; ctx.lineWidth = 1; ctx.strokeRect(36.5, y - 3.5, 655, 18); }
+        ctx.fillStyle = i === this.sel ? 'rgba(214,170,70,0.16)' : '#120f0b'; ctx.fillRect(36, y - 4, 656, 19); if (i === this.sel) { ctx.strokeStyle = '#d6aa46'; ctx.lineWidth = 1; ctx.strokeRect(36.5, y - 3.5, 655, 18); }
         if (r.latest) { ctx.fillStyle = '#e8c860'; ctx.fillRect(36, y - 4, 3, 19); }
-        cell(ctx, String(r.rank), X.rank, y, 20, { size: 10, kind: 'mono', color: '#8a8490' }); T(ctx, r.won ? '★' : '†', X.mark, y, { size: 11, color: r.won ? '#ffd040' : '#a04040' }); if (r.quick) die(ctx, X.mark + 11, y + 1, '#d6aa46');
+        cell(ctx, String(r.rank), X.rank, y, 20, { size: 10, kind: 'mono', color: '#958c78' }); T(ctx, r.won ? '★' : '†', X.mark, y, { size: 11, color: r.won ? '#ffd040' : '#a04040' }); if (r.quick) die(ctx, X.mark + 11, y + 1, '#d6aa46');
         cell(ctx, String(r.name), X.name, y, X.crime - X.name - 6, { size: 10, kind: 'serif', color: col }); cell(ctx, String(r.sub || r.crime), X.crime, y, X.know - X.crime - 6, { size: 10, color: col }); cell(ctx, String(r.know), X.know, y, X.lv - X.know - 6, { size: 10, color: col });
         cell(ctx, String(r.lvl), X.lv, y, X.at - X.lv - 4, { size: 10, kind: 'mono', color: col }); cell(ctx, String(r.stageName), X.at, y, X.fate - X.at - 6, { size: 10, color: col }); cell(ctx, String(r.cause).replace(/^Killed by /, ''), X.fate, y, X.pts - X.fate - 6, { size: 9, color: r.won ? '#80e0a0' : '#ff9070' });
         cell(ctx, num(r.pts), X.pts, y, 52, { size: 10, kind: 'mono', align: 'right', color: '#ffe9a0' });
       }
-      if (recs.length > ROWS) { var th = 356 * ROWS / recs.length, ty = 92 + (356 - th) * this.top / Math.max(1, recs.length - ROWS); ctx.fillStyle = '#1c1820'; ctx.fillRect(693, 92, 3, 356); ctx.fillStyle = '#96763a'; ctx.fillRect(693, ty, 3, th); }
+      if (recs.length > ROWS) { var th = 356 * ROWS / recs.length, ty = 92 + (356 - th) * this.top / Math.max(1, recs.length - ROWS); ctx.fillStyle = '#1d1812'; ctx.fillRect(693, 92, 3, 356); ctx.fillStyle = '#96763a'; ctx.fillRect(693, ty, 3, th); }
       var s = recs[Math.min(this.sel, recs.length - 1)];
       if (s) { var im = COY.portraitImg ? COY.portraitImg(s.pic) : null, px = 818, fy = 322;
-        ctx.fillStyle = '#0c0810'; ctx.fillRect(716, 76, 204, 256); var gr = ctx.createRadialGradient(px, 250, 10, px, 220, 150); gr.addColorStop(0, s.won ? 'rgba(120,96,30,0.5)' : 'rgba(96,24,20,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gr; ctx.fillRect(716, 76, 204, 256);
+        ctx.fillStyle = '#0d0a08'; ctx.fillRect(716, 76, 204, 256); var gr = ctx.createRadialGradient(px, 250, 10, px, 220, 150); gr.addColorStop(0, s.won ? 'rgba(120,96,30,0.5)' : 'rgba(96,24,20,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gr; ctx.fillRect(716, 76, 204, 256);
         ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.ellipse(px, fy - 4, 46, 9, 0, 0, 6.2832); ctx.fill();
         if (im) { var k = Math.min(214 / im.naturalHeight, 190 / im.naturalWidth), iw = im.naturalWidth * k, ih = im.naturalHeight * k; ctx.imageSmoothingEnabled = true; ctx.drawImage(im, px - iw / 2, fy - ih, iw, ih); }
-        else T(ctx, s.pic ? '...' : 'No likeness was taken.', px, 196, { size: 10, kind: 'serif', align: 'center', color: '#6a6470' });
-        ctx.strokeStyle = '#3a3440'; ctx.lineWidth = 1; ctx.strokeRect(716.5, 76.5, 203, 255);
+        else T(ctx, s.pic ? '...' : 'No likeness was taken.', px, 196, { size: 10, kind: 'serif', align: 'center', color: '#6e6657' });
+        ctx.strokeStyle = '#3a3328'; ctx.lineWidth = 1; ctx.strokeRect(716.5, 76.5, 203, 255);
         if (s.quick) { die(ctx, 722, 82, '#d6aa46'); T(ctx, 'QUICKPLAY', 735, 83, { size: 8, color: '#d6aa46' }); }
-        T(ctx, num(s.pts) + ' points', 914, 82, { size: 10, kind: 'mono', align: 'right', color: '#ffe9a0' }); T(ctx, 'no. ' + s.rank + ' of ' + recs.length, 914, 96, { size: 8, align: 'right', color: '#8a8490' });
+        T(ctx, num(s.pts) + ' points', 914, 82, { size: 10, kind: 'mono', align: 'right', color: '#ffe9a0' }); T(ctx, 'no. ' + s.rank + ' of ' + recs.length, 914, 96, { size: 8, align: 'right', color: '#958c78' });
         cell(ctx, String(s.name), 716, 338, 204, { size: 12, kind: 'serif', color: s.won ? '#ffd040' : '#f0e6c8' });
-        cell(ctx, (s.sub || s.crime) + '  ·  ' + s.know, 716, 355, 204, { size: 9, color: '#a8a0b0' });
-        cell(ctx, 'Level ' + s.lvl + '  ·  ' + s.stageName, 716, 369, 204, { size: 9, color: '#a8a0b0' });
-        G.wrap(ctx, String(s.cause), 718, 386, 200, 12, { size: 9, kind: 'serif', color: s.won ? '#80e0a0' : '#ff9070' });
-        cell(ctx, (s.state && s.state.length ? 'At the end: ' + s.state.join(', ') : 'At the end: clothed and unchained'), 718, 424, 202, { size: 8, color: '#8a8490' });
-        cell(ctx, s.kills + ' slain  ·  ' + fmtTime(s.time || 0) + '  ·  seed ' + s.seed, 718, 437, 202, { size: 8, color: '#8a8490' }); T(ctx, String(s.date || ''), 718, 450, { size: 8, color: '#6a6470' }); }
-      else T(ctx, 'No one yet.', 818, 240, { size: 11, kind: 'serif', align: 'center', color: '#6a6470' });
+        cell(ctx, (s.sub || s.crime) + '  ·  ' + s.know, 716, 355, 204, { size: 9, color: '#aba28e' });
+        cell(ctx, 'Level ' + s.lvl + '  ·  ' + s.stageName, 716, 369, 204, { size: 9, color: '#aba28e' });
+        G.wrap(ctx, String(s.cause), 718, 386, 200, 12, { size: 9, kind: 'serif', max: 3, color: s.won ? '#80e0a0' : '#ff9070' });
+        cell(ctx, (s.state && s.state.length ? 'At the end: ' + s.state.join(', ') : 'At the end: clothed and unchained'), 718, 424, 202, { size: 8, color: '#958c78' });
+        cell(ctx, s.kills + ' slain  ·  ' + fmtTime(s.time || 0) + '  ·  seed ' + s.seed, 718, 437, 202, { size: 8, color: '#958c78' }); T(ctx, String(s.date || ''), 718, 450, { size: 8, color: '#6e6657' }); }
+      else T(ctx, 'No one yet.', 818, 240, { size: 11, kind: 'serif', align: 'center', color: '#6e6657' });
       this.lmx = UI.mx; this.lmy = UI.my;
       if (UI.button(ctx, 30, 480, 120, 28, 'Back', {})) COY.setState(this.back);
-      ctx.fillStyle = '#e8c860'; ctx.fillRect(170, 486, 3, 12); T(ctx, 'your last sentence', 178, 488, { size: 9, color: '#8a8490' });
-      T(ctx, '★ walked free     † sentence carried out', W - 30, 488, { size: 9, align: 'right', color: '#8a8490' }); T(ctx, 'quickplay', W - 250, 488, { size: 9, align: 'right', color: '#8a8490' }); die(ctx, W - 306, 488, '#d6aa46');
+      ctx.fillStyle = '#e8c860'; ctx.fillRect(170, 486, 3, 12); T(ctx, 'your last sentence', 178, 488, { size: 9, color: '#958c78' });
+      T(ctx, '★ walked free     † sentence carried out', W - 30, 488, { size: 9, align: 'right', color: '#958c78' }); T(ctx, 'quickplay', W - 250, 488, { size: 9, align: 'right', color: '#958c78' }); die(ctx, W - 306, 488, '#d6aa46');
     }
   };
 
