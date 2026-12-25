@@ -25,6 +25,7 @@
     for (i = 0; i < F.props.length; i++) { var pr = F.props[i]; if (PROPS[pr.id] && !pr.broken && seen(pr) && near(pr, 0.75)) return { name: PROPS[pr.id][0], hint: PROPS[pr.id][1], col: '#d8d0b8' }; }
     if (h && h.self) return { name: g.run.name, hint: 'click: speak', col: '#a0d0ff' };
     return null; };
+  D.HINTS = { lore: LORE, props: PROPS, peril: PERIL };   /* v0.52: what things are called, for whoever needs to call them something else (src/trip.js) */
   var hooked = false;
   function install() {
     var cx0 = g.context;
