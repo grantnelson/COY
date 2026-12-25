@@ -225,7 +225,7 @@
         if (sd.cls === 'potion' && sel.k !== 'venom' && g.findItem('water') && g.findItem('water').buc > 0 && sel.k !== 'water') G.wrap(ctx, 'Drop cursed things on an altar; holy water lifts curses when drunk.', px + 10, by2 + 60, 200, 10, { size: 8, color: '#6e6657' });   /* v0.49: wrapped; it ran out of the panel */
       } else Tx(ctx, 'Select something.', px + 10, y + 52, { size: 10, color: '#6e6657' });
       Tx(ctx, 'WORN AND WIELDED', px + 10, y + 288, { size: 8, color: '#958c78' });
-      g.SLOTS.forEach(function (s, si) { var e = p.eq[s]; Tx(ctx, s.replace(/\d/, ''), px + 10, y + 303 + si * 12, { size: 8, color: '#6e6657' }); Tx(ctx, e ? G.fit(ctx, g.itemName(e, true), 152, 9) : '\u2014', px + 58, y + 302 + si * 12, { size: 9, color: e ? (e.bknown && e.buc < 0 ? '#ff8060' : '#d8d0b8') : '#4a4336' }); });
+      g.SLOTS.forEach(function (s, si) { var e = p.eq[s]; Tx(ctx, s.replace(/\d/, ''), px + 10, y + 303 + si * 11, { size: 8, color: '#6e6657' }); Tx(ctx, e ? G.fit(ctx, g.itemName(e, true), 152, 9) : '\u2014', px + 58, y + 302 + si * 11, { size: 9,   /* v0.51: twelve places now (the eyes), a little closer together */ color: e ? (e.bknown && e.buc < 0 ? '#ff8060' : '#d8d0b8') : '#4a4336' }); });
       Tx(ctx, 'Armor ' + d.ac, px + 210, y + 288, { size: 9, align: 'right', color: '#a0d0ff' });
       if (UI.button(ctx, x + 690, y + 8, 96, 22, 'Close (I)', { id: 'ClosePack', size: 10 })) g.overlay = null;
     } else if (g.overlay === 'char') {
