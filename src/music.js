@@ -1,7 +1,7 @@
 /* CRIMES OF YORE — music. Every piece is composed as it plays, from a theme: an introduction, verses, a second
    subject, a break where one voice is left alone, a full return and an ending: several minutes before anything comes
    round again, and when it does the melodies are new. The dungeon's own music takes after two old masters: twelve-string
-   guitar over drones and frame drums for the gaol and the open country, and for the pits and the laboratories a pulsing,
+   guitar over drones and frame drums for the jail and the open country, and for the pits and the laboratories a pulsing,
    grinding bass with a wailing lead over it. The menu is a desert at night. Each keeper's room and each person you can
    meet has a theme of their own. */
 (function (root) {
@@ -71,7 +71,7 @@
   function th(n, bpm, rootHz, scale, lead, arp, pad, bass, perc, x) { var o = { n: n, bpm: bpm, root: rootHz, scale: scale, lead: lead, voice: lead, arp: arp, pad: pad, bass: bass, perc: perc, prog: PMIN, style: 'pick', dens: 0.6 }; if (x) for (var k in x) o[k] = x[k]; return o; }
   var TH = {
     // the dungeon and the world
-    crypt: th('The Gaol', 76, 164.8, DOR, 'flute', 'gtr12', 'strings', 'bass', 'frame', { long: 1 }),
+    crypt: th('The Jail', 76, 164.8, DOR, 'flute', 'gtr12', 'strings', 'bass', 'frame', { long: 1 }),
     hive: th('The Pits', 112, 73.4, LOCR, 'lead', 'pizz', 'dark', 'dist', 'hive', { long: 1, prog: PDARK, style: 'ost', zerg: 1, percFrom: 1 }),
     wilds: th('Open Country', 84, 146.8, MIX, 'ney', 'gtr12', 'strings', 'bass', 'frame', { long: 1, prog: PMAJ, style: 'pick2' }),
     court: th('The Halls', 80, 130.8, HARM, 'reed', 'harp', 'strings', 'bass', null, { long: 1, style: 'roll' }),

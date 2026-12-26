@@ -101,3 +101,29 @@ Lava burns within 0.62 of its middle, a flame vent throws 0.75, a web catches at
 Now every hazard he has seen (lava, vent, web, sending stone, fairy ring) is closed to him the way an armed boulder plate already was: the square is blocked while he is on his own, which keeps his middle at least 0.8 from the hazard's. If the only way anywhere is across one, it is opened again for six seconds and he goes through.
 
 Measured on a floor strewn with seven hazards, 144 fights: before, 21 webs walked into and 3 burns; after, none of either.
+
+## v0.55: one way of fighting
+
+The careful fighter is gone. What is above is kept as the record of it; none of its rules is in the game any more.
+
+Why: over whole sentences it never got as far as the hero who simply goes at everything. On the v0.54 code, careful made 42 kills and 3.0 floors for each death and the other 60 and 4.3. A mixture was tried for v0.55 (go at everything, but once it is on him fight it the careful way: step out, kite, fall back). 32 sentences each: score 753 against 1,187 on average, 632 against 677 at the middle, and it died to slimes and zombies it could have stood and killed. Not kept.
+
+So the switch is gone and there is one fighter: he goes for what he sees, casts what he has Focus for, and otherwise closes and strikes. Removed with the switch: stepping out from under a blow, kiting, drawing them out, making for a doorway, falling back, creeping up on a sleeper, giving the unaware a wide berth, stopping at a guarded way on. Kept: everything about looking after himself, floor hazards, the stopped-clock watchdog, wands, bombs.
+
+### What was changed to score more
+
+Whole sentences, every class in turn, capped at 90 game minutes. Score is 100 a floor of the road, 250 a level, 1 a kill.
+
+Where they died, 64 sentences on the v0.54 rules: 41 of 64 never left the cells, most at level 1 to 4, 19 inside five minutes. What killed them there, in order: zombies, jailers, things with bows and wands, the Jail Master.
+
+- **Rest sooner.** He rested below 45% of his life, so most fights began half whole. Now below 70%. Alone (32 sentences, same seeds): score 1,187 to 1,492 on average, 677 to 834 at the middle; out of the cells 9 to 14.
+- **Rest before the Jail Master.** On his floor, with him still behind his door, below 90%.
+- **Rest for Focus.** One whose spells are paid for in Focus rests below half of it. 24 sentences each way (elementalist, acuity, death): elementalists went from 674 points a sentence to 1,628, and from floors 1, 1, 2, 3, 4, 6, 6, 8 to 3, 6, 7, 8, 8, 8, 9, 10. The other two classes do not pay in Focus and did not change.
+
+### Class matters more than anything he does
+
+Across the batches the class decides most of it: the necromancer (death) got to the 15th floor or further in 16 sentences of 16, and is the one that reaches the keep; elementalist, acuity and ranged mostly die in the cells. That is a matter of how the classes start, not of how he plays them.
+
+### A mistake caught before it shipped
+
+"Horrid zombie", "Bloated zombie" and the like in the cells were read as uncommon creatures and a rule was written to halve those there. They are not: the cells have no uncommon creatures on the road at all; those are the ordinary variants every race has. The rule did nothing and was taken out.

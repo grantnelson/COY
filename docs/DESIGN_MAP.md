@@ -272,7 +272,7 @@ Each sub-bullet is a separate generated area. Exits are marked X (walk off the e
 
 ### 1. Dungeon
 
-A god forbidden gaol deep beneath the royal keep.
+A god forbidden jail deep beneath the royal keep.
 
 | Area | Road | Levels | Depth below surface | Leads to | Master |
 | --- | --- | --- | --- | --- | --- |
@@ -280,7 +280,7 @@ A god forbidden gaol deep beneath the royal keep.
 | Torture Room | main | 7 | 93 to 87 | Prison Cells (ladder down); Experimental Lab (hidden trapdoor); Labour Pit (ladder up) |  |
 | Storage Closet | side | 1 | 93 | Prison Cells (side door); Hidden Tunnel (side door); Hidden Tunnel (hidden trapdoor) |  |
 | Hidden Tunnel | side | 3 | 79 to 77 | Storage Closet (side door); Storage Closet (hidden trapdoor); Liquor Cellar (side door) |  |
-| Overseer’s Quarters | main | 7 | 72 to 66 | Experimental Lab (ladder down); Halls (hidden trapdoor); Liquor Cellar (ladder up, Gaol Key) | the Overseer |
+| Overseer’s Quarters | main | 7 | 72 to 66 | Experimental Lab (ladder down); Halls (hidden trapdoor); Liquor Cellar (ladder up, Jail Key) | the Overseer |
 | Labour Pit | main | 7 | 86 to 80 | Torture Room (ladder down); Prison Cells (hidden trapdoor); Experimental Lab (ladder up) |  |
 | Experimental Lab | main | 7 | 79 to 73 | Labour Pit (ladder down); Torture Room (hidden trapdoor); Overseer’s Quarters (ladder up) |  |
 
@@ -411,8 +411,8 @@ Any of these can appear in any area. The tier is rolled first (odds below), then
 * **Spellbooks** (36): spellbook of Blood Wizardry, spellbook of Dark Wizardry, spellbook of Divine Wizardry, spellbook of Ground Wizardry, spellbook of Water Wizardry, spellbook of Fire Wizardry, spellbook of Electric Wizardry, manual of Poisoning, manual of Trapping, manual of Stealing, manual of Silence, manual of Stalking, manual of Skulking, manual of Lockpick, manual of Bone Cracking, manual of Stabbing, manual of Critical Hit Chance, manual of Massive Critical Hits, manual of Attack Speed (blade), manual of Reach, manual of Cleave, manual of Armor Pierce (blade), manual of Penetration, manual of Attack Speed (bow), manual of Arrow Speed, manual of Armor Pierce (bow), manual of Burning Weapon, manual of Frozen Weapon, manual of Shocking Weapon, manual of Toxic Weapon, manual of Dealing, manual of Charisma, manual of Eccentricity, manual of Casting Distance, manual of Casting Speed, manual of Fish Sensitivity
 * **Runes** (4): rune of the Burning Weapon, rune of the Frozen Weapon, rune of the Shocking Weapon, rune of the Toxic Weapon
 * **Ammunition** (3): arrow, bolt, sling stone
-* **Keys** (5): cell key, Gaol Key, Royal Key, Vault Key, Gate Key
+* **Keys** (5): cell key, Jail Key, Royal Key, Vault Key, Gate Key
 
 ## Bestiary
 
-gaol rat, jailer, flayed thrall, torturer, prisoner’s ghost, lab automaton, escaped specimen, glowing sludge, mimic, royal hound, halberdier, court sorcerer, gilded sentinel, royal guard, the Castellan, the Overseer, the Imperator Majesty, man-at-arms, arbalist, siege drone, drill sergeant, war dog, the Marshal of Iron, cave bat, goblin, goblin shaman, giant spider, cave lurker, cave worm, troll, skeleton, dwarf, dwarven rivet-gun, the Deep Mother, the Goblin King, cutpurse, sellsword, town watchman, street dog, rad-smuggler, tax collector, shopkeeper, the Guildmaster of Coin, border wolf, tusker, bear, outrider, border ranger, highwayman, inquisitor, hedge shade, scarecrow, snow wolf, yeti, frost wraith, palace guard, the Moat Serpent, the Lord Executioner, the Demon, the Stalker, cat, tame rat, mongrel, freed prisoner, fellow criminal, risen bones, pale strider, warg, Koko the Ape, high elf, dark elf, wood elf, frost elf, faun, minotaur, orc, orc brute, orc shaman, dwarf forgemaster, gnome, gnome tinker, legionary, velite, centurion, giant, kobold, kobold slinger, skeleton archer, bone knight, zombie, bloated dead, lich, troglodyte, cro-magnon, bone-caller, drake, dragon, slime, king slime, ochre ooze, gelatinous cube, wraith, vampire, vampire bride, trader, baker, blacksmith, priest, enchantress, alchemist, succubus, incubus.
+jail rat, jailer, flayed thrall, torturer, prisoner’s ghost, lab automaton, escaped specimen, glowing sludge, mimic, royal hound, halberdier, court sorcerer, gilded sentinel, royal guard, the Castellan, the Overseer, the Imperator Majesty, man-at-arms, arbalist, siege drone, drill sergeant, war dog, the Marshal of Iron, cave bat, goblin, goblin shaman, giant spider, cave lurker, cave worm, troll, skeleton, dwarf, dwarven rivet-gun, the Deep Mother, the Goblin King, cutpurse, sellsword, town watchman, street dog, rad-smuggler, tax collector, shopkeeper, the Guildmaster of Coin, border wolf, tusker, bear, outrider, border ranger, highwayman, inquisitor, hedge shade, scarecrow, snow wolf, yeti, frost wraith, palace guard, the Moat Serpent, the Lord Executioner, the Demon, the Stalker, cat, tame rat, mongrel, freed prisoner, fellow criminal, risen bones, pale strider, warg, Koko the Ape, high elf, dark elf, wood elf, frost elf, faun, minotaur, orc, orc brute, orc shaman, dwarf forgemaster, gnome, gnome tinker, legionary, velite, centurion, giant, kobold, kobold slinger, skeleton archer, bone knight, zombie, bloated dead, lich, troglodyte, cro-magnon, bone-caller, drake, dragon, slime, king slime, ochre ooze, gelatinous cube, wraith, vampire, vampire bride, trader, baker, blacksmith, priest, enchantress, alchemist, succubus, incubus.

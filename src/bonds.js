@@ -27,7 +27,7 @@
   g.lockedIn = function () { var p = g.p, F = g.F, J = F && F.jail, c = J && J.c; return !!(c && c.door && c.door.state === 'locked' && p.x >= c.x && p.x < c.x + c.w && p.y >= c.y && p.y < c.y + c.h); };
   g.unlockIrons = function () { var p = g.p, n = keys();
     if (!(p.ball || p.manacled)) return false;
-    if (!n) { g.log('The irons want a cell key, and you have none. Gaolers carry them.', '#ff9060'); return false; }
+    if (!n) { g.log('The irons want a cell key, and you have none. Jailers carry them.', '#ff9060'); return false; }
     if (n < 2 && g.lockedIn()) { g.log('You have one key, and your cell door wants it: it will stay in that lock. The irons need another.', '#ff9060'); return false; }
     return g.act('search', 3, function () { var k = g.findItem('cellkey'); if (!k) return; g.take(k); g.freeIrons('The key turns. The irons fall away, and the key stays in them.'); }); };
   g.blastSource = function () { var p = g.p, w = p.inv.filter(function (it) { return D.IRONS.wands[it.k] && it.charges > 0; })[0]; if (w) return { wand: w };

@@ -73,7 +73,7 @@
     ctx.fillStyle = '#84180f'; ctx.beginPath(); ctx.arc(mx, my, 50, 0, 6.2832); ctx.fill(); ctx.fillStyle = 'rgba(40,4,6,0.45)'; [[-14, -8, 10], [14, 8, 13], [-4, 20, 7], [12, -22, 5], [-24, 12, 5]].forEach(function (c) { ctx.beginPath(); ctx.arc(mx + c[0], my + c[1], c[2], 0, 6.2832); ctx.fill(); });
     // crows across the moon
     ctx.strokeStyle = '#060305'; ctx.lineWidth = 1.6; for (i = 0; i < 7; i++) { var bx = ((t * (9 + i * 2.3) + i * 173) % (W + 80)) - 40, by = 60 + i * 21 + Math.sin(t * 0.7 + i) * 9, fw = Math.sin(t * 7 + i * 2) * 4; ctx.beginPath(); ctx.moveTo(bx - 6, by - fw); ctx.lineTo(bx, by); ctx.lineTo(bx + 6, by - fw); ctx.stroke(); }
-    // the gaol on its hill, and what the hill is used for (menuart.js: the game's own models); the old flat cut-outs only if that fails
+    // the jail on its hill, and what the hill is used for (menuart.js: the game's own models); the old flat cut-outs only if that fails
     if (!(G.menuHill && G.menuHill(ctx, t))) {
     ctx.fillStyle = '#040204'; ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(0, 372); ctx.quadraticCurveTo(120, 330, 250, 392); ctx.quadraticCurveTo(480, 470, 700, 400); ctx.quadraticCurveTo(840, 348, W, 380); ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
     [[34, 250, 46, 130], [92, 290, 30, 90], [132, 222, 40, 160], [184, 300, 36, 80]].forEach(function (q, k) { ctx.fillRect(q[0], q[1], q[2], q[3]); for (var c = 0; c < 4; c++) ctx.fillRect(q[0] + c * q[2] / 3.6, q[1] - 7, q[2] / 6, 8); ctx.fillStyle = 'rgba(255,120,40,' + (0.5 + 0.3 * Math.sin(t * 3 + k * 2)).toFixed(2) + ')'; ctx.fillRect(q[0] + q[2] / 2 - 2, q[1] + 22 + k * 6, 4, 7); ctx.fillStyle = '#040204'; });

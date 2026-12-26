@@ -85,7 +85,7 @@
       var myBooks = D.startBooks(this.leaf, sch.id); G.wrap(ctx, 'Two books to begin: ' + myBooks.map(function (id) { return D.SKILLS[id].n; }).join(' and ') + '. The other ' + (sch.skills.length - 1) + ' arts of this trade, and every other, must be found.', 342, 418, 278, 12, { size: 9, color: '#c8c0a8' });
       var kitIds = COY.startKit(D.crimeLeaf(this.leaf), sch).filter(function (id) { return id.indexOf('gold') === 0 || D.ITEMS[id]; }), haveW = false, onYou = [], away = [];
       kitIds.forEach(function (id) { if (id.indexOf('gold') === 0) { away.push(id.substr(4) + ' gold'); return; } var d = D.ITEMS[id], mine = d.cls === 'armor' && d.slot !== 'shield' || ((d.cls === 'weapon' && !d.thrown && id !== 'arrow' || id === 'dagger') && !haveW) || (id === 'arrow' && kitIds.some(function (q) { return D.ITEMS[q].ranged === 'arrow'; })); if (mine && d.cls !== 'armor' && id !== 'arrow') haveW = true; if (id === 'arrow' && (mine ? onYou : away).indexOf('a quiver of arrows') >= 0) return; (mine ? onYou : away).push(id === 'arrow' ? 'a quiver of arrows' : d.n); });
-      G.wrap(ctx, 'On you: ' + (onYou.join(', ') || 'rags') + '.  In the gaoler\u2019s locker by your cell: ' + away.concat(['two books', 'bread', 'torch', 'waterskin', 'a bandage']).join(', ') + '.', 342, 458, 278, 10, { size: 8, color: '#8a8490' });
+      G.wrap(ctx, 'On you: ' + (onYou.join(', ') || 'rags') + '.  In the jailer\u2019s locker by your cell: ' + away.concat(['two books', 'bread', 'torch', 'waterskin', 'a bandage']).join(', ') + '.', 342, 458, 278, 10, { size: 8, color: '#8a8490' });
       // ---- physical disposition
       G.panel(ctx, 634, 44, 318, 448, { gold: true, dark: 0.25 }); T(ctx, 'ATTRIBUTES  (by trade and crime)', 644, 52, { size: 9, color: '#a0d0ff' });
       var base = D.classBase(this.leaf, sch.id), sp = this.spent, left = this.pool();
@@ -117,7 +117,7 @@
       this.field(ctx, 642, 406, 222, 'NAME', 'name'); if (UI.button(ctx, 868, 406, 78, 22, 'Random', { id: 'RandName', size: 9 })) { this.name = D.randName(this.rng, this.body && this.body.neg ? this.body.neg.gender : undefined, { crime: this.leaf }); this.focus = null; }   /* v0.50: the byname may come from the crime chosen */
       this.field(ctx, 642, 440, 130, 'WORLD SEED', 'seed'); if (UI.button(ctx, 776, 440, 60, 22, 'Random', { id: 'RandSeed', size: 9 })) { this.seed = String(this.rng.int(100000, 999999)); this.focus = null; }
       if (UI.button(ctx, 840, 440, 106, 22, g.DIFF[this.diff], { id: 'Diff', size: 10, sub: '' })) this.diff = (this.diff + 1) % 3;
-      if (UI.button(ctx, 642, 466, 304, 22, 'DESCEND INTO THE GAOL', { id: 'Begin', size: 12, color: '#ffe9a0', key: this.focus ? null : 'enter' })) { COY.setState('intro', { cfg: this.cfg() }); return; }
+      if (UI.button(ctx, 642, 466, 304, 22, 'DESCEND INTO THE JAIL', { id: 'Begin', size: 12, color: '#ffe9a0', key: this.focus ? null : 'enter' })) { COY.setState('intro', { cfg: this.cfg() }); return; }
       if (UI.button(ctx, 8, 500, 100, 26, 'Back', { id: 'Back' })) COY.setState('menu');
       G.wrap(ctx, tip || 'Every choice here changes the body in the middle. Afflictions are dealt at birth: reroll the flesh until you can live with what you are given. Your crime and your flesh cannot be undone once you descend.', 120, 502, 820, 12, { size: 9, kind: 'serif', color: tip ? '#a0d0ff' : '#8a8490' });
     },

@@ -60,7 +60,7 @@
     gate: function () { tone('sawtooth', 80, 160, 0.6, 0.25); noise(0.5, 0.2, 300); },
     thunder: function () { noise(1.2, 0.5, 120); }
   };
-  // ---- the splash screens: the studio's chime, the gaol door behind the title, the bell over the opening words
+  // ---- the splash screens: the studio's chime, the jail door behind the title, the bell over the opening words
   var held = [];
   function pad(freqs, type, dur, vol, cutoff, t) { var g = ac.createGain(), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(cutoff * 0.35, t); f.frequency.linearRampToValueAtTime(cutoff, t + dur * 0.4); f.frequency.linearRampToValueAtTime(cutoff * 0.5, t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(1.4, dur * 0.3)); g.gain.setValueAtTime(vol, t + dur * 0.6); g.gain.linearRampToValueAtTime(0.0001, t + dur); f.connect(g); g.connect(sfxG);
@@ -76,7 +76,7 @@
         pad([55, 82.4, 110], 'sawtooth', 5.0, 0.11, 760, t); sweep(t, 1.5, 0.1, 260, 3200);
         for (i = 0; i < 16; i++) { hz = 880 * Math.pow(2, [0, 3, 7, 10, 12, 15, 19, 22][i % 8] / 12); tone('sine', hz, hz, 0.55, 0.05, sfxG, t + 0.5 + i * 0.085); }
         tone('triangle', 1760, 1760, 1.7, 0.08, sfxG, t + 2.0); tone('sine', 2637, 2637, 1.9, 0.05, sfxG, t + 2.06); bell(220, 0.15, t + 2.0); sweep(t + 4.2, 0.9, 0.07, 2400, 300);
-      } else if (kind === 'title') {      // the door of the gaol comes down, the chain runs out, and a choir that is not there holds one chord
+      } else if (kind === 'title') {      // the door of the jail comes down, the chain runs out, and a choir that is not there holds one chord
         sweep(t, 1.8, 0.55, 240, 50, 'lowpass', 0.02); tone('sine', 92, 27, 1.5, 0.5, sfxG, t); tone('sawtooth', 61, 55, 1.0, 0.18, sfxG, t); bell(98, 0.3, t + 0.04);
         for (i = 0; i < 9; i++) sweep(t + 0.55 + i * 0.1 + (i % 3) * 0.02, 0.07, 0.1, 3400 - i * 160, 1800, 'bandpass', 0.1);
         pad([73.4, 110, 146.8, 174.6], 'sawtooth', 7.0, 0.09, 950, t + 0.5); bell(146.8, 0.12, t + 3.2);
@@ -90,7 +90,7 @@
   };
   A.splashStop = function () { if (!ac) return; var t = ac.currentTime; held.forEach(function (h) { if (h.end > t) { try { h.g.gain.cancelScheduledValues(t); h.g.gain.setTargetAtTime(0.0001, t, 0.1); } catch (e) { /* ignore */ } } }); held = []; };
   A.blocked = function () { return !!ac && ac.state === 'suspended'; };   // the browser will not let a page make sound until it is touched
-  // ---- the gaol, heard: drips and chains for the petty; for the damned, the questioners at their work
+  // ---- the jail, heard: drips and chains for the petty; for the damned, the questioners at their work
   var amb = { next: 0, bus: null };
   function cave() { if (amb.bus) return amb.bus; var inp = ac.createGain(), dl = ac.createDelay(1), fb = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1700; dl.delayTime.value = 0.31; fb.gain.value = 0.44; inp.connect(lp); lp.connect(sfxG); lp.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(sfxG); amb.bus = inp; return inp; }
   function burst(dest, t, dur, vol, f, q) { var sN = ac.createBufferSource(), g = ac.createGain(), fl = ac.createBiquadFilter(); sN.buffer = noiseBuf; sN.loop = true; fl.type = 'bandpass'; fl.frequency.value = f; fl.Q.value = q || 2; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0005, t + dur); sN.connect(fl); fl.connect(g); g.connect(dest); sN.start(t, Math.random() * 0.5); sN.stop(t + dur + 0.05); }

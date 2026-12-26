@@ -9,7 +9,7 @@
      vermin    rats. Brave in a pack of three; alone and hurt, they bolt.
      beast     bolts when badly hurt unless its pack is with it. Walks into traps.
      craven    goblins, kobolds, gnomes. Run early when outnumbered, and come back with whoever they can find.
-     guard     gaolers and soldiers. Do not run. Shout, and the shout carries further. They know where the traps are.
+     guard     jailers and soldiers. Do not run. Shout, and the shout carries further. They know where the traps are.
      ambusher  spiders. Sit still until you are almost on them, then come fast.
      thrall    past fear. It still screams, and the scream brings others.
      folk      everyone else: will run when nearly dead and alone.

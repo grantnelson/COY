@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   var COY = root.COY = {};
-  COY.VERSION = 'v0.54 "Stand and Fight"';
+  COY.VERSION = 'v0.55 "No Quarter"';
   COY.W = 960; COY.H = 540;      // logical resolution (scaled to window)
   COY.TW = 32; COY.TH = 24;      // tile size on screen (y squashed = fake 3/4 view)
   COY.VIEW_CY = 222;             // screen y the hero is centered on (HUD sits below)
@@ -64,9 +64,13 @@
 
   // ---------- storage (localStorage with in-memory fallback) ----------
   var mem = {};
+  /* v0.55: one word was changed for another throughout the game, in every name in the code as well as every line of text. What was saved before (a sentence in progress, the records, the settings)
+     still has the old word in its keys and its ids; it is put right as it is read, by the same exchange. The old word is spelt in pieces here so that it is nowhere in the game whole. */
+  var OLDW = [['ga' + 'ol', 'jail'], ['Ga' + 'ol', 'Jail'], ['GA' + 'OL', 'JAIL']];
+  COY.oldWords = function (v) { if (typeof v !== 'string') return v; for (var i = 0; i < OLDW.length; i++) if (v.indexOf(OLDW[i][0]) >= 0) v = v.split(OLDW[i][0]).join(OLDW[i][1]); return v; };
   COY.store = {
     get: function (k, def) {
-      try { var v = root.localStorage ? root.localStorage.getItem(k) : mem[k]; return v == null ? def : JSON.parse(v); }
+      try { var v = root.localStorage ? root.localStorage.getItem(k) : mem[k]; if (v != null) { var v2 = COY.oldWords(v); if (v2 !== v) { v = v2; try { if (root.localStorage) root.localStorage.setItem(k, v); else mem[k] = v; } catch (e2) {} } }   /* v0.55: see OLDW */ return v == null ? def : JSON.parse(v); }
       catch (e) { return mem[k] !== undefined ? JSON.parse(mem[k]) : def; }
     },
     set: function (k, v) {
@@ -76,11 +80,14 @@
   };
 
   COY.DEFAULT_SETTINGS = { master: 0.7, music: 0.5, sfx: 0.8, shake: true, crt: false, voice: true, automap: true, fps: false, autoEngage: true, hints: true, bigText: false, gore: true, steady: true };
-  COY.settings = (function () {
+  COY.loadSettings = function () {
     var s = COY.store.get('coy_settings', {}), d = COY.DEFAULT_SETTINGS, o = {};
     for (var k in d) o[k] = (s && s[k] !== undefined) ? s[k] : d[k];
+    /* v0.55: the autoplay's switches and speed were written with the rest and never read back: only the names above were. So they went back to the defaults every time the game was opened. */
+    if (s && s.auto && typeof s.auto === 'object' && !Array.isArray(s.auto)) { o.auto = {}; for (var a in s.auto) if (typeof s.auto[a] === 'number' || typeof s.auto[a] === 'boolean') o.auto[a] = s.auto[a]; }
     return o;
-  })();
+  };
+  COY.settings = COY.loadSettings();
   COY.saveSettings = function () { COY.store.set('coy_settings', COY.settings); };
 
   COY.records = function () { return COY.store.get('coy_records', []); };

@@ -2,7 +2,7 @@
 
    PROGRESSION (D.PROGRESS). What a run meets, in order:
      the wake-up floor     nothing friendly wanders it, nothing teleports you, there is one way up and it is the ladder.
-     the first gaol floors locks, levers, traps that hurt, the first stairs, the first hidden doors.
+     the first jail floors locks, levers, traps that hurt, the first stairs, the first hidden doors.
      from the tenth floor  floors that move you: teleport traps and walk-on teleport pads.
      by zone               each zone has its own places; the strange, the rich and the wicked ones are higher up and deeper in. */
 (function (root) {
@@ -83,7 +83,7 @@
   // ---- floors: a room has a floor of its own, wall to wall (v0.21)
   /* A patch of tiles in the middle of a stone room made no sense. Now the whole room is floored with what such a room would have:
      boards where people live and work, carpet where they are entertained, marble where they wash or pray, sand in the pit, earth in the pens.
-     The cells and corridors keep the bare flags of the gaol. Colours are taken a shade darker and are the same for a whole floor. */
+     The cells and corridors keep the bare flags of the jail. Colours are taken a shade darker and are the same for a whole floor. */
   var FLOOR = { plank: 'guardroom turnkey mess bunkroom barracks office study joinery weaving scriptorium gamingden trophyhall apothecary laundry toolstore store dining larder kitchen stillroom specimen wardenshoard smugglercache poisonpantry tastingvault',
     carpet: 'bedchamber boudoir salon seraglio lotusden loversnest gallery mirrorhall', marble: 'bath bathhouse washroom shrine chapel confessional theatre mortuary', sand: 'fightpit', dirt: 'kennel holding ossuary crypt charnel', cobble: 'smithy brandroom execution question wellroom', cave: 'cultcell blackchapel' };
   var FLOOR_OF = {}; Object.keys(FLOOR).forEach(function (m) { FLOOR[m].split(' ').forEach(function (k) { FLOOR_OF[k] = m; }); }); D.ROOMS.floorOf = FLOOR_OF;

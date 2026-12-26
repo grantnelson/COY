@@ -12,7 +12,7 @@
 (function (root) {
   'use strict';
   var COY = root.COY, D = COY.data, g = COY.game; if (!g || !g.mkItem || !g.lootify) return;
-  var AR = D.ARMS = { WH: { g: 'the gaol', l: 'the legion', c: 'court', m: 'soldiers', s: 'smiths', w: 'the wild', t: 'the town', r: 'temples', n: 'the north', e: 'the far east', h: 'the south' },
+  var AR = D.ARMS = { WH: { g: 'the jail', l: 'the legion', c: 'court', m: 'soldiers', s: 'smiths', w: 'the wild', t: 'the town', r: 'temples', n: 'the north', e: 'the far east', h: 'the south' },
     /* each area, the places it is. f: foreign goods are found here */
     PLACE: { cells: 'g', torture: 'g', closet: 'gt', tunnel: 'gw', pit: 'gw', lab: 'gs', overseer: 'gl', cellar: 'gt', k_halls: 'cl', fancy: 'cl', royal: 'c', throne: 'clf', trove: 'crf',
       b_halls: 'm', arsenal: 'msf', fields: 'mw', workshop: 's', passage: 'w', chamber: 'w', pitch: 'w', canyon: 'w', temple: 'r', encamp: 'wm', den: 'w', goblin: 'w', dwarf: 's',

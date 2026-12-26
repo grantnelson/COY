@@ -1,6 +1,6 @@
-/* Crimes of Yore: the hill above the gaol, for the menu.
+/* Crimes of Yore: the hill above the jail, for the menu.
    Built from the game's own models by the game's own renderer, so the menu is of a piece with what follows it:
-   the gaol's towers and curtain wall, a scaffold with a hanged prisoner and the man who hanged him, a gibbet, heads on pikes, a brazier. */
+   the jail's towers and curtain wall, a scaffold with a hanged prisoner and the man who hanged him, a gibbet, heads on pikes, a brazier. */
 (function (root) {
   'use strict';
   var COY = root.COY, R3 = COY.r3, G = COY.gfx, D = COY.data, I = R3._, K = R3.kit, M = R3.M, W = COY.W, H = COY.H, sin = Math.sin, cos = Math.cos, bx = R3.box, cp = R3.cap, sp = R3.sph;
@@ -13,7 +13,7 @@
     K.lathe(b, f, x, z, [[0, r * 1.12], [0.5, r * 1.02], [h * 0.9, r], [h * 0.92, r * 1.16], [h, r * 1.16], [h, r * 0.9]], STONE, courses(Math.round(h * 3.2), 9), { seg: 18 });
     for (var k = 0; k < 8; k++) { var ca = k / 8 * 6.2832; bx(b, f, x + cos(ca) * r * 1.08 - 0.09, h, z + sin(ca) * r * 1.08 - 0.09, x + cos(ca) * r * 1.08 + 0.09, h + 0.24, z + sin(ca) * r * 1.08 + 0.09, DSTONE); }
     if (roof) K.lathe(b, f, x, z, [[h + 0.05, r * 1.0], [h + 0.2, r * 1.05], [h + roof, 0.02]], SLATE, function (a, v, o) { var m = 0.7 + 0.5 * hsh(Math.floor(a * 6), Math.floor(v * 9)); o[0] *= m; o[1] *= m; o[2] *= m; }, { seg: 14 }); }
-  // the gaol: a curtain wall, four towers, a gatehouse with its teeth down, and the keep behind
+  // the jail: a curtain wall, four towers, a gatehouse with its teeth down, and the keep behind
   function keep(lit) { return function (b, c) { var f = K.face(c, 0.42), i;
     if (!lit) { bx(b, f, -1.7, 0, -3.2, 1.7, 4.3, -1.4, DSTONE); for (i = 0; i < 6; i++) bx(b, f, -1.7 + i * 0.6, 4.3, -1.6, -1.4 + i * 0.6, 4.6, -1.4, DSTONE); }
     else { for (i = 0; i < 4; i++) bx(b, f, -1.2 + i * 0.75, 3.7, -1.4, -1.08 + i * 0.75, 4.04, -1.38, GLOW); }
@@ -67,7 +67,7 @@
   G.menuHill = function (ctx, t) {
     if (FAIL) return false; if (!ART) { try { ART = build(); } catch (e) { FAIL = true; COY.menuArtError = e; return false; } }
     var a = ART, i, fl = 0.75 + 0.25 * sin(t * 9.3) * sin(t * 5.1), d = function (c, x, y, al) { if (al !== undefined) ctx.globalAlpha = al; ctx.drawImage(c, Math.round(x - c.ax), Math.round(y - c.ay)); ctx.globalAlpha = 1; };
-    // the gaol, far off, with its lamps
+    // the jail, far off, with its lamps
     d(a.keep, 480, 398); ctx.globalCompositeOperation = 'lighter'; d(a.lit, 480, 398, 0.62 + 0.16 * sin(t * 2.3)); ctx.globalCompositeOperation = 'source-over';
     var mist = ctx.createLinearGradient(0, 300, 0, 410); mist.addColorStop(0, 'rgba(60,20,22,0)'); mist.addColorStop(1, 'rgba(60,22,24,0.5)'); ctx.fillStyle = mist; ctx.fillRect(0, 300, W, 110);
     // the hill

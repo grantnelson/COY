@@ -2,11 +2,9 @@
 
    Click the time indicator in the top bar (or press O) and a small panel drops down: one switch to begin, and five to say how.
 
-     Stop at danger    stop the moment an enemy is seen or heard, and hand the hero back
-     Max aggression    hunt whatever is seen and never back off.  OFF IS NOT "weaker": it is careful. It leaves sleepers asleep, creeps up
-                       on what has not noticed it and stabs it in the back, lets a blow start and steps out from under it, hits while the
-                       enemy recovers, keeps its distance with a bow or a spell, walks back the way it came rather than be surrounded,
-                       drinks what it knows will heal, and rests before going on.
+     Warn of enemies    stop the moment an enemy is seen or heard, and hand the hero back
+                       (left off, it hunts whatever it sees and does not back off. v0.55: there was a careful way of fighting
+                       and a switch for it; over whole sentences it got no further, and both are gone)
      Pick up items     walk to what lies on the floor and take it; open chests
      Use keys          spend keys and lockpicks on locked doors, chests, irons and the way on
      Press on          when a level is done, take the way onward (the fifth switch: without it autoplay explores one level and stops)
@@ -29,7 +27,6 @@
     key: 'o', resume: 'x',
     toggles: [
       { id: 'warn', n: 'Warn of enemies', on: 'Stops and warns when one is seen or heard.', off: 'Goes on, whatever comes.' },
-      { id: 'bold', n: 'Max aggression', on: 'Hunts all it sees. Never backs off.', off: 'Careful: dodges, kites, retreats, rests.' },
       { id: 'loot', n: 'Pick up items', on: 'Takes what lies about; opens chests.', off: 'Leaves everything where it lies.' },
       { id: 'keys', n: 'Use keys', on: 'Spends keys and picks on locks.', off: 'Leaves locked things locked.' },
       { id: 'press', n: 'Press on', on: 'Takes the way onward when done here.', off: 'Stops when this level is explored.' },
@@ -38,8 +35,8 @@
       { id: 'side', n: 'Side areas', on: 'Goes into side areas he passes and comes out again. Never a contaminated one.', off: 'Walks past every side door.' },
       { id: 'talents', n: 'Choose talents', on: 'Spends each talent point as it comes, after a plan suited to what he is.', off: 'Leaves talent points for you to spend (L).' },
       { id: 'again', n: 'Begin again', on: 'When he dies, a new quickplay begins and he goes on alone.', off: 'When he dies, it ends there.' }],
-    groups: [['In a fight', ['warn', 'bold']], ['On the way', ['loot', 'keys', 'press', 'side']], ['Among people', ['trade', 'band']], ['As he grows', ['talents']], ['When he dies', ['again']]],
-    def: { warn: 0, bold: 0, loot: 1, keys: 1, press: 1, trade: 1, band: 1, again: 1, side: 1, talents: 1 },   /* v0.54: everything but the warning and max aggression: how it is mostly used */
+    groups: [['In a fight', ['warn']], ['On the way', ['loot', 'keys', 'press', 'side']], ['Among people', ['trade', 'band']], ['As he grows', ['talents']], ['When he dies', ['again']]],
+    def: { warn: 0, loot: 1, keys: 1, press: 1, trade: 1, band: 1, again: 1, side: 1, talents: 1 },   /* v0.54: everything but the warning: how it is mostly used (v0.55: max aggression is no longer a switch; it is how he is) */
     /* v0.35: what he makes of himself. Each plan is an order of preference; a talent that needs another first sends him to that one. Which plans suit which knowledge is below; one is chosen for each sentence. */
     builds: {
       ironside: { n: 'an ironside', d: 'hard to kill', order: ['thickskin', 'vigor', 'firstaid', 'clotting', 'secondwind', 'courage', 'precision', 'mighty', 'hardiness', 'constitution', 'unbowed', 'gastronomy', 'quick'] },
@@ -55,33 +52,19 @@
     bandMax: 4,           /* companions he will gather; past this a freed prisoner is told to run */
     again: 6, card: 3,    /* seconds a death is shown before the next sentence; seconds an opening card or a sign is left up before he puts it by */
     hear: [12, 4.5],      /* tiles at which something out of sight is heard, in still air: one that is coming for him, one that is merely moving */
-    fleeHp: 0.3,          /* careful: below this share of health, get out */
     potionHp: 0.42,       /* drink a known healing draught below this */
-    restHp: [0.88, 0.45], /* rest below this when nothing is near: careful, bold (v0.33: was 0.78, 0.4: he goes into the next fight nearer whole) */
+    restHp: 0.7, bossHp: 0.9, restFp: 0.5,   /* v0.55: rest below this when nothing is near (it was 0.45 for the one who hunts everything, which sent him into fights half whole); and before the Jail Master's door, until nearly whole; and one who fights with spells paid for in Focus, below this share of his Focus (24 sentences each way: elementalists went from 674 points a sentence to 1,628) */ /* rest below this when nothing is near: careful, bold (v0.33: was 0.78, 0.4: he goes into the next fight nearer whole) */
     eat: 320, drink: 260, /* hunger and thirst at which it eats and drinks */
-    crowd: 3,
     wands: ['w_sleep', 'w_fire', 'w_cold', 'w_lightning', 'w_missile', 'w_strike', 'w_slow'],   /* v0.40: the wands he will use in a fight, in the order he reaches for them */
     quiver: 6,   /* v0.40: arrows he must have again before the bow comes back out */
     mealNut: 50, mealCost: 100, starving: 60,   /* v0.40: what counts as a meal (feeds at least this much, and is not worth more than this to sell); below this hunger even rotten food is eaten */
     waterGiveUp: 30, waterNo: 120,
     fill: [10, 26], thirstFar: 1e9,   /* v0.40: how far he will turn aside to water: with one drink missing from the skin; with two missing. With the skin empty, or thirsty with nothing to drink, any water he has seen */
-    kite: [0.8, 3.0],     /* with a bow or a spell: once he is opening the distance he opens it this much further than he needs; and for this many seconds at most before he turns and looses */
-    flee: [6, 20],        /* seconds he will run before he turns and fights, and seconds before he will run again */
-    choke: 7,             /* seconds he will spend getting to a narrow place */
-    creep: 25, company: 6,/* seconds he will creep after one mark; how near another creature must be for the mark not to be alone */
     gamble: 0.14,         /* below this, with enemies on him and nothing known to heal, he drinks what he cannot name */
-    shy: 4.5,             /* careful: how wide a berth he gives what has not noticed him */
-    react: 0.0,           /* seconds before it reacts to a blow beginning */
-    windUp: 0.33,         /* how long a blow takes to land once begun, less a little: the time there is to get clear */
-    margin: 0.12,         /* seconds of safety it wants after its own swing before the enemy can swing again */
-    band: [0.12, 0.3],    /* how far outside an enemy's reach it likes to stand while that enemy is ready to strike */
-    hold: 2.5,            /* seconds he waits for them, out of their sight, after stepping back */
-    /* v0.54: how he fights when he is being careful. Each of these was set by fighting the same battles many times with it one way and the other (notes/autoplay.md). */
-    hazards: { lava: 1, vent: 1, web: 1, telepad: 1, fairyring: 1 },
-    tune: { castClose: 1, fire: 1, fireBold: 1, fireGo: 12, touch: 0.8, breakT: 0.4, gate: 1, crowd: 3 },
+    hazards: { lava: 1, vent: 1, web: 1, telepad: 1, fairyring: 1 },   /* v0.54: what on a floor hurts or snatches whoever stands on it; once seen, he goes round */
     nestR: 16, lootR: 14, lootPress: 7, chase: 18, stuck: 5, speeds: [1, 2, 3, 4] };
   var AU = D.AUTO;
-  function set() { var s = COY.settings.auto; if (!s) { s = COY.settings.auto = {}; } AU.toggles.forEach(function (t) { if (s[t.id] === undefined) s[t.id] = AU.def[t.id]; }); if (AU.speeds.indexOf(s.speed) < 0) s.speed = 1; return s; }
+  function set() { var s = COY.settings.auto; if (!s) { s = COY.settings.auto = {}; } AU.toggles.forEach(function (t) { if (s[t.id] === undefined) s[t.id] = AU.def[t.id]; }); if (AU.speeds.indexOf(s.speed) < 0) s.speed = 1; delete s.bold;   /* v0.55: the switch is gone: he hunts all he sees, always */ return s; }
   g.autoSet = set;
   var au = g.auto = { on: false, open: false, state: '', why: '', said: -99, flash: 0 };
   function fresh() { if (au.blkF && au.blkF !== g.F) { plates(false, au.blkF); au.blkF = null; } au.spent = false; au.locks = false; au.prayed = 0; au.creepOf = null; au.chokeBan = au.fleeBan = au.kiteBan = -9; au.goal = null; au.crumbs = []; au.bad = {}; au.planT = -9; au.stuckT = 0; au.sx = au.sy = -99; au.kiting = false; au.windAt = -9; au.windOf = null; au.floor = g.F && g.F.id; au.lost = 0; au.done = false; au.heardAt = -99; au.backAt = 0; au.erOf = null; au.pg = null; au.outBan = -9; au.unstuck = 0; }
@@ -106,26 +89,10 @@
   function seen() { var p = g.p, out = []; g.foes.forEach(function (e) { if (!alive(e) || !g.hostile(e)) return; var d = g.dist(e, p), sees = g.canSee(e); if (cutOff(e, d)) return; if (sees || (e.aware >= 2 && !e.st.sleep && d < 2.6 && g.F.los(p.x, p.y, e.x, e.y))) { e._d = d; if (sees) { e._lx = e.x; e._ly = e.y; } out.push(e); } });   /* what he sees, and whatever is at his throat whether he sees it or not */ out.sort(function (a, b) { return a._d - b._d; }); return out; }
   function awake(e) { return !e.st.sleep; }
   function onto(e) { return e.aware >= 2 && awake(e); }
-  function shooter(e) { return e.def.ai === 'ranged' || e.def.ai === 'caster'; }
   function foeReach(e) { return (e.def.reach || 1.15) + (e.def.big ? 0.9 : 0); }
-  function myReach(e) { var wd = g.weaponDef(); return (wd.reach || 1.1) + g.skill('reach') * 0.08 + (e && e.def.big ? 0.8 : 0); }
   function bow() { var wd = g.weaponDef(); return !!((wd.ranged && g.findItem(wd.ranged)) || (wd.zap && (g.p.fp >= wd.zap.cost || g.p.d.bloodcast))); }   /* v0.28: a wand looses bolts too */
-  function mySpeed() { var p = g.p; return p.d.speed * (p.st.slow ? 0.6 : 1) * (1 - 0.35 * (p.cold || 0)); }
-  /* can he get out from under this one's blow at all? He moves for as long as the blow takes to land; it must carry him from where the
-     thing likes to stand (nearer, if it is quicker than he is and can press him) to beyond its reach. A slow man in irons with a heavy
-     club cannot do it, and does better to stand and trade. */
-  function canDodge(e) { var v = mySpeed(), rE = foeReach(e), quick = e.def.spd * (e.st.slow ? 0.5 : 1) > v * 0.98, from = quick ? rE * 0.8 : rE + AU.band[0]; return v * AU.windUp >= rE + 0.58 - from && swingT() + AU.margin < 0.98; }
-  /* v0.30: a wind-up that has not moved on for a quarter of a second is not a blow on its way (whatever is holding it, it is not him) */
-  function stale(e) { var t = g.run.time; if (e._auWv !== e.wind) { e._auWv = e.wind; e._auWt = t; return false; } return t - e._auWt > 0.25; }
-  function helpless(e) { return !!(e.st.stun || e.st.sleep || e.st.fear || e.st.held || e.st.web); }
   function name(e) { return g.an ? g.an('a ' + e.def.n) : 'a ' + e.def.n; }
-  /* how long his own swing ties him up: the weapon's time over his attack speed, as g.attack reckons it */
-  function swingT() { var p = g.p, wd = g.weaponDef(), sk = wd.ranged ? 'r_aspd' : 'm_aspd'; return Math.max(0.05, (wd.t || 0.4) / ((p.d.aspd || 1) * (1 + g.skill(sk) * 0.06)) * (p.st.haste ? 0.7 : 1) * (p.st.slow ? 1.4 : 1)) + 0.03; }
-  /* how hard a fight this is: the health they would take off him before he could put them all down */
-  function odds(list) { var p = g.p, wd = g.weaponDef(), mine = ((wd.dmg ? (wd.dmg[0] + wd.dmg[1]) / 2 : 2) + 1) / Math.max(0.3, wd.t || 0.4) * 0.75, theirs = 0, work = 0; list.forEach(function (e) { theirs += (e.def.dmg[0] + e.def.dmg[1]) / 2 * (e.dmgMul || 1) / 1.5 * 0.7; work += Math.max(1, e.hp) / mine; }); return theirs * work * (list.length > 1 ? 0.6 : 1) / Math.max(1, p.hp); }
   function spell(target, d, blood) { var p = g.p, i; if (!g.spells || !g.spells.length) return false; for (i = 0; i < g.spells.length; i++) { var sp = g.spells[i]; if (!sp || sp.tech || sp.id === 'terrify' || sp.id === 'raise') continue; if (sp.id === 'mend') { if (p.hp < p.d.maxHp * 0.5 && p.fp >= sp.fp) { if (g.cast(i)) return true; } continue; } if (!target || d > 6.5) continue; if (sp.hp && !blood) continue; if (sp.hp ? p.hp > p.d.maxHp * 0.6 : p.fp >= sp.fp) { p.ang = g.angTo(p, target); p.tgt = null; if (g.cast(i)) return true; } } if (!blood && target && d <= 6.5) return spell(target, d, 1); return false; }   /* v0.45: what is paid for in Focus first, which comes back; what is paid for in blood only when the Focus is gone. He used to open every fight by bleeding himself */
-  function hasSpell() { var p = g.p; return !!(g.spells && g.spells.some(function (sp) { return sp && !sp.tech && sp.id !== 'terrify' && sp.id !== 'raise' && sp.id !== 'mend' && !sp.hp && p.fp >= sp.fp; })); }
-
   /* a walk asked for by autoplay does not fill the log with 'You see no way to get there': it tries, and if there is no way it thinks again */
   function go(x, y, then, st) { g.noWay = g.run.time; g.wetWay = g.run.time; return g.goTo(x, y, then, st); }
   /* something he has given up on is left alone, unless it is on him: nothing that is biting him is ever ignored */
@@ -136,28 +103,11 @@
   /* a step directly away from a point, or as near to directly away as the room allows */
   function away(x, y, far) { var p = g.p, a0 = Math.atan2(p.y - y, p.x - x), turns = [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9], i; for (i = 0; i < turns.length; i++) { var a = a0 + turns[i], vx = cos(a), vy = sin(a); if (clearAt(p.x + vx * 0.55, p.y + vy * 0.55) && (!far || clearAt(p.x + vx * 1.1, p.y + vy * 1.1))) { g.moveV = { x: vx, y: vy }; p.path = null; p.tgt = null; return true; } } return false; }
   function toward(e) { var p = g.p, d = g.dist(e, p) || 1; g.moveV = { x: (e.x - p.x) / d, y: (e.y - p.y) / d }; p.path = null; p.tgt = null; }
-  function face(e) { g.p.ang = g.angTo(g.p, e); }
   function wait() { g.waiting = true; }
   /* back the way he came: the trail of where he has stood leads through doors and round corners, which is where one man can hold many */
   function crumb() { var p = g.p, c = au.crumbs, l = c[c.length - 1]; if (!l || Math.hypot(l.x - p.x, l.y - p.y) > 1.1) { c.push({ x: fl(p.x) + 0.5, y: fl(p.y) + 0.5, n: narrow(fl(p.x), fl(p.y)) }); if (c.length > 80) c.shift(); } }
   /* a narrow place: stone on both sides of him, so that nothing can come round */
   function narrow(x, y) { var F = g.F, n = F.n, w = function (ax, ay) { if (ax < 0 || ay < 0 || ax >= n || ay >= n) return true; var i = ay * n + ax; return !!(F.wall[i] || F.block[i]); }; return (w(x - 1, y) && w(x + 1, y)) || (w(x, y - 1) && w(x, y + 1)); }
-  function toChoke(list) { var p = g.p, c = au.crumbs, i, k; for (i = c.length - 1; i >= Math.max(0, c.length - 16); i--) { var q = c[i]; if (!q.n) continue; var ok = true; for (k = 0; ok && k < list.length; k++) if (Math.hypot(q.x - list[k].x, q.y - list[k].y) < Math.hypot(q.x - p.x, q.y - p.y) + 0.4) ok = false; if (!ok) continue; if (Math.hypot(q.x - p.x, q.y - p.y) < 0.4) return false; if (p.path && p.path.au === q) return true; if (go(q.x, q.y, null, 0.25)) { p.tgt = null; p.path.au = q; au.chokeTo = q; return true; } } return false; }
-  /* where to go to be away from them: of the tiles a few steps off, the one farthest from every blade, reached without passing under one.
-     Nothing better than where he stands means he is cornered, and he is told so. */
-  function fleeTile(list) { var F = g.F, n = F.n, p = g.p, sx = fl(p.x), sy = fl(p.y), R = 6, W = 2 * R + 1, mark = au.fm || (au.fm = new Uint8Array(W * W)), q = [], head = 0, best = null, bs = -1e9, k, swim = !g.canSwim || g.canSwim();
-    function dm(x, y) { var m = 99, j; for (j = 0; j < list.length; j++) { var dd = Math.hypot(x - list[j].x, y - list[j].y) - foeReach(list[j]); if (dd < m) m = dd; } return m; }
-    function pass(x, y) { if (x < 0 || y < 0 || x >= n || y >= n) return false; var i = y * n + x, dr = F.doors[i]; if (!F.seen[i] || F.wall[i] || F.block[i] || (dr && dr.state !== 'open') || (!swim && F.deep && F.deep[i]) || peril(i)) return false; return F.free(x + 0.5, y + 0.5, 0.3); }
-    if (!list.length) return null; var d0 = dm(p.x, p.y); mark.fill(0); mark[R * W + R] = 1; q.push([sx, sy, 0, d0, -1]);
-    while (head < q.length) { var c = q[head++], cx = c[0], cy = c[1], cs = c[2], cm = c[3];
-      if (cs > 0) { var sc = Math.min(cm, 6) - cs * 0.12; if (sc > bs) { bs = sc; best = c; } } if (cs >= 7) continue;
-      for (k = 0; k < 8; k++) { var nx = cx + DX[k], ny = cy + DY[k]; if (Math.abs(nx - sx) > R || Math.abs(ny - sy) > R) continue; var mi = (ny - sy + R) * W + nx - sx + R; if (mark[mi]) continue; if (!pass(nx, ny)) continue; if (k > 3 && (!pass(cx + DX[k], cy) || !pass(cx, cy + DY[k]))) continue;
-        var m = dm(nx + 0.5, ny + 0.5); if (m < 0.45 && m <= cm) continue;   /* not under a blade, unless it is the way out from under one */
-        mark[mi] = 1; q.push([nx, ny, cs + 1, m, head - 1]); } }
-    if (!best || best[3] <= d0 + 0.5) return null;
-    /* the way there is his own: the short way might run straight past the thing he is getting away from */
-    var chain = [], c2 = best; while (c2 && c2[4] >= 0) { chain.unshift(c2); c2 = q[c2[4]]; } var w = chain[Math.min(1, chain.length - 1)], w0 = chain[0]; if (w !== w0 && !(clearAt((p.x + w[0] + 0.5) / 2, (p.y + w[1] + 0.5) / 2) && w0[3] >= Math.min(0.45, d0))) w = w0;
-    return { x: best[0] + 0.5, y: best[1] + 0.5, m: best[3], wx: w[0] + 0.5, wy: w[1] + 0.5 }; }
   function retreat(list) { var p = g.p, c = au.crumbs, i, k; for (i = c.length - 1; i >= 0; i--) { var q = c[i], ok = Math.hypot(q.x - p.x, q.y - p.y) > 2.2; for (k = 0; ok && k < list.length; k++) if (Math.hypot(q.x - list[k].x, q.y - list[k].y) < Math.hypot(p.x - list[k].x, p.y - list[k].y) + 0.6) ok = false; if (ok) { c.length = i + 1; if (go(q.x, q.y, null, 0.4)) { p.tgt = null; p.path.au = 'retreat'; return true; } } } var e = list[0]; return e ? away(e.x, e.y, true) : false; }
 
   // ------------------------------------------------------------------ looking after himself
@@ -211,7 +161,8 @@
     /* v0.40: and a drink is something with a drink in it. An empty skin was 'drunk' every four seconds for the rest of the sentence, which is the stop-and-start you saw */
     if (p.water !== undefined && p.water < AU.drink) { it = sip(); if (it && g.run.time - (au.drankT || -9) > 4) { au.drankT = g.run.time; au.state = 'drinking'; g.useItem(it); return true; } }
     /* rest: only with nothing after him, only if he will not starve doing it */
-    var want = p.hp < d.maxHp * AU.restHp[s.bold ? 1 : 0] || (!s.bold && g.spells && g.spells.length && p.fp < d.maxFp * 0.4);
+    var bossAhead = g.F.jailer && !g.F.jailerSaid && g.jailerKeeper && g.jailerKeeper();
+    var want = p.hp < d.maxHp * (bossAhead ? AU.bossHp : AU.restHp) || (AU.restFp > 0 && g.spells && g.spells.some(function (sp) { return sp && !sp.tech && !sp.hp; }) && p.fp < d.maxFp * AU.restFp);   /* v0.55: and one who fights with spells rests when the Focus for them is low */
     if (want && !nearThreat(14) && !(p.nut < 150 && !p.inv.some(mealK)) && g.run.time - (au.restAt || -99) > 20) { au.restAt = g.run.time; if (g.startRest()) { au.state = 'resting'; return true; } }
     return false; }
 
@@ -220,74 +171,6 @@
     au.state = 'fighting ' + t.def.n; if (g.F.los(p.x, p.y, t.x, t.y) && spell(t, t._d)) return true;
     if (au.lt === t && Math.abs(g.run.time - au.ltT) < 1e-9) { if (++au.ltN > 120) { t._auIgn = g.run.time + 20; p.tgt = null; au.ltN = 0; return false; } } else { au.lt = t; au.ltT = g.run.time; au.ltN = 0; }
     p.tgt = t; return true; }
-
-  // ------------------------------------------------------------------ fighting, carefully
-  function careful(list) { list = list.filter(fair); var p = g.p, F = g.F, hot = list.filter(onto), cold = list.filter(function (e) { return !onto(e); }), i;
-    if (!hot.length) { /* nothing has noticed him. Sleepers are left asleep. What is awake and near is crept up on. */
-      var mark = cold.filter(function (e) { return awake(e) && !e.def.boss && !e._auSkip && !(e._auIgn > g.run.time) && e._d < 9 && F.los(p.x, p.y, e.x, e.y); })[0];
-      if (!mark) return false;
-      /* only one that is alone, that he can expect to beat, and only when he is whole: a knife in the back of one of five is not careful */
-      var company = g.foes.filter(function (e) { return e !== mark && alive(e) && g.hostile(e) && e._auS && Math.hypot((e._lx || e.x) - mark.x, (e._ly || e.y) - mark.y) < AU.company; }).length;
-      if (company || odds([mark]) > 0.7 || p.hp < p.d.maxHp * 0.6) { mark._auIgn = g.run.time + 12; return false; }
-      if (au.creepOf !== mark) { au.creepOf = mark; au.creepT = g.run.time; } if (g.run.time - au.creepT > AU.creep) { mark._auIgn = g.run.time + 30; p.tgt = null; return false; }
-      au.state = 'creeping up on ' + mark.def.n; p.sneak = !p.mount; p.tgt = mark; return true; }
-    var near = hot[0], fast = 0, close = hot.filter(function (e) { return e._d < 6; }); hot.forEach(function (e) { if (!shooter(e)) fast = Math.max(fast, e.def.spd * (e.st.slow ? 0.5 : 1)); });
-    /* v0.54: three facts every rule below is tried against. Measured over many fights, the careful man lost to the reckless one wherever he ignored them.
-       shotBy: who has a line to him and something to loose down it. Waiting, baiting and backing off are all time, and under fire time is arrows.
-       touch: the blades already at arm's length. canBreak: whether he could get clear of them at all. He is seldom much quicker than what is on him, and a man
-       who turns from a blade he cannot outpace is struck in the back for every step: he gains nothing and gives up his own blows. */
-    var T = AU.tune, shotBy = T.fire ? hot.filter(function (e) { return shooter(e) && !helpless(e) && e._d < 11 && F.los(p.x, p.y, e.x, e.y); }) : [], touch = hot.filter(function (e) { return !shooter(e) && !helpless(e) && e._d <= foeReach(e) + T.touch; }), v0 = mySpeed(),
-      canBreak = touch.every(function (e) { var ve = e.def.spd * (e.st.slow ? 0.5 : 1); return v0 > ve && (foeReach(e) + 0.4 - e._d) / (v0 - ve) < T.breakT; });   /* the time it would take to be out of its reach, at the difference between his pace and its: more than one blow's worth, and it is not worth turning his back */
-    /* Running is only worth it if it gets him somewhere: he must be clearly the quicker, and he gives it a few seconds. If they are still
-       on him after that, he turns: a cornered man who keeps running only dies tired. */
-    var canRun = mySpeed() > fast * 1.2 || near._d > 6, now = g.run.time, bad = p.hp < p.d.maxHp * AU.fleeHp || odds(close.length ? close : [near]) > (now - (au.backAt || -9) < 1 ? 1.0 : 1.25);   /* v0.30: once falling back, he does not turn about the moment the odds are a hair better */
-    if (bad && canRun && canBreak && !shotBy.length && !(au.fleeBan > now)) { if (!(au.fleeFrom > now - AU.flee[0] - 1)) au.fleeFrom = now; if (now - au.fleeFrom > AU.flee[0]) { au.fleeBan = now + AU.flee[1]; bad = false; } } else bad = false;
-    /* 1. a blow is beginning within reach of him: get out from under it */
-    var wind = null; for (i = 0; i < hot.length; i++) { var e = hot[i]; if (!shooter(e) && e.wind > 0 && !helpless(e) && !e.st.fear && !stale(e) && e._d <= foeReach(e) + 0.55 && canDodge(e)) { wind = e; break; } } if (au.outBan > g.run.time) wind = null;
-    if (wind && hot.filter(function (q) { return !shooter(q) && !helpless(q) && q._d <= foeReach(q) + 0.6; }).length >= T.crowd) wind = null;   /* v0.44: with three or more at arm's length there is always a blow beginning: stepping out from under one walks him into the next. He stands and fights. */
-    if (wind) { if (au.windOf !== wind || g.run.time - au.windAt > 1.2) { au.windOf = wind; au.windAt = g.run.time; } if (g.run.time - au.windAt >= AU.react) { if (!au.outSince || now - (au.outLast || -9) > 1) au.outSince = now; au.outLast = now; if (now - au.outSince > 3) { au.outBan = now + 4; au.outSince = null; }   /* v0.33: three seconds of nothing but stepping aside is enough: he stands and trades blows a while */
-      au.state = 'stepping out from under ' + wind.def.n; if (au.outOf === wind && now - au.outAt < 0.18 && au.outV && clearAt(p.x + au.outV.x * 0.55, p.y + au.outV.y * 0.55)) { g.moveV = { x: au.outV.x, y: au.outV.y }; p.path = null; p.tgt = null; return true; } if (away(wind.x, wind.y)) { au.outOf = wind; au.outAt = now; au.outV = { x: g.moveV.x, y: g.moveV.y }; return true; } } else { wait(); return true; } }
-    /* 2. hurt, or outmatched: go back the way he came, if he can outpace them */
-    if (bad) { au.state = p.hp < p.d.maxHp * AU.fleeHp ? 'getting out, hurt' : 'falling back: too many'; if (retreat(hot)) { au.backAt = now; return true; } au.fleeBan = now + AU.flee[1]; }
-    /* 3. with a bow or a spell: keep the distance and loose. A shot is safe if it is away before the nearest blade can be on him. If it is
-       not, and he is clearly the quicker, he opens the distance first (round them, if the room allows: not into a corner); if he cannot,
-       he does what a swordsman does, below: stays a step outside its reach, lets it swing at air, and looses while it recovers. */
-    if (bow() || hasSpell()) { var melee = hot.filter(function (e) { return !shooter(e); })[0], dn = melee ? melee._d : 99, shootD = melee ? foeReach(melee) + 0.3 + fast * swingT() : 0, unsafe = !!melee && dn < shootD, pays = !!melee && mySpeed() > fast * 1.25;
-      if (pays && !(au.kiteBan > now) && (au.kiting ? dn < shootD + AU.kite[0] : unsafe)) { if (!au.kiting) { au.kiting = true; au.kiteFrom = now; au.kiteAt = -9; au.kiteP = { x: p.x, y: p.y, t: now }; }
-        /* v0.54: opening the distance means MOVING. Backed into a corner he used to stand for three seconds 'keeping it at a distance' while it hit him. Four tenths of a second without ground gained and he turns and fights. */
-        if (now - au.kiteP.t > 0.4) { if (Math.hypot(p.x - au.kiteP.x, p.y - au.kiteP.y) < 0.2) au.kiteBan = now + 3; au.kiteP = { x: p.x, y: p.y, t: now }; }
-        if (now - au.kiteFrom > AU.kite[1]) au.kiteBan = now + swingT() + 0.25;
-        else { au.state = 'keeping ' + melee.def.n + ' at a distance'; var kw = au.kiteW; if (!kw || now - au.kiteAt > 0.2 || Math.hypot(kw.wx - p.x, kw.wy - p.y) < 0.3) { var kn = fleeTile(hot.filter(function (e) { return !shooter(e); })); if (kn && kw && Math.hypot(kw.wx - p.x, kw.wy - p.y) >= 0.3 && now - au.kiteAt < 0.6 && clearAt(kw.wx, kw.wy) && Math.cos(Math.atan2(kn.wy - p.y, kn.wx - p.x) - Math.atan2(kw.wy - p.y, kw.wx - p.x)) < 0) kn = kw;   /* v0.30: not turned about on the spot: the old line holds a little longer */ if (kn !== kw) au.kiteAt = now; kw = au.kiteW = kn; }
-          if (kw) { var kd = Math.hypot(kw.wx - p.x, kw.wy - p.y) || 1; g.moveV = { x: (kw.wx - p.x) / kd, y: (kw.wy - p.y) / kd }; p.path = null; p.tgt = null; return true; } au.kiteBan = now + 2.5; } }
-      au.kiting = false; au.kiteW = null;
-      if (!unsafe || !canDodge(melee) || melee.cd > swingT() + AU.margin) { var t = hot.filter(function (e) { return F.los(p.x, p.y, e.x, e.y); })[0] || near; au.state = 'loosing at ' + t.def.n;
-        if (F.los(p.x, p.y, t.x, t.y)) { if (spell(t, t._d)) return true; if (bow() && t._d <= 9) { face(t); p.path = null; p.tgt = null; g.attack(); wait(); return true; } } if (bow()) { p.tgt = t; return true; } } }
-    /* 4. more than one blade coming: get to a narrow place first, where they must come one at a time */
-    var blades = hot.filter(function (e) { return !shooter(e) && e._d < 8; });
-    if (au.chokeTo && p.path && p.path.au === au.chokeTo && blades.length >= 1 && now - au.chokeFrom <= AU.choke && !narrow(fl(p.x), fl(p.y))) { au.state = 'falling back to a narrow place'; return true; }   /* v0.30: begun, it is finished: not abandoned the moment one of them drops back */
-    au.chokeTo = null;
-    if (blades.length >= 2 && !narrow(fl(p.x), fl(p.y)) && !(au.chokeBan > now) && (!T.gate || (!touch.length && !shotBy.length))) { if (!(au.chokeFrom > now - AU.choke - 2)) au.chokeFrom = now; if (now - au.chokeFrom > AU.choke) au.chokeBan = now + 15; else if (toChoke(hot)) { au.state = 'falling back to a narrow place'; au.backAt = now; return true; } }
-    var held = blades.length >= 2 && narrow(fl(p.x), fl(p.y));
-    /* 5. blade to blade, one at a time */
-    var t2 = near, rE = foeReach(t2), rM = myReach(t2), d2 = t2._d, others = hot.filter(function (e) { return e !== t2 && !shooter(e) && e._d < foeReach(e) + 1.3 && e.cd < swingT() + 0.25; });
-    au.state = 'fighting ' + t2.def.n;
-    /* v0.54: a man with a spell and the Focus for it does not put it away because the thing has reached him. Once they were at arm's length he fought on with his staff alone, which is the worst weapon he has. */
-    if (T.castClose && touch.length && hasSpell() && F.los(p.x, p.y, t2.x, t2.y) && spell(t2, d2)) { au.state = 'loosing at ' + t2.def.n; return true; }
-    if (hot.filter(function (q) { return !shooter(q) && !helpless(q) && q._d <= foeReach(q) + 0.6; }).length >= AU.crowd) { p.tgt = t2; return true; }   /* v0.44: ringed by three or more, there is no opening to wait for (the ones behind are waiting for theirs): he strikes */
-    if (shotBy.length && T.fireBold) { var sh0 = shotBy[0]; t2 = touch.length ? touch[0] : near; au.state = 'fighting ' + t2.def.n; if (!touch.length && !bow() && sh0._d < T.fireGo) t2 = sh0; if (bow() && F.los(p.x, p.y, t2.x, t2.y) && t2._d <= 9 && !touch.length) { face(t2); p.path = null; p.tgt = null; g.attack(); wait(); return true; } p.tgt = t2; return true; }   /* v0.54: under fire there is no waiting for an opening: the blade at his throat first, else the nearest of them, bow or no bow */
-    if (shooter(t2) || helpless(t2) || (rM > rE + 0.75 && !bow())) { p.tgt = t2; return true; }                 /* an archer is run down; a helpless thing is struck; a longer weapon strikes first */
-    if (others.length >= 1 && !held && canRun && au.crumbs.length > 2 && !(au.fleeBan > now) && (!T.gate || (canBreak && !shotBy.length && touch.length < 2))) { au.state = 'drawing them out one at a time'; if (retreat(hot)) { au.backAt = now; return true; } }
-    if (!canDodge(t2)) { p.tgt = t2; return true; }                                                 /* no dancing to be done with this one: stand and trade */
-    var need = swingT() + AU.margin + (bow() ? 0 : Math.max(0, d2 - rM) / Math.max(0.5, mySpeed()));
-    if (t2.cd > need) { if ((bow() || d2 <= rM) && F.los(p.x, p.y, t2.x, t2.y)) { face(t2); p.path = null; p.tgt = null; g.attack(); wait(); } else toward(t2); return true; }   /* it has just struck and is recovering, and there is time: now */
-    /* otherwise keep just outside its reach, so that when it begins its blow he is one short step from safety. If there is nowhere to step, trade blows. */
-    var room = clearAt(p.x + (p.x - t2.x) / (d2 || 1) * 0.6, p.y + (p.y - t2.y) / (d2 || 1) * 0.6);
-    if (d2 < rE + AU.band[0]) { if (room && away(t2.x, t2.y)) { face(t2); return true; } p.tgt = t2; return true; }
-    if (d2 <= rE + AU.band[1] + 0.6) { face(t2); wait(); return true; }
-    /* let it come to him. But a thing that will not come (behind bars, across water, or simply not coming) is gone to, and if it cannot be got at it is left */
-    if (au.baitOf !== t2) { au.baitOf = t2; au.baitT = g.run.time; au.baitD = d2; } else if (d2 < au.baitD - 0.4) { au.baitT = g.run.time; au.baitD = d2; }
-    if (g.run.time - au.baitT > 3) { if (g.run.time - au.baitT > 7) { t2._auIgn = g.run.time + 15; au.baitOf = null; p.tgt = null; return false; } p.tgt = t2; return true; }
-    if (d2 > 7) { p.tgt = t2; return true; } face(t2); wait(); return true; }
 
   // ------------------------------------------------------------------ taking things
   function jailKit() { var F = g.F, p = g.p, LK = F.jail && F.jail.locker, C = F.jail && F.jail.c; if (!LK || LK.open || !C) return false; if (p.x > C.x && p.y > C.y && p.x < C.x + C.w && p.y < C.y + C.h) return false; if (nearThreat(6)) return false;
@@ -489,12 +372,10 @@
   function kept(k) { var F = g.F, ex = F.exit; return ex && !ex.open && ex.lock === 'key' && ex.key === k && ex.found !== false && F.seen[fl(ex.y) * F.n + fl(ex.x)] ? 1 : 0; }
   function spare(k) { return keyCount(k) - (k === 'cellkey' ? kept(k) : 0) > 0; }
   /* locked doors wait until there is nothing else left to look at (au.locks): what is behind them may not be worth the key */
-  function canOpen(d) { var s = set(); if (d.gaoler) return d.state !== 'open' && (d._auTry || 0) < 40;   /* v0.41: the Gaol Master's door comes down, however long it takes */ if (!d.found || (d._auTry || 0) > 4) return false; if (d.imp) return (d._auTry || 0) < 2; if (d.state === 'closed') return true; if (d.state === 'locked') return !!s.keys && !!au.locks && !!((d.key && spare(d.key)) || g.findItem('lockpick') || g.findItem('skeletonkey')); return false; }
+  function canOpen(d) { var s = set(); if (d.jailer) return d.state !== 'open' && (d._auTry || 0) < 40;   /* v0.41: the Jail Master's door comes down, however long it takes */ if (!d.found || (d._auTry || 0) > 4) return false; if (d.imp) return (d._auTry || 0) < 2; if (d.state === 'closed') return true; if (d.state === 'locked') return !!s.keys && !!au.locks && !!((d.key && spare(d.key)) || g.findItem('lockpick') || g.findItem('skeletonkey')); return false; }
   var DX = [1, -1, 0, 0, 1, 1, -1, -1], DY = [0, 0, 1, -1, 1, -1, 1, -1];
-  /* careful: where things lie or stand that have not noticed him, he goes round, if there is a way round */
-  function shyOf() { var out = [], p = g.p; if (set().bold) return out; g.foes.forEach(function (e) { if (alive(e) && g.hostile(e) && e._auS && !onto(e) && e._lx !== undefined && Math.hypot(e._lx - p.x, e._ly - p.y) > AU.shy + 0.5) out.push(e); }); return out; }
-  function plan() { var shy = shyOf(), r = shy.length ? search(shy) : null; r = r || search(null); if (!r && !au.locks && set().keys) { au.locks = true; r = search(null); } return r; }
-  function search(shy) { var F = g.F, n = F.n, N = n * n, p = g.p, sn = F.seen, swim = !g.canSwim || g.canSwim(), R2 = AU.shy * AU.shy, k2;
+  function plan() { var r = search(); if (!r && !au.locks && set().keys) { au.locks = true; r = search(); } return r; }
+  function search() { var F = g.F, n = F.n, N = n * n, p = g.p, sn = F.seen, swim = !g.canSwim || g.canSwim();
     if (!au.dist || au.dist.length !== N) { au.dist = new Int16Array(N); au.q = new Int32Array(N); }
     var dist = au.dist, q = au.q, head = 0, tail = 0, s0 = fl(p.y) * n + fl(p.x), best = null, bc = 1e9, d, k;
     function shut(x, y) { if (x < 0 || y < 0 || x >= n || y >= n) return true; var i = y * n + x, dr = F.doors[i]; return !!(F.wall[i] || F.block[i] || (dr && dr.state !== 'open')); }
@@ -504,15 +385,14 @@
       for (d = 0; d < 8; d++) { var nx = cx + DX[d], ny = cy + DY[d]; if (nx < 0 || ny < 0 || nx >= n || ny >= n) continue; var i = ny * n + nx; if (dist[i] !== -1 || !sn[i] || F.wall[i]) continue; var dr = F.doors[i];
         if (dr && dr.state !== 'open') { if (d < 4 && !au.bad[i] && canOpen(dr) && cd + 2 < bc) { bc = cd + 2; best = { x: cx + 0.5, y: cy + 0.5, i: c, door: dr, di: i }; } continue; }
         if (F.block[i]) continue; if (!swim && F.deep && F.deep[i]) continue; if (peril(i)) continue;
-        if (shy) { var near2 = false; for (k2 = 0; k2 < shy.length; k2++) { var ddx = nx + 0.5 - shy[k2]._lx, ddy = ny + 0.5 - shy[k2]._ly; if (ddx * ddx + ddy * ddy < R2) { near2 = true; break; } } if (near2) continue; }
         if (d > 3 && (shut(cx + DX[d], cy) || shut(cx, cy + DY[d]))) continue;
         dist[i] = cd + 1; q[tail++] = i; } }
     return best; }
   function explore() { var p = g.p, F = g.F, gl = au.goal;
     if (gl && gl.F === F) {
       if (gl.door) { if (gl.door.state === 'open' || F.doors[gl.di] !== gl.door) gl = au.goal = null;   /* open, or no longer there at all: cleared away, or broken down */
-        else if ((gl.door._auTry || 0) > (gl.door.gaoler ? 40 : 6)) { au.bad[gl.di] = 1; gl = au.goal = null; }
-        else if (Math.hypot(gl.door.x + 0.5 - p.x, gl.door.y + 0.5 - p.y) < 1.5) { p.path = null; gl.door._auTry = (gl.door._auTry || 0) + 1; au.state = gl.door.gaoler ? 'breaking down the door' : gl.door.imp ? 'clearing the way' : gl.door.state === 'locked' ? 'working at a lock' : 'opening a door'; if (!g.useDoor(gl.door) && !p.act) { if (gl.door._auTry > 2) au.bad[gl.di] = 1; au.goal = null; } return true; } }
+        else if ((gl.door._auTry || 0) > (gl.door.jailer ? 40 : 6)) { au.bad[gl.di] = 1; gl = au.goal = null; }
+        else if (Math.hypot(gl.door.x + 0.5 - p.x, gl.door.y + 0.5 - p.y) < 1.5) { p.path = null; gl.door._auTry = (gl.door._auTry || 0) + 1; au.state = gl.door.jailer ? 'breaking down the door' : gl.door.imp ? 'clearing the way' : gl.door.state === 'locked' ? 'working at a lock' : 'opening a door'; if (!g.useDoor(gl.door) && !p.act) { if (gl.door._auTry > 2) au.bad[gl.di] = 1; au.goal = null; } return true; } }
       else if (F.seen[gl.edge] || Math.hypot(gl.x - p.x, gl.y - p.y) < 0.45) { if (!F.seen[gl.edge]) au.bad[gl.i] = 1; gl = au.goal = null; }   /* reached, and still cannot see past it: there is nothing there to see */
       if (gl && p.path && p.path.au === gl) { au.state = gl.door ? 'going to a door' : 'exploring'; return true; } }
     if (au.spent) return false;                         /* he has given this level up: what is left of it he cannot get to */
@@ -552,16 +432,15 @@
     if (ex.lock === 'lever') { var lv = F.objs.filter(function (q) { return q.type === 'lever' && q.portal === ex; })[0] || F.objs.filter(function (q) { return q.type === 'lever'; })[0]; if (lv && sees(lv) && (lv._auTry || 0) < 4) return goUse(lv, 1.5, function () { g.useObj(lv); return true; }, 'going to the lever') || no('the lever cannot be reached.'); return no('the way on is bolted, and its lever has not been found.'); }
     if (ex.lock === 'boss') { var b = g.foes.filter(function (e) { return alive(e) && e.def.boss; })[0]; if (!b) { if ((ex._auTry || 0) > 6) return no('the way on is barred, and nothing here seems to hold it.'); return take(ex, 'taking the way on') || no('there is no way to reach the way on.'); }
       if (!(b._auS || g.canSee(b))) return no('the way on is barred while ' + b.def.n + ' lives, and it has not been found.');
-      if (!s.bold && !F._auBoss) { F._auBoss = 1; return stop('the way on is held by ' + b.def.n + '. Begin again to go and fight.', true); }
       au.state = 'going to fight ' + b.def.n; if (g.canSee(b) && g.dist(b, p) < 9) { b._auSkip = 0; b._auIgn = 0; p.tgt = b; return true; } if (p.path && p.path.au === b) return true; if (go(b._lx || b.x, b._ly || b.y, null, 2)) { p.path.au = b; return true; } return no('there is no way to reach ' + b.def.n + '.'); }
     if (ex.lock === 'secret') return no('the way on is hidden. Search (N) near it.');
     if (ex.lock === 'worn') return take(ex, 'breaking the old lock on the way on') || no('there is no way to reach the way on.');   /* v0.32 */
     var key = ex.lock === 'key' ? ex.key : ex.lock === 'pick' ? null : ex.lock, have = (key && g.findItem(key)) || g.findItem('lockpick') || g.findItem('skeletonkey');
     /* v0.41: the key he needs, lying where he can see it, is picked up whatever the switches say */
-    if (key && !g.findItem(key)) { var kq = F.items.filter(function (q) { return q.it && q.it.k === key && sees(q) && !q._auNoKey; })[0]; if (kq) { au.state = 'picking up the key'; if (g.dist(kq, p) < (kq._auFar ? 1.6 : 0.9)) { p.path = null; kq._auK = (kq._auK || 0) + 1; if (kq._auK > 3) kq._auNoKey = 1; if (p.inv.length >= 30 && key !== (D.GAOLER && D.GAOLER.key)) { var lowK = p.inv.filter(function (q) { return !g.slotOf(q) && idef(q).cls !== 'key'; }).sort(function (a, b) { return keepV(a) - keepV(b); })[0]; if (lowK) dropIt(lowK, 'to make room for the key'); } /* the key itself is taken, not whatever lies nearest: what he wore lies beside it */ var ki = F.items.indexOf(kq); if (ki >= 0 && p.inv.length < 30 || key === (D.GAOLER && D.GAOLER.key)) { if (ki >= 0) F.items.splice(ki, 1); g.give(kq.it, true); g.log('You take the ' + g.itemName(kq.it) + '.', '#ffd060'); if (A.sfx) A.sfx('pickup'); } return true; } if (p.path && p.path.au === kq) return true; if (go(kq.x, kq.y, null, 0.5)) { p.path.au = kq; return true; } /* it lies where he cannot stand: he stands beside it and reaches */ for (var ka = 0; ka < 8; ka++) { var kx = kq.x + cos(ka * 0.7854) * 0.95, ky = kq.y + sin(ka * 0.7854) * 0.95; if (F.free(kx, ky, 0.3) && go(kx, ky, null, 0.25)) { kq._auFar = 1; p.path.au = kq; return true; } } kq._auNoKey = 1; } }
-    if (D.GAOLER && ex.lock === D.GAOLER.key && !g.findItem(key)) { var kp = g.gaolerKeeper && g.gaolerKeeper(), ld = g.gaolerDoor && g.gaolerDoor();   /* no pick opens it: the man who has the key is gone to */
+    if (key && !g.findItem(key)) { var kq = F.items.filter(function (q) { return q.it && q.it.k === key && sees(q) && !q._auNoKey; })[0]; if (kq) { au.state = 'picking up the key'; if (g.dist(kq, p) < (kq._auFar ? 1.6 : 0.9)) { p.path = null; kq._auK = (kq._auK || 0) + 1; if (kq._auK > 3) kq._auNoKey = 1; if (p.inv.length >= 30 && key !== (D.JAILER && D.JAILER.key)) { var lowK = p.inv.filter(function (q) { return !g.slotOf(q) && idef(q).cls !== 'key'; }).sort(function (a, b) { return keepV(a) - keepV(b); })[0]; if (lowK) dropIt(lowK, 'to make room for the key'); } /* the key itself is taken, not whatever lies nearest: what he wore lies beside it */ var ki = F.items.indexOf(kq); if (ki >= 0 && p.inv.length < 30 || key === (D.JAILER && D.JAILER.key)) { if (ki >= 0) F.items.splice(ki, 1); g.give(kq.it, true); g.log('You take the ' + g.itemName(kq.it) + '.', '#ffd060'); if (A.sfx) A.sfx('pickup'); } return true; } if (p.path && p.path.au === kq) return true; if (go(kq.x, kq.y, null, 0.5)) { p.path.au = kq; return true; } /* it lies where he cannot stand: he stands beside it and reaches */ for (var ka = 0; ka < 8; ka++) { var kx = kq.x + cos(ka * 0.7854) * 0.95, ky = kq.y + sin(ka * 0.7854) * 0.95; if (F.free(kx, ky, 0.3) && go(kx, ky, null, 0.25)) { kq._auFar = 1; p.path.au = kq; return true; } } kq._auNoKey = 1; } }
+    if (D.JAILER && ex.lock === D.JAILER.key && !g.findItem(key)) { var kp = g.jailerKeeper && g.jailerKeeper(), ld = g.jailerDoor && g.jailerDoor();   /* no pick opens it: the man who has the key is gone to */
       if (kp && (!ld || ld.state === 'open')) { au.state = 'going to fight ' + kp.def.n; kp._auSkip = 0; kp._auIgn = 0; if (g.canSee(kp) && g.dist(kp, p) < 9) { p.tgt = kp; return true; } if (p.path && p.path.au === kp) return true; if (go(kp.x, kp.y, null, 2)) { p.path.au = kp; return true; } }
-      return no('the ladder wants the Gaol Master\u2019s key.'); }
+      return no('the ladder wants the Jail Master\u2019s key.'); }
     if (!s.keys) return no('the way on is locked, and autoplay is not to use keys.'); if (!have && final && key && hunt()) return true; if (!have) return no('the way on is locked' + (key && D.ITEMS[key] ? ': it wants the ' + D.ITEMS[key].n + '.' : ', and there is nothing to pick it with.'));
     if ((ex._auTry || 0) > 8) return no('the lock on the way on will not give.');
     return take(ex, 'working at the lock on the way on') || no('there is no way to reach the way on.'); }
@@ -619,10 +498,7 @@
     /* something that has not noticed him lies or stands in the only way through: it is struck where it is */
     var inWay = list.filter(function (e) { return e._auWay && !onto(e) && e._d < 3; })[0]; if (inWay) { au.state = 'striking what bars the way'; p.tgt = inWay; return true; }
     if (s.band && parley(list)) return;   /* v0.30 */
-    if (list.length && (s.bold ? bold(list) : careful(list))) return;
-    /* v0.30: having just stepped back out of their sight, he waits for them where he is: he does not walk straight back into view, see
-       them, step back, and so on, turning on the spot like a man who cannot make up his mind */
-    if (!s.bold && au.backAt && g.run.time - au.backAt < AU.hold && !(au.holdBan > g.run.time)) { if (!au.holdFrom || g.run.time - au.holdFrom > AU.hold + 1) { au.holdFrom = g.run.time; if ((au.holds = (au.holds || 0) + 1) > 6) { au.holdBan = g.run.time + 40; au.holds = 0; } } p.tgt = null; p.path = null; g.moveV = null; au.state = 'holding his ground'; wait(); return; }
+    if (list.length && bold(list)) return;   /* v0.55: there is one way of fighting now. The careful one (dodging, kiting, falling back) is gone: over whole sentences it got no further than this, and often less far */
     p.tgt = null;
     /* fallen stone or a barricade across the way he is walking: he has come to a stop against it, and sets to work */
     if (p.path && g.run.time - (au.mvT || 0) > 0.8) { var bw = blockedBy(); if (bw && (bw._auTry = (bw._auTry || 0) + 1) < 5) { au.state = 'clearing the way'; if (g.useDoor(bw)) return; }
@@ -719,7 +595,6 @@
       if (au.on && (UI.clicked || UI.rclicked) && UI.my > 24 && UI.my < g.HUD_Y && !overPanel()) { g.autoplay(false); g.log('You take him back. (' + AU.resume.toUpperCase() + ' sends him on again.)', '#e8c66a'); } }
     return kt0.apply(g, arguments); };
   function tick(ctx, x, y, on, hot) { ctx.fillStyle = '#0b0a0c'; ctx.fillRect(x, y, 13, 13); ctx.strokeStyle = hot ? '#e8c66a' : '#6a5a3a'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, 12, 12); if (on) { ctx.strokeStyle = '#ffd878'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x + 3, y + 6.8); ctx.lineTo(x + 5.6, y + 9.6); ctx.lineTo(x + 10.2, y + 3.4); ctx.stroke(); ctx.lineCap = 'butt'; } }
-  function cog(ctx, cx, cy, r, a, colr) { var i; ctx.strokeStyle = colr; ctx.lineWidth = r > 6 ? 2.2 : 1.6; ctx.beginPath(); ctx.arc(cx, cy, r * 0.55, 0, 6.2832); ctx.stroke(); ctx.lineWidth = r > 6 ? 2.6 : 1.8; ctx.beginPath(); for (i = 0; i < 8; i++) { var t = a + i * 0.7854; ctx.moveTo(cx + cos(t) * r * 0.62, cy + sin(t) * r * 0.62); ctx.lineTo(cx + cos(t) * r, cy + sin(t) * r); } ctx.stroke(); ctx.fillStyle = colr; ctx.beginPath(); ctx.arc(cx, cy, r * 0.18, 0, 6.2832); ctx.fill(); }
   function slab(ctx, b, hot, lit, warm) { var gr = ctx.createLinearGradient(0, b.y, 0, b.y + b.h); gr.addColorStop(0, warm ? (hot ? '#6a2a1c' : '#54221a') : lit ? '#4a3a1c' : hot ? '#3a3428' : '#26221c'); gr.addColorStop(1, warm ? '#2c120e' : '#141210'); ctx.fillStyle = gr; ctx.fillRect(b.x, b.y, b.w, b.h);
     ctx.strokeStyle = lit || hot ? '#c8a050' : '#5a4a30'; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1); ctx.strokeStyle = 'rgba(255,230,170,0.08)'; ctx.beginPath(); ctx.moveTo(b.x + 2, b.y + 1.5); ctx.lineTo(b.x + b.w - 2, b.y + 1.5); ctx.stroke(); }
   function band0() { var p = g.p; return p ? g.allies.filter(function (a) { return !a.dead && a !== p.mount && a.life > 1e8; }).length : 0; }

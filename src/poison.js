@@ -1,6 +1,6 @@
 /* CRIMES OF YORE — poison where poison is kept (v0.40).
    Venom for a blade came from two places: a vial among the loot now and then, and the Widow, who laces a blade with one of four
-   venoms for a price. A gaol and a torturer's rooms are where such things are actually kept. So:
+   venoms for a price. A jail and a torturer's rooms are where such things are actually kept. So:
 
    1. The four venoms can be carried. Each is a vial you draw a blade through: crippling, numbing, festering, deadly. They do what the
       Widow's lacing does, for fewer blows (D.POISON.blows against her D.LACE.blows).

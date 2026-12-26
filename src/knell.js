@@ -1,7 +1,7 @@
 /* CRIMES OF YORE: v0.29. The knell. The last arcade sounds, gone: no more square-wave arpeggios for a level, beeps for a button, or
    rising blips for a spell. Everything is still made here from oscillators and noise, but now it sounds like what it stands for.
 
-   A LEVEL is a bronze bell tolled once in a stone hall, and a choir that is not there drawing breath. The same toll the gaol rings at the start.
+   A LEVEL is a bronze bell tolled once in a stone hall, and a choir that is not there drawing breath. The same toll the jail rings at the start.
    A SKILL that rises sounds like its trade: steel drawn and ringing for the blade, a bowstring for the bow, lock tumblers for the thief's
    hands, coins for the dealer, a line and a splash for the angler, and for each school of magic its own element: fire breathing, ice
    cracking, a storm's crack, stone grinding, a whisper in the dark, a heartbeat, a hymn. A small bell under each says: you grew.

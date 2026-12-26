@@ -2,7 +2,7 @@
 
    A built floor is made of rooms, and each room now IS something: a guardroom, a turnkey's office, a store, a charnel room, a question
    chamber, a mess, a bunkroom, a still room, a wine cellar, a smithy, a bedchamber. Each zone has its own list (a recipe book), drawn from
-   what such places really held: a medieval gaol had a guardroom by the stair, a store for the irons, a room for the dead; a great house had
+   what such places really held: a medieval jail had a guardroom by the stair, a store for the irons, a room for the dead; a great house had
    a buttery, a pantry and a larder below and chambers above. Furniture stands where furniture stands, against the walls, with the middle
    of the room left to walk in. Nothing is placed that cuts a room off: the floor is checked afterwards, and a room that would be is cleared.
    Caves and open ground get no furniture at all, only what the things module allows there (a shelter of rags).
@@ -54,9 +54,9 @@
     writingdesk: [function (b, c) { var f = K.face(c, 0); bx(b, f, -0.4, 0.66, -0.26, 0.4, 0.72, 0.26, WOOD); bx(b, f, -0.4, 0.72, -0.26, 0.4, 0.9, -0.18, DWOOD); legs(b, f, -0.36, -0.22, 0.36, 0.22, 0.66); bx(b, f, -0.2, 0.72, -0.08, 0.14, 0.726, 0.16, M([226, 212, 170])); cp(b, f, [0.26, 0.72, 0.05], [0.26, 0.8, 0.05], 0.03, 0.025, BLACK); cp(b, f, [0.26, 0.8, 0.05], [0.32, 1.0, 0.0], 0.004, 0.002, LINEN); }, { solid: 1 }],
     drain: [function (b, c) { var f = K.face(c, 0), i; bx(b, f, -0.3, 0, -0.3, 0.3, 0.012, 0.3, M([40, 40, 46], 0.4, 14)); for (i = 0; i < 5; i++) bx(b, f, -0.26, 0.012, -0.24 + i * 0.11, 0.26, 0.02, -0.2 + i * 0.11, IRON); }, { flat: 0.6 }],
     hangcage: [function (b, c) { var f = K.face(c, 0), i; cp(b, f, [0, 2.0, 0], [0, 1.5, 0], 0.01, 0.01, IRON); for (i = 0; i < 8; i++) { var a = i / 8 * 6.283; cp(b, f, [cos(a) * 0.2, 0.7, sin(a) * 0.2], [cos(a) * 0.2, 1.4, sin(a) * 0.2], 0.01, 0.01, IRON); cp(b, f, [cos(a) * 0.2, 1.4, sin(a) * 0.2], [0, 1.5, 0], 0.01, 0.01, IRON); } cp(b, f, [0, 0.7, 0], [0, 0.72, 0], 0.21, 0.21, IRON); R3.ball(b, f, [0, 0.9, 0], 0.1, 0.16, 0.1, M([200, 190, 160], 0.2, 10)); }, { tall: 1 }] };
-  // ---- five palettes: the same bench is rough oak and iron in the gaol, mahogany and gilt upstairs, pale ash in the laboratory
+  // ---- five palettes: the same bench is rough oak and iron in the jail, mahogany and gilt upstairs, pale ash in the laboratory
   var PAL = D.ROOMS.palettes = [
-    { n: 'gaol', wood: [110, 76, 44], dwood: [58, 40, 30], cloth: [96, 70, 60], red: [120, 24, 30], linen: [206, 196, 170], metal: [60, 62, 72], brass: [176, 140, 60] },
+    { n: 'jail', wood: [110, 76, 44], dwood: [58, 40, 30], cloth: [96, 70, 60], red: [120, 24, 30], linen: [206, 196, 170], metal: [60, 62, 72], brass: [176, 140, 60] },
     { n: 'fine', wood: [140, 62, 44], dwood: [84, 30, 26], cloth: [110, 30, 60], red: [150, 20, 40], linen: [232, 226, 214], metal: [150, 124, 60], brass: [214, 176, 80] },
     { n: 'laboratory', wood: [176, 158, 120], dwood: [120, 104, 78], cloth: [70, 100, 90], red: [60, 110, 90], linen: [220, 224, 214], metal: [130, 110, 60], brass: [196, 160, 70] },
     { n: 'works', wood: [150, 118, 72], dwood: [96, 72, 44], cloth: [120, 100, 70], red: [140, 80, 30], linen: [190, 176, 140], metal: [50, 50, 56], brass: [120, 100, 60] },

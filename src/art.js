@@ -8,7 +8,7 @@
 
   // style: wall kind, wall colour, floor colour, floor top colour, decor [prop, per-100-tiles, where], light prop
   Art.STYLE = {
-    gaol: { wall: 'brick', wc: [70, 68, 82], fc: [56, 54, 64], decor: [['chains', 6, 'wall'], ['window', 3, 'wall'], ['bones', 5, 'floor'], ['crate', 2, 'floor']], light: 'torch', lightGap: 16 },
+    jail: { wall: 'brick', wc: [70, 68, 82], fc: [56, 54, 64], decor: [['chains', 6, 'wall'], ['window', 3, 'wall'], ['bones', 5, 'floor'], ['crate', 2, 'floor']], light: 'torch', lightGap: 16 },
     wood: { wall: 'plank', wc: [92, 66, 42], fc: [74, 52, 34], decor: [['shelf', 6, 'floor'], ['crate', 9, 'floor'], ['barrel', 8, 'floor'], ['cask', 4, 'floor']], light: 'torch', lightGap: 20 },
     tunnel: { wall: 'dirt', wc: [70, 54, 40], fc: [56, 42, 32], decor: [['roots', 10, 'ceil'], ['mushroom', 5, 'floor'], ['bones', 4, 'floor'], ['rock', 4, 'floor']], light: null },
     pit: { wall: 'rock', wc: [88, 76, 64], fc: [70, 60, 50], decor: [['scaffold', 5, 'floor'], ['cart', 3, 'floor'], ['rock', 8, 'floor'], ['crate', 3, 'floor']], light: 'torch', lightGap: 18 },

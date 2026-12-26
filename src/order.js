@@ -37,8 +37,8 @@
     'Three steps: to knock, to carry, to keep. Nobody has found a fourth. Several have looked. Their names are cut on the stair, face down.',
     'The key with no teeth opens nothing a hand has locked. It was not made for those doors.',
     'The turnkeys scratch a word in the dust against rats. It is a splinter of ours, said wrong. It still works. That should tell you something about the whole of it.',
-    'The Overseer is not of us. No Gaol Master ever was. The Executioner knocked once, long ago, and was not answered. It is why he hates a door.',
-    'This is not a gaol with a stone under it. It is a stone with a gaol built over it, to keep hands off. What they call the First Prisoner was never sentenced. It was posted.'
+    'The Overseer is not of us. No Jail Master ever was. The Executioner knocked once, long ago, and was not answered. It is why he hates a door.',
+    'This is not a jail with a stone under it. It is a stone with a jail built over it, to keep hands off. What they call the First Prisoner was never sentenced. It was posted.'
   ];
   O.before = { human: 'A turnkey, two floors down. I still am, on the days I am not this.', humanf: 'A magistrate\u2019s wife. He sentences them. I decide which of them knock.', orc: 'Paid in meat, like the rest of mine. Here I am paid in being asked.', dwarf: 'I cut stone. Then I was shown which stone.',
     elf: 'Older than this keep. I watched them lay it. I did not understand what I was watching.', elff: 'I sang at the laying of the first course. I have forgotten the song, and so I am let stay.', darkelf: 'I was sent to kill the Elder of a lodge. I knocked instead.', faun: 'A piper. They heard me through the wall and opened a door I had not seen.',
@@ -178,7 +178,7 @@
           if (b.k !== 'letter') o.push({ l: 'Give the task back', f: function () { S.bid = null; return 'Then it was not yours to do. It is not counted for you, or against you.'; } }); }
         else if (C.offer) { C.offer.forEach(function (q) { o.push({ l: q.k === 'tithe' ? 'Lay ' + q.gold + ' gold on the stone' : LABEL[q.k], f: function () { C.offer = null; return accept(q); } }); }); o.push({ l: 'Not now', f: function () { C.offer = null; return 'The square will be here.'; } }); }
         else { o.push({ l: S.deg >= 1 ? 'Knock again (ask what is asked of you)' : 'Knock (ask what is asked of you)', off: S.deg === 2 && S.done >= O.need[2], f: function () { C.offer = offers(C); return S.done ? 'Two things want doing. One of them is yours, if you take it.' : 'Nobody is let in. A stranger is set a task, and if it is done he is not a stranger. Two things want doing. Choose.'; } });
-          o.push({ l: 'Ask what this place is', f: function () { return 'A lodge. There is one wherever the keep has a wall older than the keep. We were here before the gaolers and we will be here after. That is what a stranger is told.'; } });
+          o.push({ l: 'Ask what this place is', f: function () { return 'A lodge. There is one wherever the keep has a wall older than the keep. We were here before the jailers and we will be here after. That is what a stranger is told.'; } });
           o.push({ l: 'Ask what is below', f: function () { return S.deg >= O.lower ? 'The lower room. It is yours to go down to. Ask the Elder what you want answered.' : 'The lower room. It is for those who have carried. Go down unasked and you will not come up. That is not a threat. It is the rule, and it is older than I am.'; } }); }
         if (g.findItem('lodgetoken') && S.tokens < 2 && o.length < 5) o.push({ l: 'Lay a token of bone on the stone', f: function () { return token(e); } });
         if (S.deg >= 1 && !signetOn() && o.length < 5) { var fee = tithe(); o.push({ l: 'Ask for another signet (' + fee + ' gold)', off: g.p.gold < fee, f: function () { g.p.gold -= fee; signet(S.deg); return 'A ring is not lost. It is left somewhere. This one is counted, and so is the last.'; } }); }

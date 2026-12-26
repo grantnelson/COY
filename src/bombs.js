@@ -7,7 +7,7 @@
    Time holds unless you act, and a fuse is part of the world: a lit bomb burns only while you do something.
 
    FIRE AND POWDER. Burn with powder in your pack and each second there is a chance one of them goes off where you stand.
-   A creature carrying one (some goblins do, a few gaolers) that is set alight may go up with it. A bomb lying on the floor, or
+   A creature carrying one (some goblins do, a few jailers) that is set alight may go up with it. A bomb lying on the floor, or
    in a crate, that is caught in a burst or in fire may go too.
 
    WHERE THEY ARE. In furniture that would hold such a thing (D.BOMBS.furn), told by where the furniture stands, so a crate
@@ -27,7 +27,7 @@
   var BM = D.BOMBS = {
     range: [5.5, 0.15, 8.5], speed: 9, self: 0.8, ally: 0.8, edge: 0.5, tier: 0.06, pierce: 0.5,
     cook: 0.05, carrierCook: 0.22, heat: 0.5, heatBlast: 0.3, chain: 0.3, dud: 0.3, blessed: 1.25, breakR: 0.7,
-    furn: { crate: 0.03, barrel: 0.03, weaponbarrel: 0.04, footlocker: 0.05, strongbox: 0.06, cabinet: 0.02, cabinetopen: 0.02, sacks: 0.02, toolrack: 0.12, workbench: 0.14, tooltable: 0.12, contraband: 0.25, gaolerdesk: 0.1 },
+    furn: { crate: 0.03, barrel: 0.03, weaponbarrel: 0.04, footlocker: 0.05, strongbox: 0.06, cabinet: 0.02, cabinetopen: 0.02, sacks: 0.02, toolrack: 0.12, workbench: 0.14, tooltable: 0.12, contraband: 0.25, jailerdesk: 0.1 },
     zone: [[/^(workshop|encamp)/, 2], [/^(passage|pit|chamber|pitch|canyon|den|lab)/, 1.4]],
     carry: [[/goblin/, 0.07], [/guard|human/, 0.012]],
     auto: { n: 3, two: 0.6, safe: 1.2, every: 2.5 },
@@ -55,7 +55,7 @@
     }
   };
   var KN = BM.kinds, IDS = Object.keys(KN);
-  var FURN = { crate: 'crate', barrel: 'barrel', weaponbarrel: 'barrel', footlocker: 'foot locker', strongbox: 'strongbox', cabinet: 'cabinet', cabinetopen: 'cabinet', sacks: 'sacks', toolrack: 'tool rack', workbench: 'workbench', tooltable: 'tool table', contraband: 'hidden cache', gaolerdesk: 'desk' };
+  var FURN = { crate: 'crate', barrel: 'barrel', weaponbarrel: 'barrel', footlocker: 'foot locker', strongbox: 'strongbox', cabinet: 'cabinet', cabinetopen: 'cabinet', sacks: 'sacks', toolrack: 'tool rack', workbench: 'workbench', tooltable: 'tool table', contraband: 'hidden cache', jailerdesk: 'desk' };
   IDS.forEach(function (k) { KN[k].id = k; });
   function tal(id) { return g.tal ? g.tal(id) : 0; }
   function fx(n) { try { if (A.fx) A.fx(n); } catch (e) { /* quiet */ } }
@@ -98,7 +98,7 @@
   function fall(d, r) { return 1 - (1 - BM.edge) * Math.max(0, Math.min(1, d / r)); }
   function breakProp(pr) { var F = g.F; if (!pr || pr.broken || !pr.breakable) return false; pr.broken = true; F.block[fl(pr.y) * F.n + fl(pr.x)] = 0; g.burst(pr.x, pr.y, '#a07840', 10); if (pr.loot) { if (g.rng() < D.LOOT.cut) g.dropAt(g.randItem(), pr.x, pr.y); } else if (g.rng() < 0.2) F.gold.push({ x: pr.x, y: pr.y, v: g.rng.int(2, 8 + (F.tier || 0) * 2) }); return true; }
   function breach(x, y, r, dmg) { var F = g.F, k, n = 0; for (k in F.doors) { var d = F.doors[k]; if (d.state === 'open' || d.secret || d.state === 'secret' || Math.hypot(d.x + 0.5 - x, d.y + 0.5 - y) > r) continue;
-      if (d.gaoler) { d.hp = (d.hp === undefined ? (D.GAOLER ? D.GAOLER.doorHp : 30) : d.hp) - dmg * 1.5; if (d.hp <= 0 && g.gaolerDoorFalls) { g.gaolerDoorFalls(d); n++; } continue; }
+      if (d.jailer) { d.hp = (d.hp === undefined ? (D.JAILER ? D.JAILER.doorHp : 30) : d.hp) - dmg * 1.5; if (d.hp <= 0 && g.jailerDoorFalls) { g.jailerDoorFalls(d); n++; } continue; }
       d.state = 'open'; d.broken = 1; n++; g.burst(d.x + 0.5, d.y + 0.5, '#a07840', 14); }
     if (n) { if (g.look) g.look(); if (g.fieldT !== undefined) g.fieldT = 0; g.log(n > 1 ? 'The doors go in.' : 'The door goes in.', '#ffd060'); } return n; }
   g.explode = function (x, y, K, o) { o = o || {}; var F = g.F, p = g.p, mine = o.by === 'hero', tier = F.tier || 0, mult = (1 + tier * BM.tier) * (o.mult || 1) * (o.buc > 0 ? BM.blessed : 1) * (mine ? [1, 1.12, 1.24, 1.36][tal('sapper')] : 1), r = K.r, base = K.dmg ? (K.dmg[0] + g.rng() * (K.dmg[1] - K.dmg[0])) * mult : 0, dt = K.dt || 'phys', demo = mine ? tal('demolition') : 0, nail = mine ? [0, 0.25, 0.5, 0.75][tal('nailsglass')] : 0, hitN = 0, killN = 0, seen = F.sees ? F.sees(x, y) : true;

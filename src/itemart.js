@@ -106,7 +106,7 @@
       case 'book': sc = 1.8; fn = function (b, f) { book(b, f, h, name); }; break;
       case 'rune': sc = 2.0; fn = function (b, f) { rune(b, f, { rune_burning: [255, 130, 40], rune_frozen: [120, 220, 255], rune_shocking: [255, 240, 110], rune_toxic: [130, 240, 90] }[k] || [200, 160, 255]); }; break;
       case 'gem': sc = 2.4; fn = function (b, f) { gem(b, f, /ruby|_r/.test(k) ? [220, 30, 50] : /sapphire|_b/.test(k) ? [40, 80, 230] : /emerald|_g/.test(k) ? [30, 190, 90] : [230, 236, 250]); }; break;
-      case 'key': sc = 2.1; fn = function (b, f) { key(b, f, k === 'royalkey' ? GOLD : k === 'vaultkey' ? M([110, 130, 170], 0.9, 40) : k === 'gatekey' ? BRONZE : k === 'gaolkey' ? DSTEEL : IRON, k === 'royalkey' ? [220, 30, 50] : null, k === 'gaolkey' || k === 'gatekey'); }; break;
+      case 'key': sc = 2.1; fn = function (b, f) { key(b, f, k === 'royalkey' ? GOLD : k === 'vaultkey' ? M([110, 130, 170], 0.9, 40) : k === 'gatekey' ? BRONZE : k === 'jailkey' ? DSTEEL : IRON, k === 'royalkey' ? [220, 30, 50] : null, k === 'jailkey' || k === 'gatekey'); }; break;
       case 'food': sc = 1.9; fn = function (b, f) { food(b, f, k); }; break;
       default: sc = 1.9; if (k === 'torch' || k === 'rod' || k === 'legendrod') { w = 84; sc = 1.6; } fn = function (b, f) { tool(b, f, k, it); }; }
     /* v0.26: a thing too big for its frame is drawn again a little smaller, until nothing of it is cut off at the edge */

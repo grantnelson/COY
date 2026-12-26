@@ -77,7 +77,7 @@
   D.nameWell = function (nm) { var k, W = ['british', 'olde', 'arabic']; for (k = 0; k < 3; k++) { if (N[W[k]].m.indexOf(nm) >= 0) return [W[k], 0]; if (N[W[k]].f.indexOf(nm) >= 0) return [W[k], 1]; } return ['british', 0]; };
 
   /* ------------------------------------------------------------------ the pools a second name is made from */
-  /* what the gaol calls them. The first sixteen are as they were; v0.50 adds the rest. */
+  /* what the jail calls them. The first sixteen are as they were; v0.50 adds the rest. */
   var EP = D.NAME_C;
   ['of the Seven Locks', 'the Unshriven', 'Nobody\u2019s Son', 'the Late', 'of the Wrong Door', 'the Unpardoned'].forEach(function (e) { if (EP.indexOf(e) < 0) EP.push(e); });
   D.NAME_C_BEFORE = EP.length;
@@ -112,7 +112,7 @@
     'of Small Mercy', 'of Little Faith', 'of Late Regret', 'of Borrowed Time', 'of Sorrowful Mien', 'of Bad Blood', 'of Short Shrift', 'of Hard Usage', 'of Cold Comfort',
     'Gallowsbird', 'Gibbetmeat', 'Ropedancer', 'Ropeneck', 'Crowbait', 'Crowfeeder', 'Wormfeast', 'Ratcatcher', 'Rat-Eater',
     'Lockbreaker', 'Keythief', 'Chainrattler', 'Chaindragger', 'Stonebreaker', 'Hangdog', 'Scapegrace', 'Lackpenny', 'Lackland',
-    'Lackwit', 'Turnkey’s Friend', 'Hangman’s Due', 'King’s Guest', 'Gaolbird', 'Cellborn', 'Straw-Sleeper', 'Bread-and-Water', 'Redhand',
+    'Lackwit', 'Turnkey’s Friend', 'Hangman’s Due', 'King’s Guest', 'Jailbird', 'Cellborn', 'Straw-Sleeper', 'Bread-and-Water', 'Redhand',
     'Quickfingers', 'Lightfinger', 'Forktongue', 'Silvertongue', 'Blacktongue', 'Broken-Nose', 'Splitlip', 'Nine-Lives', 'Thrice-Caught',
     'Half-Shrift', 'Short-Shrift', 'Nobody’s Fool', 'Nobody’s Heir', 'Somebody’s Mistake', 'the Bishop’s Mistake', 'the Reeve’s Bastard', 'the Sheriff’s Regret', 'the Wrong Man',
     'called the Wren', 'called the Crow', 'called the Eel', 'called the Stoat', 'called the Magpie', 'called the Moth', 'called the Leech', 'called the Hare', 'called the Adder',
@@ -237,7 +237,7 @@
     mending: ['Mending', 'Self-Knitting', 'Unwounded', 'Flesh-Closing', 'Ever-Healing', 'Scarless', 'Regrowing', 'Stitchless'], volatile: ['Volatile', 'Bursting', 'Swollen', 'Gas-Bellied', 'Short-Fused', 'Bloat-Ripe', 'Fuming', 'Overripe'],
     shrieking: ['Shrieking', 'Bell-Throated', 'Howling', 'Wailing', 'Alarm-Tongued', 'Keening', 'Loud-Mouthed', 'Screeching'] };
   /* a lord of its kind: "Name, Title of the Place". One word each, as before; many more of them, and a woman is not called Hangman. */
-  var TITLE = { any: ['Keeper', 'Tyrant', 'Butcher', 'Saint', 'Confessor', 'Seneschal', 'Devourer', 'Whisperer', 'Lash', 'Warden', 'Reeve', 'Beadle', 'Bailiff', 'Sexton', 'Verger', 'Provost', 'Steward', 'Chamberlain', 'Cupbearer', 'Falconer', 'Flayer', 'Gaoler', 'Ransomer', 'Shepherd', 'Mourner', 'Paramour', 'Consort', 'Regent', 'Pretender', 'Usurper', 'Heir', 'Bastard', 'Leper', 'Penitent', 'Flagellant', 'Martyr', 'Oracle', 'Augur', 'Poisoner', 'Embalmer', 'Gravedigger', 'Ratcatcher', 'Lamplighter', 'Bellringer', 'Harrower', 'Reaper', 'Gleaner', 'Glutton', 'Miser', 'Almoner'],
+  var TITLE = { any: ['Keeper', 'Tyrant', 'Butcher', 'Saint', 'Confessor', 'Seneschal', 'Devourer', 'Whisperer', 'Lash', 'Warden', 'Reeve', 'Beadle', 'Bailiff', 'Sexton', 'Verger', 'Provost', 'Steward', 'Chamberlain', 'Cupbearer', 'Falconer', 'Flayer', 'Jailer', 'Ransomer', 'Shepherd', 'Mourner', 'Paramour', 'Consort', 'Regent', 'Pretender', 'Usurper', 'Heir', 'Bastard', 'Leper', 'Penitent', 'Flagellant', 'Martyr', 'Oracle', 'Augur', 'Poisoner', 'Embalmer', 'Gravedigger', 'Ratcatcher', 'Lamplighter', 'Bellringer', 'Harrower', 'Reaper', 'Gleaner', 'Glutton', 'Miser', 'Almoner'],
     m: ['Hangman', 'Headsman', 'Huntsman', 'Ferryman', 'Abbot', 'Prior', 'Widower', 'Bridegroom'], f: ['Widow', 'Bride', 'Mother', 'Mistress', 'Siren', 'Abbess', 'Anchoress', 'Chatelaine', 'Matron', 'Midwife', 'Dowager', 'Courtesan', 'Sibyl'] };
   D.FOE_NAMES = { front: CF, rear: CR, rearBeast: CR_BEAST, rearWing: CR_WING, frontSoft: CF_SOFT, rearSoft: CR_SOFT, hon: HON, modEp: MOD_EP, title: TITLE };
 
@@ -264,7 +264,7 @@
   var F = D.ELITE_NAMES && D.ELITE_NAMES.first;
   if (F) { F.length = 0; ['british', 'olde', 'arabic'].forEach(function (k) { N[k].m.concat(N[k].f).forEach(function (n, i) { if (i % 2 === 0) F.push(n); }); }); }
 
-  /* v0.42: a creature with a name of its own is not "the Godric". Whatever the game writes, "The Gaol Master Godric" is put right here. */
+  /* v0.42: a creature with a name of its own is not "the Godric". Whatever the game writes, "The Jail Master Godric" is put right here. */
   g.properNames = g.properNames || {};
   g.proper = function (name) { if (name) g.properNames[name] = 1; return name; };
   /* v0.50: the named among the uncommon and rare come and go by the hundred. The newest four hundred are remembered as proper names. */

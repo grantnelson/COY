@@ -1,7 +1,7 @@
 /* CRIMES OF YORE: v0.42. The lodges of the First Stone.
 
    Before the first cell was cut, the builders set one stone and said one word over it. The keep was raised on top of both. The builders
-   did not leave. They are still here, in small rooms behind plain doors on floor after floor: the Brethren of the First Stone. A gaoler
+   did not leave. They are still here, in small rooms behind plain doors on floor after floor: the Brethren of the First Stone. A jailer
    may be one, and the thing he guards, and the thing that eats what he guards. They do not say so.
 
    A LODGE is a small room with a black and white floor: two pillars and the Chair between them, a stone with a book and a key on it,

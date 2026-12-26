@@ -12,7 +12,7 @@
   D.WALK = 3.0;                 // nominal walking speed, tiles per second
   D.WALK_BOOST = 1.15;          // v0.10.2: walking is 15% quicker; sneaking divides it back out and stays as it was
   D.ACTS = [
-    { id: 'dungeon', n: 'Dungeon', roman: 'I', d: 'A god forbidden gaol deep beneath the royal keep.' },
+    { id: 'dungeon', n: 'Dungeon', roman: 'I', d: 'A god forbidden jail deep beneath the royal keep.' },
     { id: 'keep', n: 'Keep', roman: 'II', d: 'Gilded halls where the Imperator Majesty holds court.' },
     { id: 'barracks', n: 'Barracks', roman: 'III', d: 'Drill yards and arsenals of the royal host.' },
     { id: 'cavern', n: 'Cavern', roman: 'IV', d: 'The old dark under the hill.' },
@@ -20,14 +20,14 @@
     { id: 'kingdom', n: 'Kingdom', roman: 'VI', d: 'The last miles. Beyond the outer wall lies free land.' }
   ];
   function A(id, act, n, o) { o.id = id; o.act = act; o.n = n; return o; }
-  var GAOL = [['rat', 5], ['jailer', 4], ['thrall', 3], ['ghost', 1]], KEEPF = [['halberdier', 4], ['courtmage', 2], ['sentinel', 2], ['hound', 3], ['royalguard', 2]],
+  var JAIL = [['rat', 5], ['jailer', 4], ['thrall', 3], ['ghost', 1]], KEEPF = [['halberdier', 4], ['courtmage', 2], ['sentinel', 2], ['hound', 3], ['royalguard', 2]],
     BARR = [['manatarms', 4], ['arbalist', 3], ['drone', 2], ['sergeant', 2], ['wardog', 3]], CAVE = [['bat', 4], ['goblin', 5], ['spider', 3], ['lurker', 2], ['caveworm', 2], ['troll', 1]],
     TOWN = [['cutpurse', 4], ['sellsword', 3], ['watchman', 3], ['streetdog', 3], ['radsmuggler', 2], ['taxman', 1]], WILD = [['wolf', 4], ['outrider', 3], ['ranger', 3], ['boar', 3], ['banditfoe', 3], ['inquisitor', 1]],
     SNOW = [['snowwolf', 5], ['yeti', 2], ['frostwraith', 3], ['ranger', 2], ['inquisitor', 2], ['bear', 2]];
   D.AREAS = [
     // ---- 1. Dungeon
-    A('cells', 'dungeon', 'Prison Cells', { len: 680, lv: 6, dir: 'up', style: 'gaol', dark: 0.72, temp: [3, 9], foes: GAOL, dens: 3.2, rooms: ['cell', 'cell', 'cell', 'guardroom'], roomP: 0.85, feat: 'cells', trap: 0.6 }),
-    A('torture', 'dungeon', 'Torture Room', { len: 640, lv: 5, dir: 'up', style: 'gaol', dark: 0.7, temp: [6, 14], foes: [['torturer', 5], ['jailer', 3], ['thrall', 4], ['ghost', 2], ['rat', 2]], dens: 3.4, rooms: ['rackroom', 'cell', 'oubliette'], roomP: 0.6, feat: 'torture', trap: 1.2 }),
+    A('cells', 'dungeon', 'Prison Cells', { len: 680, lv: 6, dir: 'up', style: 'jail', dark: 0.72, temp: [3, 9], foes: JAIL, dens: 2.9, rooms: ['cell', 'cell', 'cell', 'guardroom'], roomP: 0.85, feat: 'cells', trap: 0.6 }),
+    A('torture', 'dungeon', 'Torture Room', { len: 640, lv: 5, dir: 'up', style: 'jail', dark: 0.7, temp: [6, 14], foes: [['torturer', 5], ['jailer', 3], ['thrall', 4], ['ghost', 2], ['rat', 2]], dens: 3.4, rooms: ['rackroom', 'cell', 'oubliette'], roomP: 0.6, feat: 'torture', trap: 1.2 }),
     A('closet', 'dungeon', 'Storage Closet', { len: 150, lv: 2, dir: 'up', style: 'wood', dark: 0.75, temp: [5, 10], foes: [['rat', 6], ['mimic', 1], ['jailer', 1]], dens: 2.5, rooms: ['store'], roomP: 0.9, feat: 'closet', trap: 0.4, loot: 3 }),
     A('tunnel', 'dungeon', 'Hidden Tunnel', { len: 420, lv: 3, dir: 'up', style: 'tunnel', dark: 0.9, temp: [4, 8], foes: [['rat', 5], ['spider', 3], ['caveworm', 2], ['ghost', 1]], dens: 2.6, rooms: ['nook'], roomP: 0.3, feat: 'tunnel', trap: 1.4, rough: 8 }),
     A('overseer', 'dungeon', 'Overseer\u2019s Quarters', { len: 600, lv: 5, dir: 'up', style: 'wood', dark: 0.55, temp: [10, 18], foes: [['jailer', 5], ['hound', 3], ['torturer', 2], ['automaton', 1]], dens: 3.4, rooms: ['bedroom', 'office', 'guardroom', 'store'], roomP: 0.7, feat: 'overseer', boss: 'overseer', trap: 0.9 }),
@@ -82,7 +82,7 @@
   D.MAIN = ['cells', 'torture', 'pit', 'lab', 'overseer', 'cellar', 'k_halls', 'fancy', 'b_halls', 'workshop', 'fields', 'passage', 'chamber', 'pitch', 'canyon', 'temple', 'encamp', 'den',
     'grassy', 'street', 'alley', 'market', 'cafe', 'moat', 'hedge', 'plantation', 'shanty', 'hills', 'forest', 'summer', 's_plantation', 's_shanty', 's_hills', 's_forest', 'winter'];
   D.MAIN_KIND = { cells: 'up', torture: 'x', pit: 'up', lab: 'x', overseer: 'up', cellar: 'up', k_halls: 'x', fancy: 'x', b_halls: 'x', workshop: 'x', fields: 'down', passage: 'down', chamber: 'x', pitch: 'down', canyon: 'x', temple: 'x', encamp: 'up', den: 'up' };
-  D.MAIN_LOCK = { overseer: 'gaolkey', winter: 'boss' };
+  D.MAIN_LOCK = { overseer: 'jailkey', winter: 'boss' };
   D.SIDES = [['cells', 'closet', 'z', null], ['closet', 'tunnel', 'z', 'secret'], ['tunnel', 'cellar', 'up', null], ['k_halls', 'royal', 'z', 'royalkey'], ['k_halls', 'throne', 'z', null], ['throne', 'trove', 'z', 'vaultkey'],
     ['b_halls', 'arsenal', 'z', 'pick'], ['fields', 'grassy', 'z', 'gatekey'], ['encamp', 'goblin', 'z', null], ['encamp', 'dwarf', 'z', null], ['market', 'merchant', 'z', null], ['street', 'bank', 'z', null]];
   D.tier = function (id) { var m = D.MAIN.indexOf(id); if (m >= 0) return m; var s = { closet: 1, tunnel: 3, royal: 7, throne: 8, trove: 8, arsenal: 9, goblin: 17, dwarf: 17, merchant: 21, bank: 22 }; return s[id] || 0; };
@@ -168,7 +168,7 @@
   I('trapkit', 'tool', 'trap kit', { w: 3, cost: 30, p: 4 }); I('saddle', 'tool', 'saddle', { w: 6, cost: 60, p: 2 }); I('bandage', 'tool', 'bandage', { stack: [1, 3], w: 0.2, cost: 10, p: 9 });
   I('whetstone', 'tool', 'whetstone', { cost: 20, p: 3 }); I('holysymbol', 'tool', 'holy symbol', { cost: 60, p: 2 });
   // keys (never random loot)
-  I('cellkey', 'key', 'cell key', { p: 0, cost: 0 }); I('gaolkey', 'key', 'Gaol Key', { p: 0, cost: 0 }); I('royalkey', 'key', 'Royal Key', { p: 0, cost: 0 }); I('vaultkey', 'key', 'Vault Key', { p: 0, cost: 0 }); I('gatekey', 'key', 'Gate Key', { p: 0, cost: 0 });
+  I('cellkey', 'key', 'cell key', { p: 0, cost: 0 }); I('jailkey', 'key', 'Jail Key', { p: 0, cost: 0 }); I('royalkey', 'key', 'Royal Key', { p: 0, cost: 0 }); I('vaultkey', 'key', 'Vault Key', { p: 0, cost: 0 }); I('gatekey', 'key', 'Gate Key', { p: 0, cost: 0 });
   // spellbooks and weapon runes (how skills outside your Knowledge are first acquired)
   ['blood', 'dark', 'divine', 'ground', 'water', 'fire', 'electric'].forEach(function (s) { I('book_' + s, 'book', 'spellbook of ' + D.SKILLS[s].n, { sk: s, cost: 200, p: 2, w: 3 }); });
   ['burning', 'frozen', 'shocking', 'toxic'].forEach(function (s) { I('rune_' + s, 'rune', 'rune of the ' + D.SKILLS[s].n, { sk: s, cost: 200, p: 2 }); });
@@ -193,7 +193,7 @@
   D.FOES = {};
   function F(id, n, rig, P, lv, hp, dmg, spd, ac, ai, tags, o) { o = o || {}; o.id = id; o.n = n; o.rig = rig; o.P = P; o.lv = lv; o.hp = hp; o.dmg = dmg; o.spd = spd; o.ac = ac; o.ai = ai; o.tags = tags || ''; D.FOES[id] = o; }
   var GUARD = { garb: 'armor', top: [90, 96, 120], legs: [60, 60, 70], hat: 'helm' };
-  F('rat', 'gaol rat', 'quad', { len: 9, ht: 4, col: [96, 80, 70], tail: 2, ear: 1 }, 1, 8, [1, 3], 4.4, 0, 'melee', 'beast', { lore: 'Fat on what the turnkeys throw away. And on what they do not.', ab: 'disease' });
+  F('rat', 'jail rat', 'quad', { len: 9, ht: 4, col: [96, 80, 70], tail: 2, ear: 1 }, 1, 8, [1, 3], 4.4, 0, 'melee', 'beast', { lore: 'Fat on what the turnkeys throw away. And on what they do not.', ab: 'disease' });
   F('jailer', 'jailer', 'human', { garb: 'armor', top: [80, 84, 100], legs: [50, 46, 44], hat: 'helm', weapon: 'club', bulk: 1.15 }, 2, 20, [2, 6], 2.6, 2, 'melee', 'guard human', { lore: 'He has forgotten which keys open which doors. He remembers which ones hurt.', drop: 'cellkey' });
   F('thrall', 'flayed thrall', 'human', { skin: [170, 70, 70], garb: 'rags', top: [70, 50, 44], legs: [70, 50, 44], hair: 0, stoop: 0.5 }, 2, 16, [2, 5], 3.0, 0, 'melee', 'human', { lore: 'A prisoner who stopped being one.' });
   F('torturer', 'torturer', 'human', { garb: 'tunic', top: [60, 30, 30], legs: [40, 36, 36], hood: 1, mask: 'half', weapon: 'axe', bulk: 1.25 }, 3, 26, [3, 8], 2.4, 1, 'melee', 'human', { lore: 'Loves his work. That is the worst thing about him.', ab: 'bleed' });
@@ -208,7 +208,7 @@
   F('sentinel', 'gilded sentinel', 'human', { garb: 'plate', top: [190, 160, 70], legs: [150, 120, 50], skin: [200, 170, 80], boxHead: 1, eyeGlow: [255, 80, 60], bulk: 1.35, h: 1.1, weapon: 'mace' }, 8, 54, [5, 12], 2.1, 6, 'melee', 'construct', { lore: 'A gift from a kingdom that no longer exists.' });
   F('royalguard', 'royal guard', 'human', { garb: 'armor', top: [130, 30, 40], legs: [60, 60, 70], hat: 'helm', weapon: 'longsword', shield: 1, bulk: 1.2, cloak: [120, 20, 30] }, 8, 48, [5, 11], 2.7, 5, 'melee', 'guard human', { lore: 'Sworn to die for the Imperator. Happy to help you do it first.' });
   F('castellan', 'the Castellan', 'human', { garb: 'fine', top: [180, 150, 70], legs: [60, 30, 80], weapon: 'mace', beard: 2, bulk: 1.3, h: 1.08, hat: 'feather' }, 10, 150, [6, 13], 2.5, 4, 'melee', 'guard human boss', { lore: 'Keeper of the keys of the keep.', drop: 'royalkey', boss: 1 });
-  F('overseer', 'the Overseer', 'human', { garb: 'armor', top: [70, 70, 90], legs: [40, 40, 50], weapon: 'mace', bulk: 1.5, h: 1.15, mask: 'half', cloak: [60, 20, 20] }, 6, 130, [4, 11], 2.5, 3, 'melee', 'guard human boss', { lore: 'Warden of the under-gaol. He kept a tally of you all.', drop: 'gaolkey', boss: 1 });
+  F('overseer', 'the Overseer', 'human', { garb: 'armor', top: [70, 70, 90], legs: [40, 40, 50], weapon: 'mace', bulk: 1.5, h: 1.15, mask: 'half', cloak: [60, 20, 20] }, 6, 130, [4, 11], 2.5, 3, 'melee', 'guard human boss', { lore: 'Warden of the under-jail. He kept a tally of you all.', drop: 'jailkey', boss: 1 });
   F('imperator', 'the Imperator Majesty', 'human', { garb: 'fine', top: [140, 30, 150], legs: [70, 20, 80], hat: 'crown', weapon: 'longsword', cloak: [150, 20, 40], beard: 1, h: 1.12, bulk: 1.2, glowWeapon: [255, 220, 90] }, 14, 320, [8, 18], 2.8, 6, 'melee', 'human boss', { lore: 'Usurp the throne. If you dare.', drop: 'vaultkey', boss: 1, cast: 1, pcol: '#ffd040' });
   F('manatarms', 'man-at-arms', 'human', { garb: 'armor', top: [110, 110, 120], legs: [60, 80, 120], hat: 'helm', weapon: 'shortsword', shield: 1 }, 9, 44, [5, 11], 2.7, 4, 'melee', 'guard human', { lore: 'Paid in bread and promises.' });
   F('arbalist', 'arbalist', 'human', { garb: 'tunic', top: [90, 100, 80], legs: [70, 60, 50], hat: 'cap', weapon: 'bow' }, 9, 32, [5, 12], 2.5, 2, 'ranged', 'guard human', { lore: 'Counts his bolts. He will want them back.', pcol: '#d0c0a0', ammo: 'bolt' });

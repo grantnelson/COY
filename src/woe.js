@@ -39,7 +39,7 @@
     numbing:   { kind: 'poison', n: 'numbing venom', deg: 1, dur: 40, d: 'Your limbs are slow and your blows weak while it lasts.', speed: 0.85, dealt: 0.9 },
     dreaming:  { kind: 'poison', n: 'dream venom', deg: 2, dur: 35, d: 'It empties your Focus and shows you what is not there.', fp: 1.2, halluc: 9 },
     heartstop: { kind: 'poison', n: 'heartstop', deg: 3, dur: 25, d: 'It is killing you. Cure it or outlast it.', dot: 2.2 },
-    cough:     { kind: 'disease', n: 'gaol cough', deg: 1, dur: 0, d: 'You cough, and are heard, and your Focus will not fill past four fifths.', fpCap: 0.8, cough: 26 },
+    cough:     { kind: 'disease', n: 'jail cough', deg: 1, dur: 0, d: 'You cough, and are heard, and your Focus will not fill past four fifths.', fpCap: 0.8, cough: 26 },
     wasting:   { kind: 'disease', n: 'the wasting', deg: 2, dur: 0, d: 'It takes your life a little at a time: up to a quarter of it.', waste: [20, 0.01, 0.25] },
     palsy:     { kind: 'disease', n: 'shaking palsy', deg: 2, dur: 0, d: 'Your hands shake. Your blows land a sixth weaker.', dealt: 0.85 },
     plague:    { kind: 'disease', n: 'the red plague', deg: 3, dur: 0, d: 'It burns hotter by the minute, and everything hurts you more. It ends one way if it is not cured.', dotRamp: [0.3, 0.012, 2.5], taken: 1.1 },

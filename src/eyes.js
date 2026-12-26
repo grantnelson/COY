@@ -20,7 +20,7 @@
      lenses of true sight   you see the unseen, and when you hallucinate you see what is really there
      kaleidoscope glasses   you hallucinate for as long as they are on; the art is an eighth stronger while you do
 
-   WHO STARTS WITH THEM. D.EYES.start: seven of the twenty-four crimes come to the gaol with a pair on their face. The gaoler took
+   WHO STARTS WITH THEM. D.EYES.start: seven of the twenty-four crimes come to the jail with a pair on their face. The jailer took
    everything else; nobody takes a prisoner's spectacles.
 
    WHERE THEY ARE FOUND. They take no place in the dice: when armour turns up anywhere (a chest, a body, a shelf, a shop), about one

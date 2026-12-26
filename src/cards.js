@@ -1,5 +1,5 @@
 /* CRIMES OF YORE: v0.37. The cards.
-   The twenty-two cards of the tarot have been in the gaol since v0.14, as things found in drawers and read once. Now they are a deck:
+   The twenty-two cards of the tarot have been in the jail since v0.14, as things found in drawers and read once. Now they are a deck:
 
    - every card has a picture of its own (COY.cardArt), built from the game's own figures and reduced to few colours;
    - a card may be more than plain. A PREFIX changes how it plays at the gambler's table. A SUFFIX is felt while it is carried, like a

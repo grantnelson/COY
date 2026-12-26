@@ -1,6 +1,6 @@
 /* CRIMES OF YORE — water (v0.40).
    The skin holds three drinks and, until now, there was almost nowhere under the ground to fill it: no well or open water on any
-   floor of the gaol, the keep or the barracks. So the furniture that would hold water holds it: a trough, the jug on a washstand,
+   floor of the jail, the keep or the barracks. So the furniture that would hold water holds it: a trough, the jug on a washstand,
    a bucket, the tub in a washroom, and, when there is nothing else, a puddle. Snow can be melted. Rain fills a skin held out in it.
    Nothing is added to any floor: these are things that were already standing there.
 

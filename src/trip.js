@@ -84,9 +84,9 @@
   /* THE DICTIONARY. Every name by which something that is now a solid might be spoken of, and the solid's name. Beings anywhere on
      the floor; things within a few paces of you or of the mouse (it is only those that anything is said about). */
   function nounsOfProp(id) { var out = [], H = D.HINTS || {}, Th = D.THINGS || {}, add = function (t) { if (!t) return; t = String(t).replace(/^(A|An|The|Some) /i, '').replace(/ \(.*$/, ''); if (t.length > 2) out.push(t); };
-    if (id === 'locker') { out.push('gaoler\u2019s locker', 'locker'); return out; }
+    if (id === 'locker') { out.push('jailer\u2019s locker', 'locker'); return out; }
     add(H.props && H.props[id] && H.props[id][0]); add(H.lore && H.lore[id]); add(H.peril && H.peril[id] && H.peril[id][0]); add(Th.hover && Th.hover[id] && Th.hover[id][0]); add(Th.names && Th.names[id]); add(String(id).replace(/[^a-z]/g, '')); return out; }
-  var OBJ_NOUNS = { chest: ['empty chest', 'chest'], lever: ['lever'], altar: ['altar'], throne: ['throne'], grave: ['grave'] }, DOOR_NOUNS = ['Gaol Master\u2019s door, barred within', 'Gaol Master\u2019s door', 'locked door', 'door, shut', 'door', 'way is blocked: fallen stone', 'way is blocked: a barricade', 'fallen stone', 'barricade'];
+  var OBJ_NOUNS = { chest: ['empty chest', 'chest'], lever: ['lever'], altar: ['altar'], throne: ['throne'], grave: ['grave'] }, DOOR_NOUNS = ['Jail Master\u2019s door, barred within', 'Jail Master\u2019s door', 'locked door', 'door, shut', 'door', 'way is blocked: fallen stone', 'way is blocked: a barricade', 'fallen stone', 'barricade'];
   var PORT_NOUNS = ['hidden trapdoor', 'trapdoor', 'ladder up', 'ladder down', 'ladder', 'stair up', 'stair down', 'stairs', 'stair', 'gate'];
   var dictC = { t: -1 }, ctxTop = null, ctxBusy = 0;
   g.tripDict = function () { var F = g.F, p = g.p, now = Date.now(), UI = COY.ui, mw = null, key; try { if (UI && g.s2w) mw = g.s2w(UI.mx, UI.my); } catch (e) { mw = null; }

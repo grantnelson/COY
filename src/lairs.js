@@ -132,7 +132,7 @@
   var gen0 = COY.genFloor;
   COY.genFloor = function (run, fid) {
     var F2 = gen0.apply(this, arguments), rng = COY.RNG(F2.seed ^ 0x1a12), def = F2.def, n = F2.n; F2.lairs = []; F2.events = [];
-    // ---- a room that houses an event: not on the first floor of the gaol, and never certain
+    // ---- a room that houses an event: not on the first floor of the jail, and never certain
     if (fid !== (run.startFid || 'cells#0') && !(def.boss && F2.idx === D.floorsOf(F2.area) - 1) && rng.chance(0.34)) { var kinds = Object.keys(EVENTS), kind = rng.weighted(kinds, function (k) { return EVENTS[k].w; }); if (/^cells$/.test(F2.area || String(fid).split('#')[0]) && !D.PLAIN_KEEPERS[kind]) kind = 'trader';   /* v0.40: on the seven floors of the cells, only a pedlar or a baker keeps a room */ buildEvent(F2, rng, kind); }
     F2.bfs(Math.floor(F2.start.x), Math.floor(F2.start.y), F2.d0, 0, function () { return true; });
     // ---- lairs for the things that live here

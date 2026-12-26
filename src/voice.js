@@ -46,9 +46,9 @@
     return cd;
   };
   // eerie one-shots
-  var AMB = { gaol: ['drip', 'chain', 'moan', 'creak'], wood: ['creak', 'drip', 'scurry'], tunnel: ['drip', 'rumble', 'scurry'], pit: ['chain', 'moan', 'rumble'], lab: ['hum', 'drip', 'beep'], keep: ['creak', 'whisper', 'bell'], barracks: ['creak', 'chain', 'bell'], yard: ['wind', 'crow'], cave: ['drip', 'rumble', 'whisper', 'scurry'], canyon: ['wind', 'rumble', 'crow'], temple: ['whisper', 'bell', 'moan'], dwarf: ['chain', 'rumble'], out: ['wind', 'crow', 'whisper', 'howl'] };
+  var AMB = { jail: ['drip', 'chain', 'moan', 'creak'], wood: ['creak', 'drip', 'scurry'], tunnel: ['drip', 'rumble', 'scurry'], pit: ['chain', 'moan', 'rumble'], lab: ['hum', 'drip', 'beep'], keep: ['creak', 'whisper', 'bell'], barracks: ['creak', 'chain', 'bell'], yard: ['wind', 'crow'], cave: ['drip', 'rumble', 'whisper', 'scurry'], canyon: ['wind', 'rumble', 'crow'], temple: ['whisper', 'bell', 'moan'], dwarf: ['chain', 'rumble'], out: ['wind', 'crow', 'whisper', 'howl'] };
   A.ambient = function (style, out) {
-    var c = A._ctx(), list = AMB[style] || (out ? AMB.out : AMB.gaol), k = list[Math.floor(Math.random() * list.length)]; if (!c) return k;
+    var c = A._ctx(), list = AMB[style] || (out ? AMB.out : AMB.jail), k = list[Math.floor(Math.random() * list.length)]; if (!c) return k;
     var t = c.ac.currentTime + 0.02, g = c.ac.createGain(), px = Math.random() * 1.6 - 0.8, o, f, i, v = 0.12;
     switch (k) {
       case 'drip': for (i = 0; i < 1 + (Math.random() * 2 | 0); i++) { o = osc(c, 'sine', 900 + Math.random() * 900, t + i * 0.4, 0.12); o.frequency.exponentialRampToValueAtTime(2400, t + i * 0.4 + 0.05); f = c.ac.createGain(); env(c, f, t + i * 0.4, 0.004, 0.14, v); chain(c, [o, f], px); } break;

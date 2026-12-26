@@ -12,7 +12,7 @@
   g.smart = function (def) { return !!def && def.rig === 'human' && SMART.test(def.tags || '') && !DULL.test(def.tags || '') && !def.boss; };
   function see(e) { return g.p && g.canSee(e) && g.dist(e, g.p) < 12; }
   // what a thinking creature fights with: a charged wand if it has one, else a bow while the arrows last, else its hands
-  D.ARMED = { earlyTier: 2, early: [0.10, 0.05], late: [0.06, 0.03], arrows: [5, 9], bowDmg: 0.85 };   // up to this stage of the road: chance of a bow, chance of a wand of magic missile; after it; arrows carried; a foe's arrow against its blow
+  D.ARMED = { earlyTier: 2, early: [0.07, 0.03], late: [0.06, 0.03], arrows: [5, 9], bowDmg: 0.85 };   // up to this stage of the road: chance of a bow, chance of a wand of magic missile; after it; arrows carried; a foe's arrow against its blow
   function arm(e) { var w = null, bow = null, am = null; (e.pack || []).forEach(function (it) { if (!w && D.FOE_WAND[it.k] && it.charges > 0) w = it; if (!bow && D.ITEMS[it.k].ranged) bow = it; }); if (bow) (e.pack || []).forEach(function (it) { if (it.k === D.ITEMS[bow.k].ranged && it.q > 0) am = it; });
     e.def0 = e.def0 || e.def; e.wand = w; e.bow = !w && bow && am ? bow : null; e.ammo = e.bow ? am : null; var d;
     if (w) { d = Object.create(e.def0); d.ai = 'ranged'; d.pcol = D.FOE_WAND[w.k][1]; e.def = d; }

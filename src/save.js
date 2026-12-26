@@ -118,12 +118,12 @@
     try { s = S.FORMAT + '|' + S.squeeze(S.text()); m = JSON.stringify(S.meta()); } catch (e) { S.error = e; return false; }
     if (!put(S.KEY, s)) { S.error = new Error('The browser has no room for the save (' + Math.round(s.length / 1024) + ' thousand characters).'); del(S.META); return false; }
     put(S.META, m); S.last = { why: why || 'quit', chars: s.length, ms: Date.now() - t0, dropped: S.dropped.slice(), at: Date.now(), time: g.run.time }; return true; };
-  S.exists = function () { var m = get(S.META); if (!m || get(S.KEY) === undefined) return null; try { return JSON.parse(m); } catch (e) { return null; } };
+  S.exists = function () { var m = get(S.META); if (!m || get(S.KEY) === undefined) return null; try { return JSON.parse(COY.oldWords(m)); } catch (e) { return null; } };
   S.erase = function () { del(S.KEY); del(S.META); };
   // read it, and it is gone: there is no going back to it
   S.load = function () { var s = get(S.KEY), m = S.exists(); S.erase(); if (!s) return { ok: false, why: 'There is no suspended sentence.' };
     try { var bar = s.indexOf('|'); if (+s.slice(0, bar) !== S.FORMAT) return { ok: false, why: 'That sentence was suspended under an older version of the game (' + ((m && m.v) || '?') + ') and cannot be taken up again.' };
-      S.restoreText(S.unsqueeze(s.slice(bar + 1))); }
+      S.restoreText(COY.oldWords(S.unsqueeze(s.slice(bar + 1)))); }   /* v0.55: a sentence suspended before one word was changed for another still has the old one in its ids (core.js, OLDW) */
     catch (e) { S.error = e; return { ok: false, why: 'The suspended sentence could not be read' + (m && m.v !== COY.VERSION ? ' (it was made by ' + m.v + ')' : '') + '. It is lost.' }; }
     return { ok: true, meta: m }; };
   S.saveAndQuit = function () { if (!S.write('quit')) return false; g.overlay = null; g.run.suspended = true; if (A.roomMusic) A.roomMusic(null); COY.setState('menu', { fade: true }); return true; };
