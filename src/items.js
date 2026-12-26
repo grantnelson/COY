@@ -97,16 +97,20 @@
 
   // ------------------------------------------------------------------ wearing and wielding
   g.wearing = function (k) { for (var s in g.p.eq) if (g.p.eq[s] && g.p.eq[s].k === k) return g.p.eq[s]; return null; };
+  /* v0.53: which hand a ring goes on. The hand that was asked for (g.equipWant, set by the pack screen when a ring is dropped on one); else the empty one; else, with both ringed,
+     the one worn longer. A cursed ring on that hand shows itself, and the other hand is used: it was always the second hand that was tried, so one cursed ring there stopped every other ring. */
+  function ringSlot(p) { var want = g.equipWant; if (want === 'ring1' || want === 'ring2') return want; if (!p.eq.ring1) return 'ring1'; if (!p.eq.ring2) return 'ring2';
+    var s = p.ringNew === 'ring1' ? 'ring2' : 'ring1', o = s === 'ring1' ? 'ring2' : 'ring1'; if (p.eq[s].buc < 0 && p.eq[o].buc >= 0) { p.eq[s].bknown = true; g.log('Your ' + g.itemName(p.eq[s], true) + ' is cursed and will not come off. The other hand, then.', '#ff9060'); return o; } return s; }
   g.equip = function (it) {
     var p = g.p, def = D.ITEMS[it.k], cur = g.slotOf(it), slot;
     if (cur) { if (it.buc < 0 && (def.cls !== 'tool')) { it.bknown = true; g.log('You cannot remove the ' + g.itemName(it, true) + '. It is cursed!', '#ff9060'); return false; } p.eq[cur] = null; if (it.lit) it.lit = false; g.log('You remove the ' + g.itemName(it, true) + '.'); g.recalc(); return true; }
-    if (def.cls === 'weapon' || it.k === 'rod' || it.k === 'legendrod') slot = 'weapon'; else if (def.cls === 'armor') slot = def.slot === 'shield' ? 'offhand' : def.slot; else if (def.cls === 'ring') slot = !p.eq.ring1 ? 'ring1' : 'ring2'; else if (def.cls === 'amulet') slot = 'amulet'; else if (def.light) slot = 'offhand'; else return false;
+    if (def.cls === 'weapon' || it.k === 'rod' || it.k === 'legendrod') slot = 'weapon'; else if (def.cls === 'armor') slot = def.slot === 'shield' ? 'offhand' : def.slot; else if (def.cls === 'ring') slot = ringSlot(p); else if (def.cls === 'amulet') slot = 'amulet'; else if (def.light) slot = 'offhand'; else return false;
     var old = p.eq[slot];
-    if (old) { if (old.buc < 0) { old.bknown = true; g.log('Your ' + g.itemName(old, true) + ' is cursed and will not come off!', '#ff9060'); return false; } old.lit = false; }
+    if (old) { if (old.buc < 0) { old.bknown = true; g.log('Your ' + g.itemName(old, true) + ' is cursed and will not come off!', '#ff9060'); return false; } old.lit = false; g.log('You ' + (slot === 'weapon' || slot === 'offhand' ? 'put away' : 'take off') + ' the ' + g.itemName(old, true) + '.');   /* v0.53: what comes off to make room is said. It went without a word, and a third ring quietly took the place of the second */ }
     if (slot === 'offhand' && p.eq.weapon && D.ITEMS[p.eq.weapon.k].two) { g.log('Both your hands are full.', '#ff9060'); return false; }
-    if (slot === 'weapon' && def.two && p.eq.offhand) { if (p.eq.offhand.buc < 0) { g.log('You cannot free your other hand.', '#ff9060'); return false; } p.eq.offhand.lit = false; p.eq.offhand = null; }
+    if (slot === 'weapon' && def.two && p.eq.offhand) { if (p.eq.offhand.buc < 0) { p.eq.offhand.bknown = true; g.log('You cannot free your other hand.', '#ff9060'); return false; } g.log('It takes both hands. You put away the ' + g.itemName(p.eq.offhand, true) + '.'); p.eq.offhand.lit = false; p.eq.offhand = null; }
     if (it.q > 1 && !def.stack) { it.q--; it = g.mkItem(it.k, { q: 1, buc: it.buc, bknown: it.bknown, id: it.id, ench: it.ench, fuel: it.fuel }); p.inv.push(it); }
-    p.eq[slot] = it; if (def.light) it.lit = true;
+    p.eq[slot] = it; if (def.light) it.lit = true; if (def.cls === 'ring') p.ringNew = slot;
     if (it.buc < 0) { it.bknown = true; g.log('The ' + g.itemName(it, true) + ' welds itself to you. Cursed!', '#ff9060'); }
     else g.log('You ' + (slot === 'weapon' ? 'wield' : def.light ? 'light and hold' : 'put on') + ' the ' + g.itemName(it, true) + '.', '#e0c070');
     if (def.cls === 'ring' || def.cls === 'amulet') g.ringLearn(it);
