@@ -26,7 +26,7 @@
   var COY = root.COY, D = COY.data, g = COY.game, UI = COY.ui, G = COY.gfx, A = COY.audio, fl = Math.floor, cos = Math.cos, sin = Math.sin;
 
   D.AUTO = {
-    key: 'o',
+    key: 'o', resume: 'x',
     toggles: [
       { id: 'warn', n: 'Warn of enemies', on: 'Stops and warns when one is seen or heard.', off: 'Goes on, whatever comes.' },
       { id: 'bold', n: 'Max aggression', on: 'Hunts all it sees. Never backs off.', off: 'Careful: dodges, kites, retreats, rests.' },
@@ -39,7 +39,7 @@
       { id: 'talents', n: 'Choose talents', on: 'Spends each talent point as it comes, after a plan suited to what he is.', off: 'Leaves talent points for you to spend (L).' },
       { id: 'again', n: 'Begin again', on: 'When he dies, a new quickplay begins and he goes on alone.', off: 'When he dies, it ends there.' }],
     groups: [['In a fight', ['warn', 'bold']], ['On the way', ['loot', 'keys', 'press', 'side']], ['Among people', ['trade', 'band']], ['As he grows', ['talents']], ['When he dies', ['again']]],
-    def: { warn: 1, bold: 0, loot: 1, keys: 1, press: 0, trade: 1, band: 1, again: 0, side: 0, talents: 1 },
+    def: { warn: 0, bold: 0, loot: 1, keys: 1, press: 1, trade: 1, band: 1, again: 1, side: 1, talents: 1 },   /* v0.54: everything but the warning and max aggression: how it is mostly used */
     /* v0.35: what he makes of himself. Each plan is an order of preference; a talent that needs another first sends him to that one. Which plans suit which knowledge is below; one is chosen for each sentence. */
     builds: {
       ironside: { n: 'an ironside', d: 'hard to kill', order: ['thickskin', 'vigor', 'firstaid', 'clotting', 'secondwind', 'courage', 'precision', 'mighty', 'hardiness', 'constitution', 'unbowed', 'gastronomy', 'quick'] },
@@ -76,7 +76,10 @@
     margin: 0.12,         /* seconds of safety it wants after its own swing before the enemy can swing again */
     band: [0.12, 0.3],    /* how far outside an enemy's reach it likes to stand while that enemy is ready to strike */
     hold: 2.5,            /* seconds he waits for them, out of their sight, after stepping back */
-    nestR: 16, lootR: 14, lootPress: 7, chase: 18, stuck: 5, speeds: [1, 2, 3, 4], hot: [414, 1, 94, 20] };
+    /* v0.54: how he fights when he is being careful. Each of these was set by fighting the same battles many times with it one way and the other (notes/autoplay.md). */
+    hazards: { lava: 1, vent: 1, web: 1, telepad: 1, fairyring: 1 },
+    tune: { castClose: 1, fire: 1, fireBold: 1, fireGo: 12, touch: 0.8, breakT: 0.4, gate: 1, crowd: 3 },
+    nestR: 16, lootR: 14, lootPress: 7, chase: 18, stuck: 5, speeds: [1, 2, 3, 4] };
   var AU = D.AUTO;
   function set() { var s = COY.settings.auto; if (!s) { s = COY.settings.auto = {}; } AU.toggles.forEach(function (t) { if (s[t.id] === undefined) s[t.id] = AU.def[t.id]; }); if (AU.speeds.indexOf(s.speed) < 0) s.speed = 1; return s; }
   g.autoSet = set;
@@ -91,8 +94,8 @@
   /* begun again, he gives another chance to everything he had given up on: you may have moved him, or cleared what stopped him */
   function scrub() { var F = g.F, k, wipe = function (o) { if (!o) return; o._auSkip = 0; o._auTry = 0; o._auIgn = 0; o._auWay = 0; o._auGone = 0; o._auAt = null; o._auFrom = null; }; if (!F) return; g.foes.forEach(wipe); F.items.forEach(wipe); (F.gold || []).forEach(wipe); F.objs.forEach(wipe); F.portals.forEach(wipe); for (k in F.doors) wipe(F.doors[k]); F._auBoss = F._auBoss ? 1 : 0; }
   g.autoplay = function (on, why) { if (on === undefined) on = !au.on; if (on === au.on) return au.on; if (!on) { plates(false); if (au.blkF && au.blkF !== g.F) plates(false, au.blkF); }
-    if (on) { if (!g.p || g.run.over) return false; au.on = true; au.why = ''; au.state = 'starting'; fresh(); scrub(); known(); g.log('Autoplay: the hero goes on alone. (Move, or press ' + AU.key.toUpperCase() + ', to take over.)', '#e8c66a'); if (A.fx) A.fx('lever'); }
-    else { au.on = false; au.state = ''; au.why = why || ''; var p = g.p; if (p) { p.path = null; p.tgt = null; } g.moveV = null; if (why) { g.log('Autoplay stops: ' + why, '#ffb060'); au.flash = 2.5; } }
+    if (on) { if (!g.p || g.run.over) return false; au.on = true; au.why = ''; au.state = 'starting'; fresh(); scrub(); known(); g.log('Autoplay: the hero goes on alone. (Move, or press ' + AU.key.toUpperCase() + ', to take over.)', '#e8c66a'); au.open = false; if (A.fx) A.fx('lever'); }
+    else { au.on = false; au.state = ''; au.why = why || ''; au.whyT = COY.clock || Date.now() / 1000; var p = g.p; if (p) { p.path = null; p.tgt = null; } g.moveV = null; if (why) { g.log('Autoplay stops: ' + why, '#ffb060'); au.flash = 2.5; } }
     return au.on; };
   function stop(why, alarm) { plates(false); g.autoplay(false, why); if (alarm && A.fx) A.fx('bolt'); return true; }
 
@@ -129,7 +132,7 @@
   function fair(e) { return (e.aware >= 2 && !e.st.sleep && e._d < 2.2 && g.F.los(g.p.x, g.p.y, e.x, e.y)) || (!e._auSkip && !(e._auIgn > g.run.time)); }
   // ------------------------------------------------------------------ moving without a path: one step, by hand
   function clearAt(x, y) { var F = g.F, i = fl(y) * F.n + fl(x); if (!F.free(x, y, 0.3)) return false; if (F.deep && F.deep[i] && g.canSwim && !g.canSwim()) return false; return !peril(i); }
-  function peril(i) { var F = g.F, P = F.perils, k; if (!P) return false; for (k = 0; k < P.length; k++) { var q = P[k]; if (!q.gone && q.type === 'boulder' && q.armed && fl(q.py) * F.n + fl(q.px) === i && F.seen[i]) return true; if (q.gone || !q.seen || !/lava|vent|telepad|fairyring|boulder/.test(q.type)) continue; if (fl(q.y) * F.n + fl(q.x) === i) return true; } return false; }
+  function peril(i) { var F = g.F, P = F.perils, k; if (!P) return false; for (k = 0; k < P.length; k++) { var q = P[k]; if (!q.gone && q.type === 'boulder' && q.armed && fl(q.py) * F.n + fl(q.px) === i && F.seen[i]) return true; if (q.gone || !q.seen || !/lava|vent|telepad|fairyring|boulder|web/.test(q.type)) continue; if (fl(q.y) * F.n + fl(q.x) === i) return true; } return false; }
   /* a step directly away from a point, or as near to directly away as the room allows */
   function away(x, y, far) { var p = g.p, a0 = Math.atan2(p.y - y, p.x - x), turns = [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9], i; for (i = 0; i < turns.length; i++) { var a = a0 + turns[i], vx = cos(a), vy = sin(a); if (clearAt(p.x + vx * 0.55, p.y + vy * 0.55) && (!far || clearAt(p.x + vx * 1.1, p.y + vy * 1.1))) { g.moveV = { x: vx, y: vy }; p.path = null; p.tgt = null; return true; } } return false; }
   function toward(e) { var p = g.p, d = g.dist(e, p) || 1; g.moveV = { x: (e.x - p.x) / d, y: (e.y - p.y) / d }; p.path = null; p.tgt = null; }
@@ -229,13 +232,19 @@
       if (au.creepOf !== mark) { au.creepOf = mark; au.creepT = g.run.time; } if (g.run.time - au.creepT > AU.creep) { mark._auIgn = g.run.time + 30; p.tgt = null; return false; }
       au.state = 'creeping up on ' + mark.def.n; p.sneak = !p.mount; p.tgt = mark; return true; }
     var near = hot[0], fast = 0, close = hot.filter(function (e) { return e._d < 6; }); hot.forEach(function (e) { if (!shooter(e)) fast = Math.max(fast, e.def.spd * (e.st.slow ? 0.5 : 1)); });
+    /* v0.54: three facts every rule below is tried against. Measured over many fights, the careful man lost to the reckless one wherever he ignored them.
+       shotBy: who has a line to him and something to loose down it. Waiting, baiting and backing off are all time, and under fire time is arrows.
+       touch: the blades already at arm's length. canBreak: whether he could get clear of them at all. He is seldom much quicker than what is on him, and a man
+       who turns from a blade he cannot outpace is struck in the back for every step: he gains nothing and gives up his own blows. */
+    var T = AU.tune, shotBy = T.fire ? hot.filter(function (e) { return shooter(e) && !helpless(e) && e._d < 11 && F.los(p.x, p.y, e.x, e.y); }) : [], touch = hot.filter(function (e) { return !shooter(e) && !helpless(e) && e._d <= foeReach(e) + T.touch; }), v0 = mySpeed(),
+      canBreak = touch.every(function (e) { var ve = e.def.spd * (e.st.slow ? 0.5 : 1); return v0 > ve && (foeReach(e) + 0.4 - e._d) / (v0 - ve) < T.breakT; });   /* the time it would take to be out of its reach, at the difference between his pace and its: more than one blow's worth, and it is not worth turning his back */
     /* Running is only worth it if it gets him somewhere: he must be clearly the quicker, and he gives it a few seconds. If they are still
        on him after that, he turns: a cornered man who keeps running only dies tired. */
     var canRun = mySpeed() > fast * 1.2 || near._d > 6, now = g.run.time, bad = p.hp < p.d.maxHp * AU.fleeHp || odds(close.length ? close : [near]) > (now - (au.backAt || -9) < 1 ? 1.0 : 1.25);   /* v0.30: once falling back, he does not turn about the moment the odds are a hair better */
-    if (bad && canRun && !(au.fleeBan > now)) { if (!(au.fleeFrom > now - AU.flee[0] - 1)) au.fleeFrom = now; if (now - au.fleeFrom > AU.flee[0]) { au.fleeBan = now + AU.flee[1]; bad = false; } } else bad = false;
+    if (bad && canRun && canBreak && !shotBy.length && !(au.fleeBan > now)) { if (!(au.fleeFrom > now - AU.flee[0] - 1)) au.fleeFrom = now; if (now - au.fleeFrom > AU.flee[0]) { au.fleeBan = now + AU.flee[1]; bad = false; } } else bad = false;
     /* 1. a blow is beginning within reach of him: get out from under it */
     var wind = null; for (i = 0; i < hot.length; i++) { var e = hot[i]; if (!shooter(e) && e.wind > 0 && !helpless(e) && !e.st.fear && !stale(e) && e._d <= foeReach(e) + 0.55 && canDodge(e)) { wind = e; break; } } if (au.outBan > g.run.time) wind = null;
-    if (wind && hot.filter(function (q) { return !shooter(q) && !helpless(q) && q._d <= foeReach(q) + 0.6; }).length >= AU.crowd) wind = null;   /* v0.44: with three or more at arm's length there is always a blow beginning: stepping out from under one walks him into the next. He stands and fights. */
+    if (wind && hot.filter(function (q) { return !shooter(q) && !helpless(q) && q._d <= foeReach(q) + 0.6; }).length >= T.crowd) wind = null;   /* v0.44: with three or more at arm's length there is always a blow beginning: stepping out from under one walks him into the next. He stands and fights. */
     if (wind) { if (au.windOf !== wind || g.run.time - au.windAt > 1.2) { au.windOf = wind; au.windAt = g.run.time; } if (g.run.time - au.windAt >= AU.react) { if (!au.outSince || now - (au.outLast || -9) > 1) au.outSince = now; au.outLast = now; if (now - au.outSince > 3) { au.outBan = now + 4; au.outSince = null; }   /* v0.33: three seconds of nothing but stepping aside is enough: he stands and trades blows a while */
       au.state = 'stepping out from under ' + wind.def.n; if (au.outOf === wind && now - au.outAt < 0.18 && au.outV && clearAt(p.x + au.outV.x * 0.55, p.y + au.outV.y * 0.55)) { g.moveV = { x: au.outV.x, y: au.outV.y }; p.path = null; p.tgt = null; return true; } if (away(wind.x, wind.y)) { au.outOf = wind; au.outAt = now; au.outV = { x: g.moveV.x, y: g.moveV.y }; return true; } } else { wait(); return true; } }
     /* 2. hurt, or outmatched: go back the way he came, if he can outpace them */
@@ -244,7 +253,9 @@
        not, and he is clearly the quicker, he opens the distance first (round them, if the room allows: not into a corner); if he cannot,
        he does what a swordsman does, below: stays a step outside its reach, lets it swing at air, and looses while it recovers. */
     if (bow() || hasSpell()) { var melee = hot.filter(function (e) { return !shooter(e); })[0], dn = melee ? melee._d : 99, shootD = melee ? foeReach(melee) + 0.3 + fast * swingT() : 0, unsafe = !!melee && dn < shootD, pays = !!melee && mySpeed() > fast * 1.25;
-      if (pays && !(au.kiteBan > now) && (au.kiting ? dn < shootD + AU.kite[0] : unsafe)) { if (!au.kiting) { au.kiting = true; au.kiteFrom = now; au.kiteAt = -9; }
+      if (pays && !(au.kiteBan > now) && (au.kiting ? dn < shootD + AU.kite[0] : unsafe)) { if (!au.kiting) { au.kiting = true; au.kiteFrom = now; au.kiteAt = -9; au.kiteP = { x: p.x, y: p.y, t: now }; }
+        /* v0.54: opening the distance means MOVING. Backed into a corner he used to stand for three seconds 'keeping it at a distance' while it hit him. Four tenths of a second without ground gained and he turns and fights. */
+        if (now - au.kiteP.t > 0.4) { if (Math.hypot(p.x - au.kiteP.x, p.y - au.kiteP.y) < 0.2) au.kiteBan = now + 3; au.kiteP = { x: p.x, y: p.y, t: now }; }
         if (now - au.kiteFrom > AU.kite[1]) au.kiteBan = now + swingT() + 0.25;
         else { au.state = 'keeping ' + melee.def.n + ' at a distance'; var kw = au.kiteW; if (!kw || now - au.kiteAt > 0.2 || Math.hypot(kw.wx - p.x, kw.wy - p.y) < 0.3) { var kn = fleeTile(hot.filter(function (e) { return !shooter(e); })); if (kn && kw && Math.hypot(kw.wx - p.x, kw.wy - p.y) >= 0.3 && now - au.kiteAt < 0.6 && clearAt(kw.wx, kw.wy) && Math.cos(Math.atan2(kn.wy - p.y, kn.wx - p.x) - Math.atan2(kw.wy - p.y, kw.wx - p.x)) < 0) kn = kw;   /* v0.30: not turned about on the spot: the old line holds a little longer */ if (kn !== kw) au.kiteAt = now; kw = au.kiteW = kn; }
           if (kw) { var kd = Math.hypot(kw.wx - p.x, kw.wy - p.y) || 1; g.moveV = { x: (kw.wx - p.x) / kd, y: (kw.wy - p.y) / kd }; p.path = null; p.tgt = null; return true; } au.kiteBan = now + 2.5; } }
@@ -255,14 +266,17 @@
     var blades = hot.filter(function (e) { return !shooter(e) && e._d < 8; });
     if (au.chokeTo && p.path && p.path.au === au.chokeTo && blades.length >= 1 && now - au.chokeFrom <= AU.choke && !narrow(fl(p.x), fl(p.y))) { au.state = 'falling back to a narrow place'; return true; }   /* v0.30: begun, it is finished: not abandoned the moment one of them drops back */
     au.chokeTo = null;
-    if (blades.length >= 2 && !narrow(fl(p.x), fl(p.y)) && !(au.chokeBan > now)) { if (!(au.chokeFrom > now - AU.choke - 2)) au.chokeFrom = now; if (now - au.chokeFrom > AU.choke) au.chokeBan = now + 15; else if (toChoke(hot)) { au.state = 'falling back to a narrow place'; au.backAt = now; return true; } }
+    if (blades.length >= 2 && !narrow(fl(p.x), fl(p.y)) && !(au.chokeBan > now) && (!T.gate || (!touch.length && !shotBy.length))) { if (!(au.chokeFrom > now - AU.choke - 2)) au.chokeFrom = now; if (now - au.chokeFrom > AU.choke) au.chokeBan = now + 15; else if (toChoke(hot)) { au.state = 'falling back to a narrow place'; au.backAt = now; return true; } }
     var held = blades.length >= 2 && narrow(fl(p.x), fl(p.y));
     /* 5. blade to blade, one at a time */
     var t2 = near, rE = foeReach(t2), rM = myReach(t2), d2 = t2._d, others = hot.filter(function (e) { return e !== t2 && !shooter(e) && e._d < foeReach(e) + 1.3 && e.cd < swingT() + 0.25; });
     au.state = 'fighting ' + t2.def.n;
+    /* v0.54: a man with a spell and the Focus for it does not put it away because the thing has reached him. Once they were at arm's length he fought on with his staff alone, which is the worst weapon he has. */
+    if (T.castClose && touch.length && hasSpell() && F.los(p.x, p.y, t2.x, t2.y) && spell(t2, d2)) { au.state = 'loosing at ' + t2.def.n; return true; }
     if (hot.filter(function (q) { return !shooter(q) && !helpless(q) && q._d <= foeReach(q) + 0.6; }).length >= AU.crowd) { p.tgt = t2; return true; }   /* v0.44: ringed by three or more, there is no opening to wait for (the ones behind are waiting for theirs): he strikes */
+    if (shotBy.length && T.fireBold) { var sh0 = shotBy[0]; t2 = touch.length ? touch[0] : near; au.state = 'fighting ' + t2.def.n; if (!touch.length && !bow() && sh0._d < T.fireGo) t2 = sh0; if (bow() && F.los(p.x, p.y, t2.x, t2.y) && t2._d <= 9 && !touch.length) { face(t2); p.path = null; p.tgt = null; g.attack(); wait(); return true; } p.tgt = t2; return true; }   /* v0.54: under fire there is no waiting for an opening: the blade at his throat first, else the nearest of them, bow or no bow */
     if (shooter(t2) || helpless(t2) || (rM > rE + 0.75 && !bow())) { p.tgt = t2; return true; }                 /* an archer is run down; a helpless thing is struck; a longer weapon strikes first */
-    if (others.length >= 1 && !held && canRun && au.crumbs.length > 2 && !(au.fleeBan > now)) { au.state = 'drawing them out one at a time'; if (retreat(hot)) { au.backAt = now; return true; } }
+    if (others.length >= 1 && !held && canRun && au.crumbs.length > 2 && !(au.fleeBan > now) && (!T.gate || (canBreak && !shotBy.length && touch.length < 2))) { au.state = 'drawing them out one at a time'; if (retreat(hot)) { au.backAt = now; return true; } }
     if (!canDodge(t2)) { p.tgt = t2; return true; }                                                 /* no dancing to be done with this one: stand and trade */
     var need = swingT() + AU.margin + (bow() ? 0 : Math.max(0, d2 - rM) / Math.max(0.5, mySpeed()));
     if (t2.cd > need) { if ((bow() || d2 <= rM) && F.los(p.x, p.y, t2.x, t2.y)) { face(t2); p.path = null; p.tgt = null; g.attack(); wait(); } else toward(t2); return true; }   /* it has just struck and is recovering, and there is time: now */
@@ -540,7 +554,7 @@
       if (!(b._auS || g.canSee(b))) return no('the way on is barred while ' + b.def.n + ' lives, and it has not been found.');
       if (!s.bold && !F._auBoss) { F._auBoss = 1; return stop('the way on is held by ' + b.def.n + '. Begin again to go and fight.', true); }
       au.state = 'going to fight ' + b.def.n; if (g.canSee(b) && g.dist(b, p) < 9) { b._auSkip = 0; b._auIgn = 0; p.tgt = b; return true; } if (p.path && p.path.au === b) return true; if (go(b._lx || b.x, b._ly || b.y, null, 2)) { p.path.au = b; return true; } return no('there is no way to reach ' + b.def.n + '.'); }
-    if (ex.lock === 'secret') return no('the way on is hidden. Search (X) near it.');
+    if (ex.lock === 'secret') return no('the way on is hidden. Search (N) near it.');
     if (ex.lock === 'worn') return take(ex, 'breaking the old lock on the way on') || no('there is no way to reach the way on.');   /* v0.32 */
     var key = ex.lock === 'key' ? ex.key : ex.lock === 'pick' ? null : ex.lock, have = (key && g.findItem(key)) || g.findItem('lockpick') || g.findItem('skeletonkey');
     /* v0.41: the key he needs, lying where he can see it, is picked up whatever the switches say */
@@ -566,16 +580,23 @@
     for (i = 0; i < P.length; i++) { var q = P[i]; if (q.type !== 'boulder' || !q.armed || q.gone) continue; var k = fl(q.py) * F.n + fl(q.px); if (!F.seen[k] || F.block[k] || (fl(x) === fl(q.px) && fl(y) === fl(q.py)) || (fl(g.p.x) === fl(q.px) && fl(g.p.y) === fl(q.py))) continue; F.block[k] = 1; held.push(k); }
     if (!held.length) return gt0.apply(g, arguments); var nw = g.noWay; g.noWay = g.run.time; try { r = gt0.apply(g, arguments); } finally { for (i = 0; i < held.length; i++) F.block[held[i]] = 0; g.noWay = nw; }
     return r || gt0.apply(g, arguments); };
+  /* v0.54: if what bars the only way is something on the floor he has closed to himself, he opens it again for a few seconds and goes through: burned is better than walled in */
+  var gt1 = g.goTo; g.goTo = function () { var r = gt1.apply(g, arguments), F = g.F; if (r || !au.on || !F || !F.perils || !F.perils.some(function (q) { return q._auBlk && q.type !== 'boulder'; })) return r; au.hazOff = g.run.time + 6; plates(true); var nw = g.noWay; g.noWay = g.run.time; try { r = gt1.apply(g, arguments); } finally { g.noWay = nw; } if (!r) { au.hazOff = 0; plates(true); } else au.hazN = (au.hazN || 0) + 1; return r; };
   /* v0.33: while he is on his own, an armed plate he has seen is as good as a wall to him: no path, no sidestep, no chase crosses it */
-  function plates(on, F0) { var F = F0 || g.F, P = F && F.perils, i; if (on) au.blkF = F; if (!P) return; for (i = 0; i < P.length; i++) { var q = P[i]; if (q.type !== 'boulder') continue; var k = fl(q.py) * F.n + fl(q.px);
-      if (on && q.armed && !q.gone && F.seen[k] && !F.block[k] && !(fl(g.p.x) === fl(q.px) && fl(g.p.y) === fl(q.py))) { F.block[k] = 1; q._auBlk = 1; } else if (q._auBlk && (!on || !q.armed)) { F.block[k] = 0; q._auBlk = 0; } } }
-  AU.plates = plates;
+  function plates(on, F0) { var F = F0 || g.F, P = F && F.perils, i, now = g.run ? g.run.time : 0; if (on) au.blkF = F; if (!P) return; for (i = 0; i < P.length; i++) { var q = P[i], plate = q.type === 'boulder';
+      /* v0.54: and so is everything else on a floor that hurts or snatches whoever stands on it, once he has seen it: lava, a flame vent, a web, a stone that sends him elsewhere, a fairy ring.
+         The square is closed to him, which keeps him a clear pace from its middle: further than lava reaches (0.62) or a vent throws (0.75). Only if there is no other way at all does he cross one (au.hazOff). */
+      if (!plate && !AU.hazards[q.type]) continue; var k = plate ? fl(q.py) * F.n + fl(q.px) : fl(q.y) * F.n + fl(q.x), live = plate ? (q.armed && !q.gone) : (!q.gone && q.seen && !(au.hazOff > now));
+      if (on && live && F.seen[k] && !F.block[k] && !(g.p && fl(g.p.x) + fl(g.p.y) * F.n === k)) { F.block[k] = 1; q._auBlk = 1; } else if (q._auBlk && (!on || !live)) { F.block[k] = 0; q._auBlk = 0; } } }
   // ------------------------------------------------------------------ one decision
   g.autoStep = function () { var p = g.p, F = g.F, s = set(), list, i;
     if (!p || g.run.over) { if (au.on) au.diedRun = g.run; au.on = false; return; }
     if (au.floor !== F.id) { fresh(); known(); }
     if (!F.seen[fl(p.y) * F.n + fl(p.x)] && g.look) g.look();   /* set down somewhere he has never been: he looks about him first */
     if (g.choices || g.dialog || g.shop || g.overlay) { au.state = 'waiting for you'; return; }
+    /* v0.54: the world only moves when he does. If he has set himself on something he cannot get at (nothing happens, so no time passes, so nothing ever tells him so), he would stand there for ever.
+       A second and a half of frames with the clock stopped and he lets it go, forgets what he was after for a while, and lets time pass. */
+    if (g.run.time === au.frT) { if (++au.frN > 90) { au.frN = 0; if (p.tgt) { p.tgt._auIgn = g.run.time + 20; p.tgt._auSkip = 1; p.tgt = null; } p.path = null; au.state = 'thinking again'; wait(); return; } } else { au.frT = g.run.time; au.frN = 0; }
     if (s.talents && p.tp > 0 && g.talentUp) g.autoBuild();   /* v0.35 */
     if (g.run.time - (au.plT || -9) > 0.5) { au.plT = g.run.time; plates(true); }
     crumb(); list = seen(); if (Math.hypot(p.x - (au.mx || 0), p.y - (au.my || 0)) > 0.1) { au.mx = p.x; au.my = p.y; au.mvT = g.run.time; }
@@ -664,74 +685,78 @@
     SD.enter = function () { var r = sen0 ? sen0.apply(this, arguments) : undefined; au.next = set().again && au.diedRun && au.diedRun === g.run ? AU.again : 0; return r; };
     SD.update = function (dt) { var r = sup0.apply(this, arguments); if (au.next > 0 && COY.stateName === 'dead') { if (COY.pressed && COY.pressed.escape) { au.next = 0; COY.pressed.escape = false; } else { au.next -= dt; if (au.next <= 0) { au.next = 0; again(); } } } return r; };
     SD.draw = function (ctx) { var r = sdr0.apply(this, arguments); if (au.next > 0 && COY.stateName === 'dead') { if (UI.clicked) { au.next = 0; UI.clicked = false; } else G.text(ctx, 'Autoplay begins another sentence in ' + Math.ceil(au.next) + '.   Click, or Esc, to stay.', COY.W / 2, 478, { size: 11, kind: 'serif', color: '#e8c66a', align: 'center' }); } return r; }; }
-  // ------------------------------------------------------------------ v0.30: the bar at the bottom right, and its switches above it
-  /* The bar has the cog (the switches), the button (begin and stop), what he is about, and the four speeds. The switches open upward
-     from the bar, over the corner of the world, where they cover neither the log nor the hero. */
-  AU.bar = [650, 8, 302, 46]; AU.panelW = 324; AU.hot = [414, 1, 94, 20];
-  function layout() { var HY = g.HUD_Y || 448, B = AU.bar, x = B[0], y = HY + B[1], w = B[2], h = B[3], i, sp = [], sx = x + w - 2 * 28 + 2;
-    for (i = 0; i < AU.speeds.length; i++) sp.push({ v: AU.speeds[i], x: sx + (i % 2) * 28, y: y + 1 + Math.floor(i / 2) * 23, w: 26, h: 21 });
-    var cog = { x: x, y: y, w: 40, h: h }, go = { x: x + 44, y: y, w: 78, h: h }, info = { x: go.x + go.w + 8, y: y + 4, w: sx - (go.x + go.w + 8) - 6, h: h - 8 };
-    var PW = AU.panelW, cw = (PW - 34) / 2, rows = [], heads = [], top = 30, bottom = top, c;
-    var cols = [AU.groups.slice(0, 2), AU.groups.slice(2)];
+  // ------------------------------------------------------------------ v0.54: one button on the top bar. Nothing else of the autoplay is on the screen until it is pressed.
+  /* AUTO, beside PACK and SKILLS, opens a panel under itself: begin and stop, the four speeds, what he is about, and the switches. While he is on his own with the panel shut,
+     one line under the top bar says what he is doing. The bottom right of the screen is the keys and nothing else. */
+  AU.panelW = 324; AU.hot = [738, 2, 48, 18]; AU.strip = [COY.W - 176, 28, 170, 15];
+  function layout() { var H = AU.hot, PW = AU.panelW, cw = (PW - 34) / 2, rows = [], heads = [], i, c, px = COY.W - PW - 6, py = 24, top = 86, bottom = top, sp = [], sx = px + PW - 12 - 4 * 30 + 4;
+    for (i = 0; i < AU.speeds.length; i++) sp.push({ v: AU.speeds[i], x: sx + i * 30, y: py + 31, w: 26, h: 22 });
+    var go = { x: px + 12, y: py + 28, w: 118, h: 28 }, info = { x: px + 12, y: py + 62, w: PW - 24, h: 14 }, cols = [AU.groups.slice(0, 2), AU.groups.slice(2)];
     for (c = 0; c < 2; c++) { var cy = top; cols[c].forEach(function (gr) { heads.push({ t: gr[0], x: 12 + c * (cw + 10), y: cy }); cy += 15; gr[1].forEach(function (id) { rows.push({ id: id, x: 12 + c * (cw + 10), y: cy, w: cw, h: 19 }); cy += 20; }); cy += 6; }); bottom = Math.max(bottom, cy); }
-    var PH = bottom + 6 + 28 + 8, px = x + w - PW, py = HY - 6 - PH;
-    rows.forEach(function (r) { r.x += px; r.y += py; }); heads.forEach(function (q) { q.x += px; q.y += py; });
-    return { bar: { x: x, y: y, w: w, h: h }, cog: cog, go: go, info: info, speed: sp, P: { x: px, y: py, w: PW, h: PH }, rows: rows, heads: heads, status: py + bottom + 8 }; }
+    var PH = bottom + 6 + 28 + 8; rows.forEach(function (r) { r.x += px; r.y += py; }); heads.forEach(function (q) { q.x += px; q.y += py; });
+    return { hot: { x: H[0], y: H[1], w: H[2], h: H[3] }, strip: { x: AU.strip[0], y: AU.strip[1], w: AU.strip[2], h: AU.strip[3] }, go: go, info: info, speed: sp, P: { x: px, y: py, w: PW, h: PH }, rows: rows, heads: heads, status: py + bottom + 8 }; }
   AU.layout = layout;
-  function overPanel() { var L = layout(), H = AU.hot, B = L.bar, P = L.P; return UI.over(B.x, B.y, B.w, B.h) || UI.over(H[0], H[1], H[2], H[3]) || (au.open && UI.over(P.x, P.y, P.w, P.h)); }
+  /* the line under the top bar: while he is on his own, and for a few seconds after he stops with something to say */
+  function stripOn() { var now = COY.clock || Date.now() / 1000; return !au.open && (au.on || (au.why && now - (au.whyT || 0) < 8)); }
+  g.autoStrip = function () { return !!(g.p && g.run && !g.run.over && stripOn()); };
+  function overPanel() { var L = layout(), H = L.hot, P = L.P, S2 = L.strip; return UI.over(H.x, H.y, H.w, H.h) || (au.open && UI.over(P.x, P.y, P.w, P.h)) || (stripOn() && UI.over(S2.x, S2.y, S2.w, S2.h)); }
   AU.overPanel = overPanel;
   /* clicks are taken here, before the world sees them */
-  var kt0 = g.keysTop; g.keysTop = function () { var P = COY.pressed, H = AU.hot, L, i, s, r;
+  var kt0 = g.keysTop; g.keysTop = function () { var P = COY.pressed, L, i, s, r;
     if (g.p && !g.run.over && !g.overlay && !g.dialog && !g.choices && !g.shop) {
       if (P[AU.key]) { P[AU.key] = false; g.autoplay(); }
+      if (P[AU.resume]) { P[AU.resume] = false; if (!au.on) g.autoplay(true); }   /* v0.54: X puts him back on his own. It never stops him: O does both */
       /* a hand on the keys takes the hero back, whatever he is in the middle of */
-      var K = COY.keys; if (au.on && (K.w || K.a || K.s || K.d || K.arrowup || K.arrowdown || K.arrowleft || K.arrowright || P[' '])) { g.autoplay(false); g.log('You take him back.', '#e8c66a'); }
+      var K = COY.keys; if (au.on && (K.w || K.a || K.s || K.d || K.arrowup || K.arrowdown || K.arrowleft || K.arrowright || P[' '])) { g.autoplay(false); g.log('You take him back. (' + AU.resume.toUpperCase() + ' sends him on again.)', '#e8c66a'); }
       if (UI.clicked) { L = layout(); s = set();
-        if (UI.over(L.cog.x, L.cog.y, L.cog.w, L.cog.h) || UI.over(H[0], H[1], H[2], H[3])) { UI.clicked = false; au.open = !au.open; if (A.sfx) A.sfx('click'); }
-        else if (UI.over(L.go.x, L.go.y, L.go.w, L.go.h)) { UI.clicked = false; g.autoplay(); }
-        else if (L.speed.some(function (q) { return UI.over(q.x, q.y, q.w, q.h); })) { UI.clicked = false; for (i = 0; i < L.speed.length; i++) if (UI.over(L.speed[i].x, L.speed[i].y, L.speed[i].w, L.speed[i].h)) { s.speed = L.speed[i].v; COY.saveSettings(); if (A.sfx) A.sfx('click'); } }
-        else if (UI.over(L.bar.x, L.bar.y, L.bar.w, L.bar.h)) UI.clicked = false;
-        else if (au.open && UI.over(L.P.x, L.P.y, L.P.w, L.P.h)) { UI.clicked = false; for (i = 0; i < L.rows.length; i++) { r = L.rows[i]; if (UI.over(r.x - 3, r.y, r.w + 6, r.h)) { s[r.id] = s[r.id] ? 0 : 1; COY.saveSettings(); if (A.sfx) A.sfx('click'); } } }
+        if (UI.over(L.hot.x, L.hot.y, L.hot.w, L.hot.h) || (stripOn() && UI.over(L.strip.x, L.strip.y, L.strip.w, L.strip.h))) { UI.clicked = false; au.open = !au.open; if (A.sfx) A.sfx('click'); }
+        else if (au.open && UI.over(L.P.x, L.P.y, L.P.w, L.P.h)) { UI.clicked = false;
+          if (UI.over(L.go.x, L.go.y, L.go.w, L.go.h)) g.autoplay();
+          else if (L.speed.some(function (q) { return UI.over(q.x, q.y, q.w, q.h); })) { for (i = 0; i < L.speed.length; i++) if (UI.over(L.speed[i].x, L.speed[i].y, L.speed[i].w, L.speed[i].h)) { s.speed = L.speed[i].v; COY.saveSettings(); if (A.sfx) A.sfx('click'); } }
+          else for (i = 0; i < L.rows.length; i++) { r = L.rows[i]; if (UI.over(r.x - 3, r.y, r.w + 6, r.h)) { s[r.id] = s[r.id] ? 0 : 1; COY.saveSettings(); if (A.sfx) A.sfx('click'); } } }
         else if (au.open && !au.on) au.open = false; }
       /* a click on the world takes the hero back, and then does what a click does */
-      if (au.on && (UI.clicked || UI.rclicked) && UI.my > 24 && UI.my < g.HUD_Y && !overPanel()) { g.autoplay(false); g.log('You take him back.', '#e8c66a'); } }
+      if (au.on && (UI.clicked || UI.rclicked) && UI.my > 24 && UI.my < g.HUD_Y && !overPanel()) { g.autoplay(false); g.log('You take him back. (' + AU.resume.toUpperCase() + ' sends him on again.)', '#e8c66a'); } }
     return kt0.apply(g, arguments); };
   function tick(ctx, x, y, on, hot) { ctx.fillStyle = '#0b0a0c'; ctx.fillRect(x, y, 13, 13); ctx.strokeStyle = hot ? '#e8c66a' : '#6a5a3a'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, 12, 12); if (on) { ctx.strokeStyle = '#ffd878'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x + 3, y + 6.8); ctx.lineTo(x + 5.6, y + 9.6); ctx.lineTo(x + 10.2, y + 3.4); ctx.stroke(); ctx.lineCap = 'butt'; } }
   function cog(ctx, cx, cy, r, a, colr) { var i; ctx.strokeStyle = colr; ctx.lineWidth = r > 6 ? 2.2 : 1.6; ctx.beginPath(); ctx.arc(cx, cy, r * 0.55, 0, 6.2832); ctx.stroke(); ctx.lineWidth = r > 6 ? 2.6 : 1.8; ctx.beginPath(); for (i = 0; i < 8; i++) { var t = a + i * 0.7854; ctx.moveTo(cx + cos(t) * r * 0.62, cy + sin(t) * r * 0.62); ctx.lineTo(cx + cos(t) * r, cy + sin(t) * r); } ctx.stroke(); ctx.fillStyle = colr; ctx.beginPath(); ctx.arc(cx, cy, r * 0.18, 0, 6.2832); ctx.fill(); }
   function slab(ctx, b, hot, lit, warm) { var gr = ctx.createLinearGradient(0, b.y, 0, b.y + b.h); gr.addColorStop(0, warm ? (hot ? '#6a2a1c' : '#54221a') : lit ? '#4a3a1c' : hot ? '#3a3428' : '#26221c'); gr.addColorStop(1, warm ? '#2c120e' : '#141210'); ctx.fillStyle = gr; ctx.fillRect(b.x, b.y, b.w, b.h);
     ctx.strokeStyle = lit || hot ? '#c8a050' : '#5a4a30'; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1); ctx.strokeStyle = 'rgba(255,230,170,0.08)'; ctx.beginPath(); ctx.moveTo(b.x + 2, b.y + 1.5); ctx.lineTo(b.x + b.w - 2, b.y + 1.5); ctx.stroke(); }
   function band0() { var p = g.p; return p ? g.allies.filter(function (a) { return !a.dead && a !== p.mount && a.life > 1e8; }).length : 0; }
-  g.drawAuto = function (ctx) { var s = set(), L = layout(), H = AU.hot, i, now = COY.clock || Date.now() / 1000, tip = null, sub = null, b, hot;
-    if (g.overlay || g.shop || g.dialog || g.choices || !g.p) return;
-    var B = L.bar; G.panel(ctx, B.x, B.y, B.w, B.h, { inset: true, dark: 0.45 });
-    /* the cog: the switches */
-    b = L.cog; hot = UI.over(b.x, b.y, b.w, b.h); slab(ctx, b, hot, au.open, false); cog(ctx, b.x + b.w / 2, b.y + b.h / 2, 11, au.on ? now * 1.6 % 6.2832 : 0.2, au.on ? '#ffd878' : au.open || hot ? '#e8c66a' : '#9a8a68'); if (hot) tip = au.open ? 'Hide the switches.' : 'The switches: what he does on his own.';
-    /* the button */
-    b = L.go; hot = UI.over(b.x, b.y, b.w, b.h); slab(ctx, b, hot, false, au.on); if (hot) tip = au.on ? 'Stop. (Or move, or click the world: he is yours again.)' : 'Let him go on alone. Key ' + AU.key.toUpperCase() + '.';
-    G.text(ctx, 'AUTOPLAY', b.x + b.w / 2, b.y + 7, { size: 8, kind: 'serif', color: au.on ? '#e0a080' : '#9a8a68', align: 'center' });
-    ctx.fillStyle = au.on ? '#ffb090' : '#ffe9a0'; if (au.on) ctx.fillRect(b.x + 14, b.y + 24, 8, 8); else { ctx.beginPath(); ctx.moveTo(b.x + 13, b.y + 23); ctx.lineTo(b.x + 22, b.y + 28); ctx.lineTo(b.x + 13, b.y + 33); ctx.closePath(); ctx.fill(); }
-    G.text(ctx, au.on ? 'STOP' : 'BEGIN', b.x + 28, b.y + 22, { size: 12, kind: 'serif', color: au.on ? '#ffb090' : '#ffe9a0' });
-    if (au.flash > 0) { au.flash -= COY.dt || 0.016; ctx.fillStyle = 'rgba(255,120,60,' + (0.3 * Math.min(1, au.flash)).toFixed(3) + ')'; ctx.fillRect(B.x, B.y, B.w, B.h); }
-    /* speeds, two by two */
-    for (i = 0; i < L.speed.length; i++) { var q = L.speed[i], cur = s.speed === q.v, hq = UI.over(q.x, q.y, q.w, q.h); if (hq) tip = q.v === 1 ? 'The pace of the game as it is played.' : 'Everything ' + q.v + ' times as fast while he is on his own.'; ctx.fillStyle = cur ? '#4a3a1c' : '#0b0a0c'; ctx.fillRect(q.x, q.y, q.w, q.h); ctx.strokeStyle = cur ? '#e8c66a' : hq ? '#a88a50' : '#4a4030'; ctx.lineWidth = 1; ctx.strokeRect(q.x + 0.5, q.y + 0.5, q.w - 1, q.h - 1); G.text(ctx, q.v + '\u00d7', q.x + q.w / 2, q.y + 5, { size: 9, kind: 'serif', color: cur ? '#ffe9a0' : '#8e8676', align: 'center' }); }
-    /* the switches */
-    if (au.open) { var P = L.P; G.panel(ctx, P.x, P.y, P.w, P.h, { gold: true }); ctx.fillStyle = 'rgba(6,5,7,0.6)'; ctx.fillRect(P.x + 3, P.y + 3, P.w - 6, P.h - 6);
-      G.text(ctx, 'AUTOPLAY', P.x + 12, P.y + 9, { size: 10, kind: 'serif', color: '#c8ae6a' }); G.text(ctx, 'key ' + AU.key.toUpperCase(), P.x + P.w - 12, P.y + 10, { size: 9, kind: 'serif', color: '#8a8070', align: 'right' });
-      ctx.fillStyle = 'rgba(150,118,56,0.35)'; ctx.fillRect(P.x + 10, P.y + 24, P.w - 20, 1); ctx.fillRect(P.x + P.w / 2, P.y + 30, 1, L.status - P.y - 38);
-      L.heads.forEach(function (q) { G.text(ctx, q.t.toUpperCase(), q.x, q.y + 1, { size: 8, kind: 'serif', color: '#8a7a58' }); });
-      for (i = 0; i < L.rows.length; i++) { var r = L.rows[i], t = AU.toggles.filter(function (x) { return x.id === r.id; })[0], hr = UI.over(r.x - 3, r.y, r.w + 6, r.h); if (hr) { ctx.fillStyle = 'rgba(232,198,106,0.09)'; ctx.fillRect(r.x - 3, r.y, r.w + 6, r.h); tip = s[t.id] ? t.on : t.off; } tick(ctx, r.x, r.y + 3, !!s[t.id], hr); G.text(ctx, t.n, r.x + 20, r.y + 3, { size: 11, kind: 'serif', color: s[t.id] ? '#e8e0c8' : '#8e8676' }); }
-      ctx.fillStyle = 'rgba(150,118,56,0.35)'; ctx.fillRect(P.x + 10, L.status - 5, P.w - 20, 1);
-      var pl = AU.wrap(ctx, tip || (au.on ? 'Each switch is read the moment it is wanted: change one while he goes.' : 'Move, or click the world, to take him back at any time.'), P.w - 24);
-      for (i = 0; i < pl.length; i++) G.text(ctx, pl[i], P.x + 12, L.status + i * 12, { size: 9, kind: 'serif', color: tip ? '#c8c0a8' : '#8e8676' }); }
-    /* what he is about: two lines beside the button */
-    var I = L.info, line = au.on ? (g.modal && g.modal() ? 'reading' : au.state || 'thinking') : au.why ? 'Stopped: ' + au.why : 'Standing ready.', n = band0(), bits = [];
+  g.drawAuto = function (ctx) { var s = set(), L = layout(), H = L.hot, i, now = COY.clock || Date.now() / 1000, tip = null, b, hot;
+    if (!g.p) return;
+    /* the button on the top bar */
+    UI.button(ctx, H.x, H.y, H.w, H.h, 'AUTO', { size: 9, id: 'AUTO', sel: au.open, color: au.on ? '#ffd878' : undefined }); if (au.on) { ctx.fillStyle = '#ffd878'; ctx.globalAlpha = 0.55 + 0.45 * Math.sin(now * 4); ctx.fillRect(H.x + 4, H.y + H.h - 4, H.w - 8, 1); ctx.globalAlpha = 1; }
+    if (g.overlay || g.shop || g.dialog || g.choices) return;
+    var line = au.on ? (g.modal && g.modal() ? 'reading' : au.state || 'thinking') : au.why ? 'Stopped: ' + au.why : 'Standing ready.', n = band0(), bits = []; line = line.charAt(0).toUpperCase() + line.slice(1);
+    if (au.flash > 0) au.flash -= COY.dt || 0.016;
+    /* shut: one line under the top bar, only while there is something to say */
+    if (stripOn()) { var S2 = L.strip; ctx.fillStyle = 'rgba(8,7,6,0.82)'; ctx.fillRect(S2.x, S2.y, S2.w, S2.h); ctx.strokeStyle = 'rgba(125,106,60,0.55)'; ctx.lineWidth = 1; ctx.strokeRect(S2.x + 0.5, S2.y + 0.5, S2.w - 1, S2.h - 1);
+      if (au.flash > 0) { ctx.fillStyle = 'rgba(255,120,60,' + (0.3 * Math.min(1, au.flash)).toFixed(3) + ')'; ctx.fillRect(S2.x, S2.y, S2.w, S2.h); }
+      ctx.fillStyle = au.on ? '#ffd878' : '#e0a070'; if (au.on) { ctx.beginPath(); ctx.moveTo(S2.x + 6, S2.y + 4); ctx.lineTo(S2.x + 11, S2.y + 7.5); ctx.lineTo(S2.x + 6, S2.y + 11); ctx.closePath(); ctx.fill(); } else ctx.fillRect(S2.x + 6, S2.y + 4.5, 6, 6);
+      G.text(ctx, G.fit(ctx, line + (au.on && s.speed > 1 ? '  \u00b7  ' + s.speed + '\u00d7' : ''), S2.w - 22, 9, 'serif'), S2.x + 17, S2.y + 3, { size: 9, kind: 'serif', color: au.on ? '#ffd878' : '#e0a070' }); }
+    if (!au.open) return;
+    /* open: the panel under the button */
+    var P = L.P; G.panel(ctx, P.x, P.y, P.w, P.h, { gold: true }); ctx.fillStyle = 'rgba(6,5,7,0.6)'; ctx.fillRect(P.x + 3, P.y + 3, P.w - 6, P.h - 6);
+    G.text(ctx, 'AUTOPLAY', P.x + 12, P.y + 9, { size: 10, kind: 'serif', color: '#c8ae6a' }); G.text(ctx, AU.key.toUpperCase() + ' begins and stops  \u00b7  ' + AU.resume.toUpperCase() + ' resumes', P.x + P.w - 12, P.y + 10, { size: 9, kind: 'serif', color: '#8a8070', align: 'right' });
+    ctx.fillStyle = 'rgba(150,118,56,0.35)'; ctx.fillRect(P.x + 10, P.y + 24, P.w - 20, 1);
+    /* begin and stop */
+    b = L.go; hot = UI.over(b.x, b.y, b.w, b.h); slab(ctx, b, hot, false, au.on); if (hot) tip = au.on ? 'Stop. (Or move, or click the world: he is yours again.)' : 'Let him go on alone.';
+    ctx.fillStyle = au.on ? '#ffb090' : '#ffe9a0'; if (au.on) ctx.fillRect(b.x + 14, b.y + 10, 8, 8); else { ctx.beginPath(); ctx.moveTo(b.x + 13, b.y + 9); ctx.lineTo(b.x + 22, b.y + 14); ctx.lineTo(b.x + 13, b.y + 19); ctx.closePath(); ctx.fill(); }
+    G.text(ctx, au.on ? 'STOP' : 'BEGIN', b.x + 30, b.y + 8, { size: 12, kind: 'serif', color: au.on ? '#ffb090' : '#ffe9a0' });
+    /* the four speeds */
+    for (i = 0; i < L.speed.length; i++) { var q = L.speed[i], cur = s.speed === q.v, hq = UI.over(q.x, q.y, q.w, q.h); if (hq) tip = q.v === 1 ? 'The pace of the game as it is played.' : 'Everything ' + q.v + ' times as fast while he is on his own.'; ctx.fillStyle = cur ? '#4a3a1c' : '#0b0a0c'; ctx.fillRect(q.x, q.y, q.w, q.h); ctx.strokeStyle = cur ? '#e8c66a' : hq ? '#a88a50' : '#4a4030'; ctx.lineWidth = 1; ctx.strokeRect(q.x + 0.5, q.y + 0.5, q.w - 1, q.h - 1); G.text(ctx, q.v + '\u00d7', q.x + q.w / 2, q.y + 6, { size: 10, kind: 'serif', color: cur ? '#ffe9a0' : '#a89c80', align: 'center' }); }
+    /* what he is about */
     if (au.on || au.runs) { if (n) bits.push(n + (n === 1 ? ' follows him' : ' follow him')); if (au.runs) bits.push('sentence ' + (au.runs + 1)); }
-    sub = tip && !au.open ? tip : bits.length ? bits.join(' \u00b7 ') : au.on ? (s.speed > 1 ? s.speed + '\u00d7 speed' : '') : 'Key ' + AU.key.toUpperCase() + ' begins.';
-    var l1 = AU.wrap(ctx, line.charAt(0).toUpperCase() + line.slice(1), I.w), l2 = AU.wrap(ctx, sub || '', I.w);
-    if (tip && !au.open) { for (i = 0; i < l2.length; i++) G.text(ctx, l2[i], I.x, I.y + 2 + i * 12, { size: 9, kind: 'serif', color: '#c8c0a8' }); }
-    else { G.text(ctx, l1[0] || '', I.x, I.y + 2, { size: 9, kind: 'serif', color: au.on ? '#ffd878' : au.why ? '#e0a070' : '#a89c80' }); if (l1[1] && !sub) G.text(ctx, l1[1], I.x, I.y + 14, { size: 9, kind: 'serif', color: au.on ? '#ffd878' : '#e0a070' }); if (sub) G.text(ctx, l2[0], I.x, I.y + 26, { size: 8, kind: 'serif', color: '#8e8676' }); }
-    /* the old way in still works: the time indicator at the top opens the switches */
-    if (UI.over(H[0], H[1], H[2], H[3]) || (au.open && false)) { ctx.strokeStyle = 'rgba(232,198,106,0.55)'; ctx.lineWidth = 1; ctx.strokeRect(H[0] + 0.5, H[1] + 1.5, H[2] - 1, H[3] - 3); } };
+    var I = L.info; if (au.flash > 0) { ctx.fillStyle = 'rgba(255,120,60,' + (0.3 * Math.min(1, au.flash)).toFixed(3) + ')'; ctx.fillRect(I.x - 4, I.y - 2, I.w + 8, I.h + 4); }
+    G.text(ctx, G.fit(ctx, line + (bits.length ? '  \u00b7  ' + bits.join('  \u00b7  ') : ''), I.w, 9, 'serif'), I.x, I.y, { size: 9, kind: 'serif', color: au.on ? '#ffd878' : au.why ? '#e0a070' : '#a89c80' });
+    ctx.fillStyle = 'rgba(150,118,56,0.35)'; ctx.fillRect(P.x + 10, P.y + 80, P.w - 20, 1); ctx.fillRect(P.x + P.w / 2, P.y + 86, 1, L.status - P.y - 94);
+    /* the switches */
+    L.heads.forEach(function (q2) { G.text(ctx, q2.t.toUpperCase(), q2.x, q2.y + 1, { size: 8, kind: 'serif', color: '#8a7a58' }); });
+    for (i = 0; i < L.rows.length; i++) { var r = L.rows[i], t = AU.toggles.filter(function (x) { return x.id === r.id; })[0], hr = UI.over(r.x - 3, r.y, r.w + 6, r.h); if (hr) { ctx.fillStyle = 'rgba(232,198,106,0.09)'; ctx.fillRect(r.x - 3, r.y, r.w + 6, r.h); tip = s[t.id] ? t.on : t.off; } tick(ctx, r.x, r.y + 3, !!s[t.id], hr); G.text(ctx, t.n, r.x + 20, r.y + 3, { size: 11, kind: 'serif', color: s[t.id] ? '#e8e0c8' : '#8e8676' }); }
+    ctx.fillStyle = 'rgba(150,118,56,0.35)'; ctx.fillRect(P.x + 10, L.status - 5, P.w - 20, 1);
+    var pl = AU.wrap(ctx, tip || (au.on ? 'Each switch is read the moment it is wanted: change one while he goes.' : 'Move, or click the world, to take him back at any time.'), P.w - 24);
+    for (i = 0; i < pl.length; i++) G.text(ctx, pl[i], P.x + 12, L.status + i * 12, { size: 9, kind: 'serif', color: tip ? '#c8c0a8' : '#8e8676' }); };
   /* two lines at most, the second cut short with a mark if it must be */
   AU.wrap = function (ctx, text, w) { var words = String(text).split(' '), out = [''], i, m = function (t) { return ctx.measureText ? ctx.measureText(t).width : t.length * 4.6; }; ctx.font = G.font(9, 'serif');
     for (i = 0; i < words.length; i++) { var cur = out[out.length - 1], t = cur ? cur + ' ' + words[i] : words[i]; if (m(t) <= w || !cur) out[out.length - 1] = t; else if (out.length < 2) out.push(words[i]); else { while (cur.length > 4 && m(cur + '\u2026') > w) cur = cur.slice(0, -1); out[out.length - 1] = cur.replace(/[\s,.:;]+$/, '') + '\u2026'; break; } } return out; };
