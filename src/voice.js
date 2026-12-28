@@ -134,7 +134,10 @@
   var COY = root.COY, A = COY.audio, base = A.sfx;
   A.sfx = function (n) {
     if (n !== 'step') return base(n); var c = A._ctx(); if (!c) return; var g = COY.game, F = g && g.F, gid = F ? COY.r3.GIDS[F.ground[Math.floor(g.p.y) * F.n + Math.floor(g.p.x)]] : 'flag', t = c.ac.currentTime, s = c.ac.createBufferSource(), f = c.ac.createBiquadFilter(), v = c.ac.createGain();
-    s.buffer = c.noise; s.start(t, Math.random()); s.stop(t + 0.09); f.type = 'bandpass'; f.frequency.value = /water|sludge|mud/.test(gid) ? 2200 : /plank/.test(gid) ? 240 : /grass|moss|sand|snow|dirt|crop/.test(gid) ? 700 : 420; f.Q.value = /plank/.test(gid) ? 4 : 1.2;
-    v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(/water|sludge|mud/.test(gid) ? 0.09 : 0.05, t + 0.008); v.gain.exponentialRampToValueAtTime(0.0001, t + 0.08); s.connect(f); f.connect(v); v.connect(c.out);
+    /* v0.60: less brush and more foot. The noise is lower, quieter and shorter, no two alike; and under it there is the weight of the foot coming down, which is what a step on stone mostly is */
+    var wet = /water|sludge|mud/.test(gid), wood = /plank/.test(gid), soft = /grass|moss|sand|snow|dirt|crop/.test(gid), jit = 0.85 + Math.random() * 0.3, len = wet ? 0.09 : 0.055;
+    s.buffer = c.noise; s.start(t, Math.random()); s.stop(t + len + 0.02); f.type = wet ? 'bandpass' : 'lowpass'; f.frequency.value = (wet ? 1700 : wood ? 300 : soft ? 520 : 340) * jit; f.Q.value = wood ? 3 : 0.8;
+    v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime((wet ? 0.06 : soft ? 0.022 : 0.03) * jit, t + 0.006); v.gain.exponentialRampToValueAtTime(0.0001, t + len); s.connect(f); f.connect(v); v.connect(c.out);
+    if (!wet) { var o = c.ac.createOscillator(), og = c.ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime((wood ? 150 : soft ? 70 : 95) * jit, t); o.frequency.exponentialRampToValueAtTime((wood ? 90 : 48) * jit, t + 0.07); og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime((soft ? 0.03 : 0.05) * jit, t + 0.008); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.09); o.connect(og); og.connect(c.out); o.start(t); o.stop(t + 0.11); }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

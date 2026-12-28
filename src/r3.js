@@ -251,7 +251,7 @@
      off square at the canvas's edge. Now a pose that reaches the edge is drawn again on a larger canvas, and the model remembers. */
   function touches(b) { var c = b.c, w = b.w, h = b.h, x, y, n = 0; for (x = 0; x < w; x++) { if (c[(w + x) * 4 + 3] > 40) n++; if (c[((h - 2) * w + x) * 4 + 3] > 40) n++; } for (y = 0; y < h; y++) { if (c[(y * w + 1) * 4 + 3] > 40) n++; if (c[(y * w + w - 2) * 4 + 3] > 40) n++; } return n > 1; }
   function render1(m, act, f, dir, sneak, gr) { var k = Math.max(1, m.sc), w = Math.ceil(124 * k * gr), h = Math.ceil(136 * k * gr), b = new Buf(w, h, w / 2, h - Math.round(30 * k * gr)), cam = new Cam(dir * 0.7854 + (m.yaw || 0), m.sc, act === 'dead' ? -1.45 : 0, m.pitch);
-    BUILD[m.rig](b, cam, m.P, { act: act === 'dead' ? 'hurt' : act, f: f, sneak: sneak }); return b; }
+    BUILD[m.rig](b, cam, m.P, { act: act === 'dead' ? 'hurt' : act, f: f, sneak: sneak, dead: act === 'dead' }); return b; }   /* v0.60: a body is told when it is being drawn dead, so the ones that die in their own way can (a spider draws its legs in) */
   R3.render = function (m, act, f, dir, sneak) { // -> pixel buffer (used by the test as well)
     var b = render1(m, act, f, dir, sneak, m.grow || 1); while ((m.grow || 1) < 3.4 && touches(b)) { m.grow = (m.grow || 1) * 1.3; b = render1(m, act, f, dir, sneak, m.grow); } return b;
   };
@@ -268,8 +268,8 @@
   };
   var foeModels = {};
   // the same creature with something else in its hand: a bow it was born with, a wand, a sword it stooped for
-  R3.foeModelArmed = function (id, fx, weapon, glow) { var d = D.FOES[id], k = id + '|' + (fx || '') + '|W' + weapon + (glow ? glow.join('.') : ''); if (foeModels[k]) return foeModels[k]; var P = {}, q; for (q in d.P) P[q] = d.P[q]; if (fx) { P.fx = (d.P.fx || []).concat([fx]); if (D.AFFIX && D.AFFIX[fx] && D.AFFIX[fx].P) for (q in D.AFFIX[fx].P) P[q] = D.AFFIX[fx].P[q]; } P.weapon = weapon; if (glow) P.glowWeapon = glow; else delete P.glowWeapon; return (foeModels[k] = R3.model(d.rig, P, d.big ? 1.9 : (d.sc || 1))); };
-  R3.foeModel = function (id, fx) { var d = D.FOES[id], k = fx ? id + '|' + fx : id; if (foeModels[k]) return foeModels[k]; var P = d.P; if (fx) { P = {}; for (var q in d.P) P[q] = d.P[q]; P.fx = (d.P.fx || []).concat([fx]); if (D.AFFIX && D.AFFIX[fx] && D.AFFIX[fx].P) for (q in D.AFFIX[fx].P) P[q] = D.AFFIX[fx].P[q]; } return (foeModels[k] = R3.model(d.rig, P, d.big ? 1.9 : (d.sc || 1))); };
+  R3.foeModelArmed = function (id, fx, weapon, glow) { var d = D.FOES[id], k = id + '|' + (fx || '') + '|W' + weapon + (glow ? glow.join('.') : ''); if (foeModels[k]) return foeModels[k]; var P = {}, q; for (q in d.P) P[q] = d.P[q]; if (fx) { P.fx = (d.P.fx || []).concat([fx]); if (D.AFFIX && D.AFFIX[fx] && D.AFFIX[fx].P) for (q in D.AFFIX[fx].P) P[q] = D.AFFIX[fx].P[q]; } P.weapon = weapon; if (glow) P.glowWeapon = glow; else delete P.glowWeapon; return (foeModels[k] = R3.model(d.rig, P, d.sc || (d.big ? 1.9 : 1))); };
+  R3.foeModel = function (id, fx) { var d = D.FOES[id], k = fx ? id + '|' + fx : id; if (foeModels[k]) return foeModels[k]; var P = d.P; if (fx) { P = {}; for (var q in d.P) P[q] = d.P[q]; P.fx = (d.P.fx || []).concat([fx]); if (D.AFFIX && D.AFFIX[fx] && D.AFFIX[fx].P) for (q in D.AFFIX[fx].P) P[q] = D.AFFIX[fx].P[q]; } return (foeModels[k] = R3.model(d.rig, P, d.sc || (d.big ? 1.9 : 1))); };
   R3.flush = function (keep) { for (var k in foeModels) if (!keep[k.split('|')[0]]) { foeModels[k].cache = {}; foeModels[k].n = 0; } };
 
   // ------------------------------------------------------------------ props, rendered once by the same renderer

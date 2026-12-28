@@ -22,7 +22,7 @@
   var COY = root.COY, D = COY.data, g = COY.game, A = COY.audio, fl = Math.floor;
 
   D.WOE = {
-    bleed: { rate: 0.3, floor: 0.3, hard: 40, seep: 0.34, clot: 12 },   /* share of the old bite a second; least a second; seconds it runs hard; share after that; seconds to clot with First Aid mastered */
+    bleed: { rate: 0.3, floor: 0.6, hard: 40, seep: 0.34, seepFloor: 0.25, clot: 12 },   /* v0.60: floor 0.3 to 0.6 and the seep never under a quarter: left alone, any wound will kill a new prisoner in under three minutes */   /* share of the old bite a second; least a second; seconds it runs hard; share after that; seconds to clot with First Aid mastered */
     cautery: { life: 1 / 12, burn: [3, 1], secs: 1.5, fresh: 20, focus: 4 },   /* life it costs; burn (seconds, a second); time; a poison this young is burned out with the wound */
     strip: 6, rag: 2.5,                                                 /* seconds to bind a wound with a strip of your own clothes; with a rag */
     eras: [1, 12, 24],                                                  /* tier of the road at which poisons, diseases and curses begin */
@@ -37,7 +37,7 @@
   D.WOES = {
     gutter:    { kind: 'poison', n: 'gutter venom', deg: 1, dur: 30, d: 'It burns in the blood for half a minute.', dot: 0.6 },
     numbing:   { kind: 'poison', n: 'numbing venom', deg: 1, dur: 40, d: 'Your limbs are slow and your blows weak while it lasts.', speed: 0.85, dealt: 0.9 },
-    dreaming:  { kind: 'poison', n: 'dream venom', deg: 2, dur: 35, d: 'It empties your Focus and shows you what is not there.', fp: 1.2, halluc: 9 },
+    dreaming:  { kind: 'poison', n: 'dream venom', deg: 2, dur: 35, d: 'It empties your Focus and shows you what is not there.', fp: 1.2, halluc: 14 },   /* v0.60: every 14 seconds, was 9 */
     heartstop: { kind: 'poison', n: 'heartstop', deg: 3, dur: 25, d: 'It is killing you. Cure it or outlast it.', dot: 2.2 },
     cough:     { kind: 'disease', n: 'jail cough', deg: 1, dur: 0, d: 'You cough, and are heard, and your Focus will not fill past four fifths.', fpCap: 0.8, cough: 26 },
     wasting:   { kind: 'disease', n: 'the wasting', deg: 2, dur: 0, d: 'It takes your life a little at a time: up to a quarter of it.', waste: [20, 0.01, 0.25] },
@@ -78,7 +78,7 @@
   var hurt0 = g.hurt; g.hurt = function (dmg, src, dt) { var p = g.p, w = p && p.d && p.d.woe; if (w && w.taken !== 1 && dmg > 0 && dt !== 'self') arguments[0] = dmg * w.taken; return hurt0.apply(g, arguments); };
   var sim0 = g.sim; g.sim = function (dt) { var r = sim0.apply(g, arguments), p = g.p; if (!p || !g.run || g.run.over || !(dt > 0)) return r; var b = p.st.bleed, wl = p.woes ? g.woeList() : [], i;
     /* the wound: hard, then a seep; mastered First Aid closes it */
-    if (b) { b.t = 1e6; b.age = (b.age || 0) + dt; if (b.v0 === undefined) { b.v0 = Math.max(W.bleed.floor, b.v * W.bleed.rate); b.v = b.v0; } if (b.age > W.bleed.hard && !b.seep) { b.seep = 1; b.v = Math.max(0.2, b.v0 * W.bleed.seep); g.log('The bleeding slows to a seep. It will not stop until it is bound.', '#ff9060'); } if (g.tal && g.tal('firstaid') >= 3 && b.age > W.bleed.clot) { g.cure('bleed'); g.log('You hold the wound shut until it stops.', '#a0e0a0'); } }
+    if (b) { b.t = 1e6; b.age = (b.age || 0) + dt; if (b.v0 === undefined) { b.v0 = Math.max(W.bleed.floor, b.v * W.bleed.rate); b.v = b.v0; } if (b.age > W.bleed.hard && !b.seep) { b.seep = 1; b.v = Math.max(W.bleed.seepFloor || 0.2, b.v0 * W.bleed.seep); g.log('The bleeding slows to a seep. It will not stop until it is bound.', '#ff9060'); } if (g.tal && g.tal('firstaid') >= 3 && b.age > W.bleed.clot) { g.cure('bleed'); g.log('You hold the wound shut until it stops.', '#a0e0a0'); } }
     var wpn = p.eq && p.eq.weapon; if (wpn) { if (wpn.poisoned > 0 && !wpn.venom) { var ks = Object.keys(D.VENOMS); wpn.venom = ks[fl(g.rng() * ks.length)]; g.log('It is a ' + D.VENOMS[wpn.venom] + '.', '#80d040'); } else if (wpn.venom && !(wpn.poisoned > 0)) wpn.venom = null; }
     for (i = 0; i < wl.length; i++) { var q = wl[i], f = q.def, s = q.s, fast = b && f.kind === 'poison' ? W.wound.poison : 1; s.t += dt * fast; s.acc += dt * fast;
       if (f.dur && s.t >= f.dur) { if (f.doom) { var take = p.d.maxHp * f.doom; g.log('The doom comes due.', '#ff3020'); g.liftWoe(q.id, true); p.hp -= take; g.text(p, Math.round(take), '#c090ff', true); if (g.shake) g.shake(8); if (p.hp <= 0) { g.die('Killed by a curse of doom'); return r; } } else g.liftWoe(q.id, f.kind !== 'poison' ? false : true), f.kind === 'poison' && g.log('The ' + f.n + ' has run its course.', '#a0e0a0'); continue; }

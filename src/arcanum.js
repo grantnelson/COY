@@ -21,7 +21,7 @@
     zapCost: 1, zapInt: 0.5, zapLvl: 0.25,             /* a wand's bolt: focus, and what Intelligence and level add to its harm */
     surge: { power: 1.6, good: 0.5 },                  /* a wild surge: how much stronger, and how often it is the good kind */
     echo: 0.8,                                         /* an echoed spell's strength */
-    visions: { every: [60, 150], last: [12, 26] },
+    visions: { every: [95, 230], last: [12, 26] },   /* v0.60: was every 60 to 150 seconds */
     caps: { cost: 0.6, cspd: 1.5, resist: 0.8, echo: 0.5, wild: 0.6 },
     list: [] };
   AR.WH.a = 'the arcane';

@@ -124,7 +124,7 @@
 
   // spells: unlocked by a wizardry skill reaching `lv` (and by reading the matching spellbook for level-1 access)
   D.SPELLS = [
-    { id: 'drain', sk: 'blood', lv: 1, n: 'Blood Drain', hp: 5, fp: 0, d: 'Costs blood. Steal life from the nearest foe.', col: '#d02030' },
+    { id: 'drain', sk: 'blood', lv: 1, n: 'Blood Drain', hp: 5, fp: 0, d: 'Costs blood. Steal life from the nearest foe. The dead, the made and the phantom have none to steal.', col: '#d02030' },
     { id: 'hemorrhage', sk: 'blood', lv: 4, n: 'Hemorrhage', hp: 8, fp: 0, d: 'Costs blood. A foe bleeds terribly.', col: '#901020' },
     { id: 'terrify', sk: 'dark', lv: 1, n: 'Terrify', fp: 8, d: 'Foes ahead flee from you.', col: '#8050c0' },
     { id: 'raise', sk: 'dark', lv: 4, n: 'Raise Dead', fp: 16, d: 'A skeleton rises to serve.', col: '#c8c8b0' },

@@ -385,7 +385,7 @@ Any of these can appear in any area. The tier is rolled first (odds below), then
 
 * **Big Chief**: You fight well for a soft thing. Fight me, or pay me.
 * **Mapmaker**: I drew this place before it was built.
-* **Wandering Jew**: The wanderer of legend, who cannot rest until the world ends. He has seen this kingdom rise. He expects to see it fall.
+* **Wandering Jew** (shown in the game as **Ahasuerus** since v0.60): The wanderer of legend, who cannot rest until the world ends. He has seen this kingdom rise. He expects to see it fall.
 * **Djinni**: ONE WISH, MORTAL. CHOOSE POORLY.
 * **Stalker**: You only see it because it lets you. It has been behind you for some time.
 * **Satanic Demon**: It offers you a contract. The ink is warm.

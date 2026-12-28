@@ -57,7 +57,20 @@
   F('powderman', 'powder-man', { garb: 'rags', top: [70, 62, 56], legs: [52, 46, 42], leather: [50, 36, 26], hat: 'cap', goggles: 1, skin: [120, 104, 96], hair: 1, hairCol: [30, 26, 24], weapon: 'club', bulk: 0.95, stoop: 0.4, thin: 0.95 },
     6, 24, [3, 7], 3.3, 0, 'melee', 'human', 'He carries the powder to the face. They cut the fuse short so that he will walk quickly.', { ab: 'powder' });
 
-  ['wardress', 'cellbrute', 'sister', 'penitent', 'maiden', 'confessor', 'taskmaster', 'labourer', 'cinderwitch', 'powderman'].forEach(function (k) { D.FOES[k].asIs = 1; });   /* nobody hands a taskmaster a bow (src/wits.js) */
+  /* v0.60. THE FAR CASTERS. From the labour pit on, somebody on most floors can reach you from across it. They see half as far again as
+     anybody else (sight 13), their spell carries fourteen paces where others carry ten, and they do not take a breath over it: the first
+     one is loosed the moment they have seen you. After that they are slow about it (D.ROSTER.far.every), they are thin, and a bolt that
+     has fourteen paces to cross can be stepped out of. Get to one and it fights badly by hand, like any shooter.
+       pit-seer     the labour pit, the laboratory, the overseer's rooms, the cellar. He counts heads from above.
+       far-eye      the keep and the barracks: a court sorcerer's apprentice set to watch a hall from the end of it.
+       crag-witch   the caves and the open country. */
+  F('pitseer', 'pit-seer', { garb: 'robe', robe: [44, 40, 38], top: [44, 40, 38], trim: [150, 96, 40], hood: 1, mask: 'half', skin: [176, 150, 132], weapon: 'staff', glowWeapon: [255, 170, 60], eyeGlow: [255, 170, 60], pendant: 1, thin: 0.92, stoop: 0.2 },
+    6, 20, [4, 9], 2.4, 0, 'caster', 'human', 'He counts heads from the gantry. Whatever he points at stops working.', { pcol: '#ffb040', far: 14, sight: 13, snipe: 1 });
+  F('fareye', 'far-eye', { garb: 'robe', robe: [38, 30, 70], top: [38, 30, 70], trim: [200, 176, 96], hat: 'witch', skin: [222, 204, 188], weapon: 'staff', glowWeapon: [150, 120, 255], eyeGlow: [170, 140, 255], pendant: 1, thin: 0.94 },
+    10, 30, [6, 12], 2.4, 1, 'caster', 'human', 'Apprenticed to the court sorcerer, and given the dullest work he has: to stand at the end of a hall and watch all of it.', { pcol: '#a080ff', far: 14, sight: 13, snipe: 1 });
+  F('cragwitch', 'crag-witch', { breast: 1, fem: 1, fit: 3, fitCol: [40, 34, 30], garb: 'rags', top: [70, 62, 50], legs: [50, 44, 38], skin: [200, 176, 156], hair: 2, hstyle: 5, hairC: [190, 186, 180], eyeGlow: [120, 230, 160], weapon: 'skullstaff', glowWeapon: [120, 230, 160], pendant: 1, barefoot: 1, paint: [60, 90, 70] },
+    12, 34, [7, 13], 2.5, 0, 'caster', 'human witch', 'She was on that rock before the road was. She has thrown something at everyone who ever came up it.', { pcol: '#70e0a0', far: 14, sight: 13, snipe: 1, fem: 1 });
+  ['wardress', 'cellbrute', 'sister', 'penitent', 'maiden', 'confessor', 'taskmaster', 'labourer', 'cinderwitch', 'powderman', 'pitseer', 'fareye', 'cragwitch'].forEach(function (k) { D.FOES[k].asIs = 1; });   /* nobody hands a taskmaster a bow (src/wits.js) */
 
   // ------------------------------------------------------------------ the lists
   var RO = D.ROSTER = {
@@ -72,6 +85,7 @@
     cinder: [3, 1.2, 0.12],                       /* a cinder-witch's bolt: seconds alight; its bite, and more a tier */
     lash: [0.25, 2],                              /* a taskmaster's whip: chance it wraps a leg; seconds slowed */
     fuse: 1.6,                                    /* a powder-man's last fuse, in seconds */
+    far: { every: 3.1, first: 0.55, per: 0.6, zones: { pitseer: ['pit', 'lab', 'overseer', 'cellar'], fareye: ['k_halls', 'fancy', 'b_halls', 'workshop', 'fields', 'summer', 'winter'], cragwitch: ['passage', 'chamber', 'pitch', 'canyon', 'den', 'encamp', 'grassy', 'moat', 'hedge', 'plantation', 'shanty', 'hills', 'forest', 's_plantation', 's_shanty', 's_hills', 's_forest'] } },   /* v0.60 the far casters: seconds between spells; how long the first takes to leave the hand; how many a floor, on average; where each is found */
     driven: /^(labourer|thrall|penitent|powderman|cellbrute|wretch)$/,
     kinds: {
       wardress: { omen: 'Somewhere on the row a whistle is tried, twice, and put away.' },
@@ -115,6 +129,8 @@
       /* the merchant's floor is a shop with a keeper in it: nobody is added there */
     }
   };
+  ['pitseer', 'fareye', 'cragwitch'].forEach(function (k) { D.FOES[k].every = RO.far.every; D.FOES[k].windUp = RO.far.first; });
+  Object.keys(RO.far.zones).forEach(function (kid) { RO.far.zones[kid].forEach(function (aid) { var Z = RO.zones[aid]; if (!Z) return; (Z.always = Z.always || []).push([kid, RO.far.per]); }); });
   function leadOf(kid) { var K = RO.kinds[kid]; return (K && K.lead) || kid; }
   /* which of a zone's list this run has: the run's seed and the zone's name, nothing else */
   RO.drawn = function (run, aid) { var Z = RO.zones[aid]; if (!Z || !Z.some || RO.off) return []; var rs = COY.RNG('roll:' + String((run && run.seed) || 0) + ':' + aid), l = rs.shuffle(Z.some.slice()); return l.slice(0, Math.min(l.length, Z.take === undefined ? RO.take : Z.take)); };

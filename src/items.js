@@ -73,7 +73,8 @@
   g.give = function (x, quiet) {
     var it = typeof x === 'string' ? g.mkItem(x) : x, p = g.p, def = D.ITEMS[it.k], i;
     if (!it) return null;
-    if (def.stack || def.cls === 'potion' || def.cls === 'scroll' || def.cls === 'food' || def.cls === 'gem') for (i = 0; i < p.inv.length; i++) { var o = p.inv[i]; if (o.k === it.k && o.buc === it.buc && !!o.bknown === !!it.bknown && !o.lit && !g.slotOf(o) && !o.poisoned === !it.poisoned) { o.q += it.q; if (!quiet) g.log('You have ' + g.itemName(o) + '.', '#e0c070'); return o; } }
+    /* v0.60: keys of one kind go on one ring. Three cell keys were three places in the pack */
+    if (def.stack || def.cls === 'potion' || def.cls === 'scroll' || def.cls === 'food' || def.cls === 'gem' || def.cls === 'key') for (i = 0; i < p.inv.length; i++) { var o = p.inv[i]; if (o.k === it.k && o.buc === it.buc && !!o.bknown === !!it.bknown && !o.lit && !g.slotOf(o) && !o.poisoned === !it.poisoned) { o.q += it.q; if (!quiet) g.log('You have ' + g.itemName(o) + '.', '#e0c070'); return o; } }
     if (p.inv.length >= 30) { g.dropAt(it, p.x, p.y); g.log('Your pack is full. ' + g.itemName(it) + ' falls to the floor.', '#ff9060'); return it; }
     p.inv.push(it); if (!quiet) g.log('You now have ' + g.itemName(it) + '.', '#e0c070'); return it;
   };
@@ -216,7 +217,7 @@
     p.nut = Math.min(2000, p.nut + d.nut);
     if (d.raw && g.rng() < 0.22 - g.attr('end') * 0.012 && !g.flag('wildling')) { g.status(p, 'poison', 10, p.d.maxHp * 0.02); g.log('Blecch! That was raw. Your gut turns.', '#ff9060'); }
     else if (it.k === 'goldcarp') { g.luck(2); g.heal(999); g.log('It tastes of good fortune.', '#ffd060'); }
-    else if (it.k === 'mushroom') { var r = g.rng.int(0, 5); if (r === 0) { g.status(p, 'halluc', 60); g.log('The walls begin to breathe.', '#ff9060'); } else if (r === 1) { g.heal(p.d.maxHp * 0.4); g.log('Earthy. Restorative.', '#a0e0a0'); } else if (r === 2) { g.status(p, 'poison', 10, p.d.maxHp * 0.03); g.log('That was a mistake.', '#ff9060'); } else if (r === 3) { g.status(p, 'sight', 60); g.searchAround(10, true); g.log('Your eyes open wider than eyes should.', '#a0e0a0'); } else g.log('It tastes of dirt.'); }
+    else if (it.k === 'mushroom') { var r = g.rng.int(0, 5); if (r === 0 && g.rng() < 0.4) r = 5;   /* v0.60: one mushroom in ten shows you things, not one in six */ if (r === 0) { g.status(p, 'halluc', 60); g.log('The walls begin to breathe.', '#ff9060'); } else if (r === 1) { g.heal(p.d.maxHp * 0.4); g.log('Earthy. Restorative.', '#a0e0a0'); } else if (r === 2) { g.status(p, 'poison', 10, p.d.maxHp * 0.03); g.log('That was a mistake.', '#ff9060'); } else if (r === 3) { g.status(p, 'sight', 60); g.searchAround(10, true); g.log('Your eyes open wider than eyes should.', '#a0e0a0'); } else g.log('It tastes of dirt.'); }
     else g.log(it.buc < 0 && g.rng() < 0.5 ? (g.status(p, 'poison', 6, 2), 'Ulch! That food was tainted.') : 'That ' + d.n + ' was delicious.', '#c8c0a8');
     g.exercise('end', 0.1);
   };

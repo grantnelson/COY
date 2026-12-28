@@ -224,7 +224,9 @@
     var moved = Math.hypot(p.x - ox, p.y - oy); if (moved < Math.max(0.0005, sp * dt * 0.2)) { p.moving = false;   /* pushing at a wall is not walking */ if (p.path && !held) { p.stuckT = (p.stuckT || 0) + dt; if (p.stuckT > 0.5) { p.path = null; p.stuckT = 0; } } return; } p.stuckT = 0;
     p.moving = true; p.walkAnim = (p.walkAnim || 0) + moved * 0.42; p.anim = p.walkAnim; g.walked = (g.walked || 0) + moved;
     for (i = 0; i < F.traps.length; i++) { var t = F.traps[i]; if (t.sprung || t.mine || p.st.levit || Math.abs(t.x - p.x) > 0.45 || Math.abs(t.y - p.y) > 0.45) continue; if (t.found && !p.st.confuse && !p.st.blind && !p.path) continue; if (t.found && p.path && !p.st.confuse && !p.st.blind) { continue; } g.spring(t); return; }
-    p.stepAcc = (p.stepAcc || 0) + moved; if (p.stepAcc >= 1) { p.stepAcc = 0; g.searchAround(2.2, false, p.sneak ? 0.5 : 0.22); if (!p.sneak) g.noise(d.noisy ? 7 : 4.5); g.exercise('spd', 0.004); if (!p.sneak && !p.mount) A.sfx('step'); }
+    p.stepAcc = (p.stepAcc || 0) + moved; if (p.stepAcc >= 1) { p.stepAcc = 0; g.searchAround(2.2, false, p.sneak ? 0.5 : 0.22); if (!p.sneak) g.noise(d.noisy ? 7 : 4.5); g.exercise('spd', 0.004); }
+    /* v0.60: a footfall is heard once a stride, not once a pace of floor. At the new speed a pace of floor went by five or six times a second and the step, which is a short brush of noise, became one unbroken hiss */
+    p.footAcc = (p.footAcc || 0) + moved; if (p.footAcc >= 0.95 * (D.PACE || 1)) { p.footAcc = 0; if (!p.sneak && !p.mount && !(g.inDeep && g.inDeep())) A.sfx('step'); }
     for (i = F.gold.length - 1; i >= 0; i--) { var go = F.gold[i]; if (Math.abs(go.x - p.x) < 0.8 && Math.abs(go.y - p.y) < 0.8) { p.gold += go.v; g.text(p, '+' + go.v + 'g', '#ffd040'); A.sfx('pickup'); F.gold.splice(i, 1); } }
     for (i = F.traps.length - 1; i >= 0; i--) { var m = F.traps[i]; if (!m.mine) continue; var vic = null; g.foes.forEach(function (f) { if (!f.dead && !f.tame && Math.abs(f.x - m.x) < 0.6 && Math.abs(f.y - m.y) < 0.6) vic = f; }); if (vic) { g.status(vic, 'held', 5); g.hit(vic, 6 + g.skill('trapping') * 3 + F.tier, 'pierce', {}); g.train('trapping', 20); F.traps.splice(i, 1); g.log('Your trap snaps shut on the ' + vic.def.n + '!', '#ffd060'); } }
   };
@@ -279,6 +281,9 @@
   };
 
   g.pickCheck = function (diff) { var pk = g.findItem('skeletonkey'), lp = g.findItem('lockpick'); if (!pk && !lp) return false; var ok = pk || g.rng() * 20 + g.skill('lockpick') * 2 + g.attr('acu') * 0.5 - g.attrNeg('shaky') * 2 >= diff + 7; g.train('lockpick', ok ? 14 : 6); if (!ok && !pk && g.rng() < 0.3) { g.take(lp); g.log('Your lockpick snaps.', '#ff9060'); } g.noise(3); return ok; };
+  /* v0.60: what has no living life in it: the undead, things that were built, and phantoms. Life cannot be drunk from them */
+  D.LIFELESS = /undead|construct|phantom/; g.lifeless = function (e) { var d = e && (e.def0 || e.def); return !!(d && D.LIFELESS.test(d.tags || '')); };
+  D.BEARTRAP = { chunk: 0.2, flat: 5, held: 4, bleed: 0.06 };   /* a fifth of your life and five; held four seconds; the wound's bite is 6% of your life and two a second, of which the bleeding takes its share (D.WOE.bleed.rate) */
   g.tryLock = function (key, pick, name, onOpen) { // shared by doors, exits and chests
     var has = key && g.findItem(key);
     if (has) { if (key === 'cellkey') g.take(has); g.log('You unlock ' + name + ' with the ' + D.ITEMS[key].n + '.', '#ffd060'); onOpen(); return true; }
@@ -292,7 +297,7 @@
       case 'dart': g.log('A dart flies from the wall!', '#ff9060'); g.hurt((3 + tier * 0.5) * m, 'Killed by a poisoned dart', 'pierce'); g.status(p, 'poison', 8, 1 + tier * 0.2); t.sprung = true; break;
       case 'gas': g.log('A cloud of gas billows up!', '#ff9060'); if (g.rng() < 0.5) g.status(p, 'confuse', 14); else g.status(p, 'sleep', 6); t.sprung = true; break;
       case 'alarm': g.log('A bell clangs overhead! The whole floor heard that.', '#ff9060'); var q = p.sneak; p.sneak = false; g.noise(60); p.sneak = q; t.sprung = true; break;
-      case 'bear': g.log('A bear trap closes on your leg!', '#ff9060'); g.hurt((4 + tier * 0.6) * m, 'Bled out in a bear trap', 'pierce'); g.status(p, 'held', 4); break;
+      case 'bear': /* v0.60: it was a scratch (4 and a bit). It takes a fifth of you and opens the leg: the wound runs hard enough to finish a new prisoner in half a minute if it is not bound */ g.log('A bear trap shuts on your leg to the bone!', '#ff5030'); g.hurt((p.d.maxHp * D.BEARTRAP.chunk + D.BEARTRAP.flat + tier * 0.8) * m, 'Bled out in a bear trap', 'pierce'); if (!g.run.over) { g.status(p, 'held', D.BEARTRAP.held); g.status(p, 'bleed', 8, p.d.maxHp * D.BEARTRAP.bleed + 2); g.log('It has opened the leg. Bind it (B) or it will kill you.', '#ff5030'); } break;
       case 'rune': g.log('A rune flares under your foot!', '#ff9060'); g.hurt((9 + tier * 1.4) * m, 'Incinerated by a warding rune', 'fire'); g.status(p, 'burn', 3, 1); t.sprung = true; break;
       case 'teleport': g.log('The world lurches.', '#c090ff'); g.teleportHero(); break;
       case 'trapdoor': g.log('A trap door opens beneath you!', '#ff9060'); if (!g.fall('Broke every bone falling through a trap door', (4 + tier * 0.5) * m)) { g.log('A pit! You scramble out.', '#ff9060'); g.hurt(3 * m, 'Died in a pit', 'blunt'); } break;
@@ -433,7 +438,7 @@
       g.exercise('int', 0.2); g.noise(6); A.sfx(sp.sk === 'electric' ? 'zap' : sp.sk === 'water' ? 'frost' : 'cast');
       var ca = Math.cos(p.ang), sa = Math.sin(p.ang), bolt = function (o) { var v = o.v || 12; o.x = p.x + ca * 0.6; o.y = p.y + sa * 0.6; o.vx = ca * v; o.vy = sa * v; o.side = 'p'; o.life = 1.3; o.magic = 1; o.glow = 1; g.projs.push(o); };
       switch (sp.id) {
-        case 'drain': e = g.foesAhead(8)[0]; if (!e) { g.log('There is no one to drain.'); break; } k = g.hit(e, pw * 1.2, 'dark', { magic: 1 }); g.heal(k * 0.6);   /* v0.45: three fifths of the harm comes back, not half: at the first level it cost more blood than it returned */ g.fx.push({ k: 'ray', x: p.x, y: p.y, x1: e.x, y1: e.y, c: '#d02030', t: 0.25, T: 0.25 }); break;
+        case 'drain': e = g.foesAhead(8)[0]; if (!e) { g.log('There is no one to drain.'); break; } k = g.hit(e, pw * 1.2, 'dark', { magic: 1 }); if (g.lifeless(e)) { if (!g.area.saidNoLife) { g.area.saidNoLife = 1; g.log('It is harmed, and nothing comes back to you: there is no life in the ' + (e.def.n || 'thing') + ' to take.', '#d08080'); } g.text(e, 'no life in it', '#d08080'); } else g.heal(k * 0.6);   /* v0.45: three fifths of the harm comes back, not half: at the first level it cost more blood than it returned. v0.60: nothing comes back from what has no life of its own (the dead, the made, the phantom) */ g.fx.push({ k: 'ray', x: p.x, y: p.y, x1: e.x, y1: e.y, c: '#d02030', t: 0.25, T: 0.25 }); break;
         case 'hemorrhage': e = g.foesAhead(8)[0]; if (e) { g.hit(e, pw * 0.5, 'dark', { magic: 1, bleed: pw * 0.5 }); } break;
         case 'terrify': g.foesAhead(8).forEach(function (f) { g.status(f, 'fear', 7 + lv); }); g.fx.push({ k: 'boom', x: p.x + ca * 3, y: p.y + sa * 3, r: 4, c: '#8050c0', t: 0.3, T: 0.3 }); break;
         case 'raise': var mine = g.allies.filter(function (a) { return a.id === 'risen' && !a.dead; }); if (mine.length >= 2) mine[0].dead = true; var rs = g.addPet('risen', p.x + ca * 1.5, p.y + sa * 1.5, { life: 60 + lv * 10 }); rs.hp = rs.maxHp = Math.round(24 + pw * 2); rs.dmgMul = 1 + pw / 20; break;

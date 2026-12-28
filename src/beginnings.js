@@ -54,7 +54,7 @@
     hurt: function (J, share) { var p = g.p; p.hp = Math.max(1, p.hp - p.d.maxHp * Math.max(0, Math.min(0.35, +share || 0.1))); },
     hp: function (J, share) { g.p.hp = Math.max(1, g.p.d.maxHp * Math.max(0.2, Math.min(1, +share || 1))); },
     fp: function (J, share) { g.p.fp = g.p.d.maxFp * Math.max(0, Math.min(1, share === undefined ? 1 : +share)); },
-    status: function (J, name, secs, v) { if (/^(slow|burn|bleed|poison|blind|confuse|glow|haste|invis|halluc|fear)$/.test(name)) g.status(g.p, name, Math.min(120, +secs || 5), v === undefined ? 1 : +v); },
+    status: function (J, name, secs, v) { if (/^(slow|burn|bleed|poison|blind|confuse|glow|haste|invis|fear)$/   /* v0.60: nobody begins hallucinating */.test(name)) g.status(g.p, name, Math.min(120, +secs || 5), v === undefined ? 1 : +v); },
     luck: function (J, n) { g.luck(Math.max(-3, Math.min(3, n | 0))); },
     attr: function (J, id, n) { var p = g.p; if (p.attrs[id] !== undefined) { p.attrs[id] = Math.max(1, Math.min(14, p.attrs[id] + Math.max(-2, Math.min(2, n | 0)))); g.recalc(); } },
     noise: function (J, r) { g.noise(Math.min(30, +r || 10)); },

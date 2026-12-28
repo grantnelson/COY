@@ -78,7 +78,7 @@ The rest are optional:
 - `["gold", n]` 1 to 200.
 - `["hurt", share, "Killed by ...", kind]` the hero loses that share of their life (0.01 to 0.3); the text is what the death screen says if it kills them; kind is "blunt", "fire" or "phys".
 - `["hp", share]` life set to that share. `["fp", share]` Focus set to that share.
-- `["status", name, seconds, strength]` name: slow, burn, bleed, poison, blind, confuse, glow, haste, invis, halluc, fear.
+- `["status", name, seconds, strength]` name: slow, burn, bleed, poison, blind, confuse, glow, haste, invis, fear. (Not halluc: nobody begins hallucinating.)
 - `["luck", n]` -3 to 3. `["attr", id, n]` an attribute up or down by at most 2 (str, end, int, acu, spd, lck, fth, brn, div, itr): rare and incredible only.
 - `["noise", r]` a noise that carries r paces (up to 30): brings whatever hears it.
 - `["calm"]` every creature on the tier forgets about you for a while. `["sleepfoes", seconds]` every creature on the tier sleeps.

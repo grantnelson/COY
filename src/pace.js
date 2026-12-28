@@ -14,7 +14,8 @@
 (function (root) {
   'use strict';
   var COY = root.COY, D = COY.data, g = COY.game;
-  D.PACE = 2; D.STEP = 0.45 * 0.62;
+  /* v0.60: 2 came down to 1.76. The owner, having played at double: "change walking speed to 88% of what it was. The slow walk creep as well." It is taken off everything that walks, as the doubling was put on everything, so that who catches whom is still as it was */
+  D.PACE = 1.76; D.STEP = 0.45 * 0.62;
   D.WALK *= D.PACE;
   function pace(def) { if (def && !def.paced && def.spd > 0) { def.spd *= D.PACE; def.paced = 1; } return def; }
   Object.keys(D.FOES).forEach(function (k) { pace(D.FOES[k]); });
@@ -25,7 +26,7 @@
      you spends about half a second on it: it turns, it cries out, and then it comes. Not if you are already within its reach, and
      not if what made it notice was your blow. Set when it notices (here), spent standing (src/game.js). 0 turns it off. */
   D.BEAT = 0.5;
-  if (g && g.notice) { var n0 = g.notice; g.notice = function (e) { var r = n0.apply(g, arguments); if (e && D.BEAT > 0 && !e.tame) { var h = (e.x * 7.31 + e.y * 3.17) % 1; e.beat = D.BEAT * (0.8 + 0.4 * (h < 0 ? h + 1 : h)); } return r; }; }
+  if (g && g.notice) { var n0 = g.notice; g.notice = function (e) { var r = n0.apply(g, arguments); if (e && e.def && e.def.snipe && !e.tame) { e.beat = 0; e.cd = 0; }   /* v0.60: a far caster takes no breath: its first spell is on its way the moment it has seen you */ else if (e && D.BEAT > 0 && !e.tame) { var h = (e.x * 7.31 + e.y * 3.17) % 1; e.beat = D.BEAT * (0.8 + 0.4 * (h < 0 ? h + 1 : h)); } return r; }; }
   if (!g || !g.updateFoes) return;
   /* anything made after this, or brought in from a save made before it */
   var uf0 = g.updateFoes; g.updateFoes = function (dt) { var fs = g.foes, i; for (i = 0; i < fs.length; i++) if (fs[i].def && !fs[i].def.paced) pace(fs[i].def); return uf0.apply(g, arguments); };

@@ -62,11 +62,55 @@
   var ht0 = g.hudTags; g.hudTags = function (tags) { var r = ht0 ? ht0.apply(g, arguments) : undefined; try { if (g.inDeep()) { if (!tags.some(function (q) { return /SWIMMING/.test(q[0]); })) tags.push(['SWIMMING', '#60d0ff']); if (full()) tags.push(['HANDS FULL', '#ff9060']); } } catch (e) { /* no tag */ } return r; };
 
   // ---- the autoplay
-  function threat(R) { var p = g.p; return g.foes.some(function (e) { return !e.dead && !e.tame && g.hostile(e) && e.aware >= 2 && !e.st.sleep && Math.hypot(e.x - p.x, e.y - p.y) < R; }); }
-  /* while something is after him, deep water is not somewhere he can go: canSwim() is what the autoplay asks before it steps */
+  /* v0.60. HE GOT STUCK IN IT. Three ways, all found by standing him on an island with something on the far bank:
+       - anything that had seen him within ten paces made the water a wall, whether or not it could ever get to him. A jailer on the far
+         bank, who cannot swim, held him on an island for good;
+       - a foe he had chosen is walked at in a straight line, and the line went into the water; in the water he "got out" to the nearest
+         bank, which was the one he had just left; and so in and out, every step, for as long as the archer stood there;
+       - in the water he still tried to fight: the net he may not throw while swimming was thrown, refused, and thrown again.
+     So now:
+       - only what can come at him over dry ground (or flies) keeps him out of the water. What cannot reach him is no reason not to swim;
+       - a foe that can only be got to by swimming is not walked at. If he can swim he lays a way across, to a place on its bank that
+         it is not standing on, and fights it there; if he cannot, he leaves that one be for a while;
+       - in the water he only travels: on along the way he was laid; or, with no way laid, or his breath going, out by the nearest
+         bank that nothing is standing on (it was the nearest bank, and a jailer standing on it drowned him). He does not fight, throw
+         or cast a net until he is standing on something. */
+  var LAND = { t: -9, F: null, i: -1, m: null };
+  /* what dry ground joins up with where he stands (or, if he is swimming, with the nearest bank): looked at twice a second */
+  function land() { var F = g.F, p = g.p, n = F.n, sx = fl(p.x), sy = fl(p.y), t = g.run ? g.run.time || 0 : 0;
+    if (F.deep && F.deep[sy * n + sx]) { var dn = dryNear(p.x, p.y, 12); if (dn) { sx = fl(dn.x); sy = fl(dn.y); } }
+    var s0 = sy * n + sx; if (LAND.F === F && LAND.i === s0 && Math.abs(t - LAND.t) < 0.5 && LAND.m) return LAND.m;
+    var m = LAND.m && LAND.m.length === n * n ? LAND.m : new Uint8Array(n * n), q = [s0], h = 0, k; m.fill(0); m[s0] = 1;
+    while (h < q.length && h < 8000) { var c = q[h++], cx = c % n, cy = (c - cx) / n; for (k = 0; k < 4; k++) { var nx = cx + [1, -1, 0, 0][k], ny = cy + [0, 0, 1, -1][k], i = ny * n + nx; if (nx < 1 || ny < 1 || nx >= n - 1 || ny >= n - 1 || m[i] || F.wall[i] || (F.deep && F.deep[i])) continue; m[i] = 1; q.push(i); } }
+    /* and what joins up with it only by swimming: marked 2 */
+    h = 0; while (h < q.length && q.length < 16000) { var c2 = q[h++], ax = c2 % n, ay = (c2 - ax) / n; for (k = 0; k < 4; k++) { var bx = ax + [1, -1, 0, 0][k], by = ay + [0, 0, 1, -1][k], j = by * n + bx; if (bx < 1 || by < 1 || bx >= n - 1 || by >= n - 1 || m[j] || F.wall[j]) continue; m[j] = 2; q.push(j); } }
+    LAND.t = t; LAND.F = F; LAND.i = s0; LAND.m = m; return m; }
+  function comes(e, m) { var F = g.F; return /fly/.test(e.def.tags || '') || m[fl(e.y) * F.n + fl(e.x)] === 1; }
+  function overWater(e) { var F = g.F; return !!F.deep && !/fly/.test(e.def.tags || '') && land()[fl(e.y) * F.n + fl(e.x)] === 2; }   /* it is where he can only get to by swimming */
+  function threat(R) { var p = g.p, m = null; return g.foes.some(function (e) { if (e.dead || e.tame || !g.hostile(e) || e.aware < 2 || e.st.sleep || Math.hypot(e.x - p.x, e.y - p.y) >= R) return false; m = m || land(); return comes(e, m); }); }
+  D.SWIM.threat = threat; D.SWIM.breath = 40; D.SWIM.clear = 2.2;
+  function foeBy(x, y, R, not) { return g.foes.some(function (e) { return e !== not && !e.dead && !e.tame && g.hostile(e) && Math.hypot(e.x - x, e.y - y) < R; }); }
+  /* the nearest floor to a place that he can stand on and that nothing hostile is standing by. `dryOnly`: do not look across water for it */
+  function landing(x0, y0, R, dryOnly, minFrom) { var F = g.F, n = F.n, sx = fl(x0), sy = fl(y0), seen = {}, q = [[sx, sy, 0]], h = 0, k; seen[sy * n + sx] = 1;
+    while (h < q.length) { var c = q[h++], deep = F.deep && F.deep[c[1] * n + c[0]]; if (!deep && !F.solid(c[0], c[1]) && !(minFrom && Math.hypot(c[0] + 0.5 - x0, c[1] + 0.5 - y0) < minFrom) && !foeBy(c[0] + 0.5, c[1] + 0.5, SW.clear)) return { x: c[0] + 0.5, y: c[1] + 0.5, d: c[2] }; if (c[2] >= R) continue;
+      for (k = 0; k < 4; k++) { var nx = c[0] + [1, -1, 0, 0][k], ny = c[1] + [0, 0, 1, -1][k], i = ny * n + nx; if (nx < 1 || ny < 1 || nx >= n - 1 || ny >= n - 1 || seen[i] || F.wall[i] || (dryOnly && F.deep && F.deep[i])) continue; seen[i] = 1; q.push([nx, ny, c[2] + 1]); } } return null; }
+  D.SWIM.landing = landing;
+  /* while something that can get to him is after him, deep water is not somewhere he can go: canSwim() is what the autoplay asks before it steps */
   var cs0 = g.canSwim; g.canSwim = function () { if (g.auto && g.auto.on && g.p && !g.inDeep() && threat(SW.out + 2)) return false; return cs0.apply(g, arguments); };
+  /* a foe across the water is not walked at: a way is laid to its bank, to a place it is not standing on */
+  var pu0 = g.pursue; if (pu0) g.pursue = function () { var p = g.p, au = g.auto, e = p && p.tgt;
+    try { if (p && au && au.on && e && !e.dead && e.def && !g.inDeep() && overWater(e)) { var tm = g.run.time, wd = g.weaponDef(), reach = wd.ranged && g.findItem(wd.ranged) ? 9 : (wd.reach || 1.1) + (e.def.big ? 0.8 : 0);
+        if (!(g.dist(e, p) <= reach && g.F.los(p.x, p.y, e.x, e.y))) { p.tgt = null;   /* (one he can hit from where he stands, he hits) */
+          if (cs0.call(g)) { var ld = landing(e.x, e.y, 6, true, SW.clear) || landing(e.x, e.y, 6, true); if (ld && g.goTo(ld.x, ld.y, null, 0.3)) { au.ford = { e: e, until: tm + 16 }; au.state = 'crossing the water to the ' + e.def.n; return; } }
+          e._auIgn = tm + 15; au.ford = null; return; } } } catch (er) { COY.swimError = COY.swimError || er; }
+    return pu0.apply(g, arguments); };
   var as0 = g.autoStep; if (as0) g.autoStep = function () { var p = g.p, au = g.auto;
-    try { if (p && au && au.on && !p.act && g.inDeep() && threat(SW.out)) { var s = dryNear(p.x, p.y, 12); if (s && g.goTo(s.x, s.y)) { au.state = 'getting out of the water'; return; } } } catch (e) { COY.swimError = COY.swimError || e; }
+    try { if (p && au && au.on && !p.act) { var tm = g.run.time;
+        if (g.inDeep()) { p.tgt = null; var way = p.path && !g.inDeep(p.path.x, p.path.y) && !foeBy(p.path.x, p.path.y, 1.3), must = (p.breath !== undefined && p.breath < D.SWIM.breath) || g.swimState() !== 'swim', mine = way && au.outAt && Math.abs(au.outAt.x - p.path.x) < 0.01 && Math.abs(au.outAt.y - p.path.y) < 0.01;
+          if (way && (!must || mine)) { au.state = mine ? 'getting out of the water' : 'swimming'; return; }
+          var s = landing(p.x, p.y, 14) || dryNear(p.x, p.y, 14); if (s && g.goTo(s.x, s.y)) { au.outAt = { x: p.path.x, y: p.path.y }; au.state = 'getting out of the water'; return; } }
+        else if (au.ford) { var f = au.ford; if (tm > f.until || !f.e || f.e.dead || !p.path || g.foes.some(function (e) { return e !== f.e && !e.dead && !e.tame && e.aware >= 2 && g.hostile(e) && Math.hypot(e.x - p.x, e.y - p.y) < 2.6; }) || Math.hypot(f.e.x - p.x, f.e.y - p.y) < 2.2) au.ford = null; else { au.state = 'crossing the water to the ' + f.e.def.n; return; } }
+      } } catch (e) { COY.swimError = COY.swimError || e; }
     return as0.apply(g, arguments); };
   /* and he does not put iron on while he is in it */
   var eq0 = g.equip; if (eq0) g.equip = function (it) { try { if (g.auto && g.auto.on && it && g.inDeep() && D.SWIM.heavy(it)) return false; } catch (e) { /* as it was */ } return eq0.apply(g, arguments); };

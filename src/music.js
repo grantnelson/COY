@@ -134,9 +134,22 @@
   function tick() { var c = C(); if (!c || !cur.id || !cur.gain) return; var T = cur.th, sd = 60 / T.bpm / 4, now = c.ac.currentTime; if (cur.next < now) cur.next = now + 0.06;
     while (cur.next < now + 0.35) { try { play(c, T, cur.next, cur.step); } catch (e) { /* one bad note must not stop the band */ } cur.step++; cur.next += sd; if (cur.step >= cur.plan.bars * 16) { cur.step = 0; cur.cycle++; cur.plan = compose(T, COY.hashStr(cur.id) + 7919 * (seedN++)); } } }
   function vol() { var s = COY.settings.music; return Math.max(0.0001, (s === undefined ? 0.6 : s) * 0.85); }
-  function sw() { var c = C(), id = want.over || want.enc || want.base; if (COY.settings.music <= 0) id = null; if (id === cur.id) { if (cur.gain && c) cur.gain.gain.setTargetAtTime(vol(), c.ac.currentTime, 0.5); return; } if (!c) return;
-    if (cur.gain) { var og = cur.gain; og.gain.setTargetAtTime(0.0001, c.ac.currentTime, 0.45); root.setTimeout(function () { try { og.disconnect(); } catch (e) { /* gone */ } }, 4000); } cur.gain = null; cur.id = null; if (!id || !TH[id]) return;
-    cur.id = id; cur.th = TH[id]; cur.gain = c.ac.createGain(); cur.gain.gain.value = 0.0001; cur.gain.gain.setTargetAtTime(vol(), c.ac.currentTime + 0.3, 0.9); cur.gain.connect(c.ac.destination); cur.plan = compose(cur.th, COY.hashStr(id) + 7919 * (seedN++) + (g.run ? COY.hashStr(String(g.run.seed)) : 0)); cur.step = 0; cur.next = 0; cur.cycle = 0; if (!timer && root.setInterval) timer = root.setInterval(tick, 80); }
+  /* v0.60: going from one piece to another, and back.
+     It used to cut: the piece playing was faded in under half a second and stopped being played at once, and the piece wanted was
+     begun again from its first bar, newly composed, every time. Walk past somebody who has a tune of their own and back, and the
+     music of the place started over; stand where they come in and out of sight and it started over again and again.
+       settle   a change has to have been wanted for this long before it is made, so a tune does not flap at a doorway;
+       tail     the piece being left goes on playing for this long while it fades, so the two overlap;
+       keep     a piece left less than this long ago is taken up where it was left (at the bar), not begun again. */
+  var MU = D.MUSIC_TURN = { settle: 0.9, tail: 1.8, keep: 300 }, held = {}, pend = { id: undefined, since: 0 };   /* (D.MUSIC is the table of themes: other files add theirs to it) */
+  function sw() { var c = C(), id = want.over || want.enc || want.base; if (COY.settings.music <= 0) id = null; if (id === cur.id) { pend.id = undefined; if (cur.gain && c) cur.gain.gain.setTargetAtTime(vol(), c.ac.currentTime, 0.5); return; } if (!c) return;
+    var now = c.ac.currentTime; if (cur.id && id) { if (pend.id !== id) { pend.id = id; pend.since = now; } if (now - pend.since < MU.settle) return; } pend.id = undefined;
+    if (cur.gain) { var og = cur.gain, T0 = cur.th, sd0 = 60 / T0.bpm / 4, end = now + (id ? MU.tail : 0.4); if (cur.next < now) cur.next = now + 0.06;
+      while (cur.next < end) { try { play(c, T0, cur.next, cur.step); } catch (e) { /* one bad note */ } cur.step++; cur.next += sd0; if (cur.step >= cur.plan.bars * 16) { cur.step = 0; cur.cycle++; cur.plan = compose(T0, COY.hashStr(cur.id) + 7919 * (seedN++)); } }
+      held[cur.id] = { plan: cur.plan, step: Math.ceil(cur.step / 16) * 16 % (cur.plan.bars * 16), cycle: cur.cycle, at: now };
+      og.gain.setTargetAtTime(0.0001, now + (id ? 0.25 : 0), id ? MU.tail / 3.2 : 0.3); root.setTimeout(function () { try { og.disconnect(); } catch (e) { /* gone */ } }, 6000); } cur.gain = null; cur.id = null; if (!id || !TH[id]) return;
+    var h = held[id]; cur.id = id; cur.th = TH[id]; cur.gain = c.ac.createGain(); cur.gain.gain.value = 0.0001; cur.gain.gain.setTargetAtTime(vol(), now + 0.5, 0.9); cur.gain.connect(c.ac.destination);
+    if (h && now - h.at < MU.keep) { cur.plan = h.plan; cur.step = h.step; cur.cycle = h.cycle; } else { cur.plan = compose(cur.th, COY.hashStr(id) + 7919 * (seedN++) + (g.run ? COY.hashStr(String(g.run.seed)) : 0)); cur.step = 0; cur.cycle = 0; } cur.next = now + 0.45; if (!timer && root.setInterval) timer = root.setInterval(tick, 80); }
   A.roomMusic = function (id) { want.over = id || null; sw(); };
   A.roomMusicNow = function () { return want.over; };
   A.encMusic = function (id) { want.enc = id || null; sw(); };

@@ -1,4 +1,4 @@
-/* Crimes of Yore: save and quit. One slot, taken away when it is read, gone when you die.
+/* Crimes of Yore: save and quit. One slot, gone when you die. (v0.60: written at every floor as well; see AT EVERY FLOOR.)
    HOW IT WORKS. The whole run is one graph of objects hanging off g.run (the world and every floor made so far, with their creatures, people
    and things), g.p (the hero) and a few lists on g. COY.save.pack walks that graph and writes it down generically:
      - shared objects are written once and referred to, so the sword in your hand is still the sword in your pack;
@@ -127,7 +127,7 @@
     catch (e) { S.error = e; return { ok: false, why: 'The suspended sentence could not be read' + (m && m.v !== COY.VERSION ? ' (it was made by ' + m.v + ')' : '') + '. It is lost.' }; }
     return { ok: true, meta: m }; };
   S.saveAndQuit = function () { if (!S.write('quit')) return false; g.overlay = null; g.run.suspended = true; if (A.roomMusic) A.roomMusic(null); COY.setState('menu', { fade: true }); return true; };
-  S.resume = function () { var r = S.load(); if (!r.ok) return r; COY.pressed = {}; COY.setState('play'); g.log('You take up your sentence where you left it. The save is gone: there is no going back to it.', '#ffd878'); return r; };
+  S.resume = function () { var r = S.load(); if (!r.ok) return r; COY.pressed = {}; COY.setState('play'); if (g.run) g.run.saveDue = 1; g.log('You take up your sentence where you left it.', '#ffd878'); return r; };   /* v0.60: (it is written down again at once: see AT EVERY FLOOR, below) */
   // dying ends it; so does starting another
   var fin0 = g.finish; g.finish = function () { S.erase(); return fin0.apply(g, arguments); };
   var st0 = g.start; g.start = function () { S.erase(); return st0.apply(g, arguments); };
@@ -136,5 +136,13 @@
       if ((COY.stateName === 'play' || COY.stateName === 'settings') && S.canSave() && !g.run.suspended) S.write('closed'); } catch (e) { S.error = e; } }
   S.auto = auto;
   if (root.addEventListener) { root.addEventListener('pagehide', auto); root.addEventListener('beforeunload', auto);
-    if (root.document && root.document.addEventListener) root.document.addEventListener('visibilitychange', function () { try { if (root.document.visibilityState === 'hidden') auto(); else if (COY.stateName === 'play' && g.run && !g.run.over && S.last && S.last.why === 'closed') S.erase(); } catch (e) { S.error = e; } }); }
+    if (root.document && root.document.addEventListener) root.document.addEventListener('visibilitychange', function () { try { if (root.document.visibilityState === 'hidden') auto(); else if (!S.floors && COY.stateName === 'play' && g.run && !g.run.over && S.last && S.last.why === 'closed') S.erase(); } catch (e) { S.error = e; } }); }   /* v0.60: with a save kept at every floor, the copy made when the tab was hidden is kept too: it is the newer of the two */
+  /* v0.60. AT EVERY FLOOR. The sentence is written down each time you arrive on a floor (the one you wake on, too), and again when you
+     take it up. So a crash, a dead battery or a frozen screen costs you the floor you were on and no more. It is still one slot, and
+     dying still empties it: this is not a way back from a death. The writing is done on the first moment of play after you arrive,
+     not in the middle of arriving. COY.save.floors turns it off (the tests and the simulations do). */
+  S.floors = true;
+  var ef0 = g.enterFloor; if (ef0) g.enterFloor = function () { var r = ef0.apply(g, arguments); try { if (S.floors && g.run) g.run.saveDue = 1; } catch (e) { S.error = e; } return r; };
+  S.tick = function () { try { var run = g.run; if (S.floors && run && run.saveDue && COY.stateName === 'play' && !run.suspended && S.canSave() && !(g.modal && g.modal())) { run.saveDue = 0; var first = !run.saveSaid; run.saveSaid = 1; if (S.write('floor') && first) g.log('Your sentence is written down each time you come to a floor. Dying still ends it.', '#b8a890'); } } catch (e) { S.error = e; } };
+  var sim0 = g.sim; if (sim0) g.sim = function () { var r = sim0.apply(g, arguments); S.tick(); return r; };   /* (the frame calls S.tick as well: time does not move while you stand still, and the save should not wait for it) */
 })(typeof window !== 'undefined' ? window : globalThis);

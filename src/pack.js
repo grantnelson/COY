@@ -94,7 +94,10 @@
   var up0 = g.update; g.update = function () { var r = up0.apply(g, arguments); if (g.p && g.run && !g.run.over) settle(); return r; };
 
   // ------------------------------------------------------------------ the grid: where each carried thing lies. p.grid[i] is the thing in cell i (a reference into p.inv) or null
-  function layout() { var p = g.p, grid = p.grid || (p.grid = []), seen = [], i;
+  /* v0.60: keys of one kind that are lying about the pack singly (picked up before keys stacked, or come by some way that does not go through g.give) are put on one ring. Never one that is still the shop's, or is somebody's in particular */
+  g.stackKeys = function () { var p = g.p, first = {}, i, n = 0; if (!p || !p.inv) return 0; for (i = 0; i < p.inv.length; i++) { var it = p.inv[i], d = D.ITEMS[it.k]; if (!d || d.cls !== 'key' || it.shop || it.unpaid || it.owner || g.slotOf(it)) continue; var key = it.k + '|' + (it.buc || 0), o = first[key]; if (!o) { first[key] = it; continue; }
+      o.q = (o.q || 1) + (it.q || 1); if (g.invSel === it) g.invSel = o; p.inv.splice(i, 1); i--; n++; } if (n && g.recalc) g.recalc(); return n; };
+  function layout() { var p = g.p, grid = p.grid || (p.grid = []), seen = [], i; g.stackKeys();
     for (i = 0; i < grid.length; i++) { var it = grid[i]; if (!it) { grid[i] = null; continue; } if (p.inv.indexOf(it) < 0 || g.slotOf(it) || seen.indexOf(it) >= 0) grid[i] = null; else seen.push(it); }
     g.invList().forEach(function (q) { if (g.slotOf(q) || seen.indexOf(q) >= 0) return; var j = 0; while (grid[j]) j++; grid[j] = q; seen.push(q); });
     while (grid.length && !grid[grid.length - 1]) grid.pop(); return grid; }

@@ -122,7 +122,7 @@
     if (e.isHero) g.recalc();
   };
   g.cure = function (name) { if (g.p.st[name]) { delete g.p.st[name]; g.recalc(); } };
-  g.cureAll = function () { ['poison', 'sick', 'blind', 'confuse', 'halluc', 'bleed', 'burn', 'slow', 'rad'].forEach(g.cure); };
+  g.cureAll = function () { ['poison', 'sick', 'blind', 'confuse', 'halluc', 'bleed', 'burn', 'slow', 'rad', 'weak'].forEach(g.cure); };
   function tickStatus(e, dt) {
     var k, ch = false, st = e.st;
     for (k in st) { st[k].t -= dt; if (st[k].t <= 0) { delete st[k]; ch = true; if (e.isHero && k === 'sick') { g.die('Died of sickness'); return; } } }
@@ -324,7 +324,7 @@
   };
   g.noticeR = function (e) { return sightOf(e); };
   function sightOf(e) { // how far this foe can notice the hero right now
-    var p = g.p, d = p.d, t = e.def.tags, dark = g.darkAt ? g.darkAt(p.x, p.y) : g.darkness(), r = 9;   /* v0.46: the dark where you stand, which a wall torch beside you takes most of away */
+    var p = g.p, d = p.d, t = e.def.tags, dark = g.darkAt ? g.darkAt(p.x, p.y) : g.darkness(), r = e.def.sight || 9;   /* v0.60: some see further (src/roster.js: the far casters) */   /* v0.46: the dark where you stand, which a wall torch beside you takes most of away */
     r *= 1 - dark * 0.55 * (d.light > 0 ? 0 : 1); if (d.light > 0 && dark > 0.3) r *= 1.15;
     r *= 1 - d.stealth * (0.5 + dark * 0.5); if (p.sneak) { r *= 0.55; } if (p.st.invis && !e.def.boss) r *= 0.25;
     if (g.flag('overlooked')) r *= 0.7; if (t.indexOf('guard') >= 0) { if (g.flag('hated')) r *= 1.3; if (p.neg.gender === 0) r *= 1.15; }
@@ -374,12 +374,12 @@
         var bw = e.bayW || (e.bayW = { t: 0, d: ad }), nowD = Math.hypot(e.x - T.x, e.y - T.y); bw.t += dt; if (bw.t >= D.BAY.after) { if (nowD - bw.d < D.BAY.gain && nowD < D.BAY.near && !def.boss) { delete e.st.fear; e.fled = 3; e.bayW = null; e.slide = 0; e.atBay = 1; e.cd = Math.min(e.cd || 0, 0.3); g.text(e, 'at bay', '#ffb060'); if (g.canSee(e) && !g.area.saidBay) { g.area.saidBay = 1; g.log('Cornered, the ' + (e.n || def.n) + ' turns on you.', '#ffb060'); } continue; } bw.t = 0; bw.d = nowD; }
         e.act = 'walk'; e.anim += dt * 2; if (e.thief && (e.st.fear.t < 1 || ad > 14)) { e.dead = true; g.log('The ' + def.n + ' gets away with your gold.', '#ff9060'); } continue; }
       if (e.beat > 0) { e.beat -= dt; if (ad > (def.reach || 1.15) + (def.big ? 0.9 : 0) + 0.6) { e.ang = Math.atan2(dy, dx); e.act = 'idle'; continue; } e.beat = 0; }   /* v0.58: the breath between seeing you and coming for you (src/pace.js). Not if you are already within reach */
-      if (e.wind > 0) { e.wind -= dt; e.act = 'attack'; e.actT = 1 - e.wind / e.windT; e.ang = Math.atan2(dy, dx); if (e.wind <= 0) { g.foeStrike(e); e.cd = ((def.ai === 'ranged' || def.ai === 'caster') && !e.close ? 2.0 : 1.1) * (e.st.slow ? 1.5 : 1); } continue; }
+      if (e.wind > 0) { e.wind -= dt; e.act = 'attack'; e.actT = 1 - e.wind / e.windT; e.ang = Math.atan2(dy, dx); if (e.wind <= 0) { g.foeStrike(e); e.cd = ((def.ai === 'ranged' || def.ai === 'caster') && !e.close ? (def.every || 2.0) : 1.1) * (e.st.slow ? 1.5 : 1); } continue; }
       var reach = (def.reach || 1.15) + (def.big ? 0.9 : 0), shooter = def.ai === 'ranged' || def.ai === 'caster', CQ = D.CLOSE;
       /* v0.59: one that fights from a distance does not back away for ever. It gives ground once, for a moment; then it stands and looses; and if you stay on it, or it has nowhere left to go, it takes to close quarters and fights you there until you are well away from it (D.CLOSE) */
       if (shooter && !def.boss) { if (e.close) { if (ad > CQ.out || !los) { e.closeT = (e.closeT || 0) + dt; if (e.closeT > CQ.back) { e.close = 0; e.closeT = 0; e.pressT = 0; e.kiteT = 0; e.holdT = 0; } } else e.closeT = 0; }
         else { e.pressT = los && ad < CQ.near ? (e.pressT || 0) + dt : Math.max(0, (e.pressT || 0) - dt * 0.5); if (e.holdT > 0) e.holdT -= dt; if (e.pressT > CQ.after || e.pinT > CQ.pin) { e.close = 1; e.closeT = 0; e.pinT = 0; e.cd = Math.min(e.cd || 0, 0.35); g.text(e, def.rig === 'human' ? 'draws steel' : 'closes', '#ffb060'); } } }
-      var ranged = shooter && !e.close, want = ranged ? 6 : reach * 0.8;
+      var ranged = shooter && !e.close, want = ranged ? (def.far ? def.far * 0.62 : 6) : reach * 0.8;
       if (T === p && p.st.invis && !def.boss && ad > 2) { e.act = 'idle'; if (g.rng() < dt) e.aware = 1; continue; }
       if (ranged && los && ad < 3 && !(e.holdT > 0)) { var kx = e.x, ky = e.y; moved = stepTo(e, e.x - dx, e.y - dy, sp); var went = Math.hypot(e.x - kx, e.y - ky); e.kiteT = (e.kiteT || 0) + dt; if (went < sp * 0.3) { e.pinT = (e.pinT || 0) + dt; moved = false; } else e.pinT = 0; if (e.kiteT > CQ.leg) { e.kiteT = 0; e.holdT = CQ.hold; } }
       else if (ranged && los && ad < 3) e.ang = Math.atan2(dy, dx);   /* standing its ground between one retreat and the next */
@@ -390,7 +390,7 @@
         else { e.lost += dt; if (e.lost > 5) { e.aware = 0; e.lost = 0; e.home = { x: e.x, y: e.y }; } }
       } else e.ang = Math.atan2(dy, dx);
       for (j = 0; j < fs.length; j++) { var o = fs[j]; if (o === e || o.dead || o.st.sleep) continue; /* a sleeper does not shove */ var ox = e.x - o.x, oy = e.y - o.y, od = ox * ox + oy * oy, rr = e.r + o.r + 0.1; if (od < rr * rr && od > 0.0001) { od = Math.sqrt(od); g.move(e, ox / od * (rr - od) * 0.5, oy / od * (rr - od) * 0.5, e.r); } }
-      if (e.cd <= 0 && los) { if (ranged && ad <= 10) { if (!g.press || g.press(e, true, T)) e.wind = e.windT = 0.4; } else if (!ranged && ad <= reach + 0.2) { if (!g.press || g.press(e, false, T)) e.wind = e.windT = def.boss ? 0.5 : 0.36; } }   /* v0.44: a crowd waits its turn (src/press.js) */
+      if (e.cd <= 0 && los) { if (ranged && ad <= (def.far || 10)) { if (!g.press || g.press(e, true, T)) e.wind = e.windT = def.windUp || 0.4; } else if (!ranged && ad <= reach + 0.2) { if (!g.press || g.press(e, false, T)) e.wind = e.windT = def.boss ? 0.5 : (def.windUp || 0.36); } }   /* v0.44: a crowd waits its turn (src/press.js) */
       if (def.boss) g.bossBrain(e, dt, ad);
       e.act = moved ? 'walk' : 'idle'; if (moved) e.anim += dt * def.spd * (D.STEP || 0.45);
     }
@@ -407,8 +407,8 @@
     if (T && !far) { if (ad > reach + 0.5) return; T.hp -= dmg; T.flashT = 0.15; g.text(T, Math.round(dmg), '#ffb060'); A.sfx('hit'); if (T.hp <= 0) g.allyDown(T); return; }
     if (far) {
       e.casts = (e.casts || 0) + 1;
-      if (def.ai === 'caster' && e.casts % 3 === 0) { g.zones.push({ x: (T || p).x, y: (T || p).y, r: 1.8, t: 1.0, T: 1.0, dmg: dmg * 1.5, dt: 'magic', c: def.pcol || '#ff4040', src: e }); A.sfx('cast'); return; }
-      var v = def.ai === 'caster' ? 8 : 11; g.projs.push({ x: e.x + Math.cos(a) * 0.6, y: e.y + Math.sin(a) * 0.6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, dmg: dmg, dt: def.ai === 'caster' ? 'magic' : 'pierce', side: 'e', life: 1.6, col: def.pcol || '#e8d8a0', glow: def.ai === 'caster', src: e, rad: def.ab === 'rad' }); A.sfx('shoot'); return;
+      if (def.ai === 'caster' && !def.far && e.casts % 3 === 0) { g.zones.push({ x: (T || p).x, y: (T || p).y, r: 1.8, t: 1.0, T: 1.0, dmg: dmg * 1.5, dt: 'magic', c: def.pcol || '#ff4040', src: e }); A.sfx('cast'); return; }
+      var v = def.ai === 'caster' ? 8 : 11; g.projs.push({ x: e.x + Math.cos(a) * 0.6, y: e.y + Math.sin(a) * 0.6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, dmg: dmg, dt: def.ai === 'caster' ? 'magic' : 'pierce', side: 'e', life: def.far ? def.far / v + 0.35 : 1.6,   /* v0.60: a far caster's bolt lives long enough to cross the ground it is loosed over */ col: def.pcol || '#e8d8a0', glow: def.ai === 'caster', src: e, rad: def.ab === 'rad' }); A.sfx('shoot'); return;
     }
     if (ad > reach + 0.5) return;
     var al = null; g.allies.forEach(function (q) { if (!q.dead && q !== p.mount && g.dist(q, e) < 1.3 && g.dist(q, e) < ad) al = q; });   // a companion in the way takes the blow

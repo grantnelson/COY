@@ -43,7 +43,7 @@
       T(ctx, 'You are condemned soul no. ' + ('000000' + (482 + COY.records().length)).slice(-6), W / 2, 462, { size: 9, kind: 'mono', align: 'center', color: '#30c050' });
       T(ctx, 'Best viewed at 800x600 by tallow candle', W / 2, 476, { size: 9, align: 'center', color: '#6a6470' });
       T(ctx, 'Best played in Chrome, at a keyboard, with the sound on', W / 2, 490, { size: 9, align: 'center', color: '#8a8490' });
-      if (t > 1 && Math.sin(t * 4) > -0.3) T(ctx, 'PRESS ANY KEY', W / 2, 512, { size: 14, kind: 'mono', align: 'center', color: '#40ff90' });
+      if (t > 1) { ctx.globalAlpha = Math.min(1, (t - 1) * 0.8) * 0.8; T(ctx, 'press any key', W / 2, 512, { size: 11, kind: 'serif', align: 'center', color: '#a89868' }); ctx.globalAlpha = 1; }   /* v0.60: it flashed, in green capitals, like a cabinet in an arcade. It is said once now, quietly */
       ctx.globalAlpha = 1;
     }
   };
@@ -221,18 +221,21 @@
     draw: function (ctx) {
       var s = COY.settings, x = W / 2 - 230, y = 96;
       G.backdrop(ctx, this.t + 90); ctx.fillStyle = 'rgba(4,2,8,0.8)'; ctx.fillRect(0, 0, W, H);
-      G.title(ctx, 'SETTINGS', W / 2, 40, 30); G.panel(ctx, x - 20, 70, 500, 390, { gold: true, dark: 0.3 });
+      G.title(ctx, 'SETTINGS', W / 2, 40, 30); G.panel(ctx, x - 20, 70, 500, 404, { gold: true, dark: 0.3 });
       s.master = UI.slider(ctx, x, y, 460, 'Master volume', s.master, 'master'); s.music = UI.slider(ctx, x, y + 30, 460, 'Dirge (music)', s.music, 'music'); s.sfx = UI.slider(ctx, x, y + 60, 460, 'Clangour (effects)', s.sfx, 'sfx');
       A.volumes();
       var tg = [['shake', 'Screen shake'], ['crt', 'CRT scanlines'], ['gore', 'Blood'], ['autoEngage', 'Auto-engage nearby foes'], ['hints', 'Control hints'], ['bigText', 'Larger text'], ['fps', 'Show frame rate'], ['steady', 'Steady frame rate']];
       for (var i = 0; i < tg.length; i++) s[tg[i][0]] = UI.toggle(ctx, x + (i % 2) * 236, y + 100 + (i >> 1) * 30, 224, tg[i][1], s[tg[i][0]]);
-      if (UI.button(ctx, x, y + 232, 224, 26, this.confirm ? 'Really burn the tally?' : 'Burn the Hall of Records', { id: 'Burn', size: 11, color: '#ff9070' })) { if (this.confirm) { COY.store.set('coy_records', []); this.confirm = false; } else this.confirm = true; }
-      if (UI.button(ctx, x + 236, y + 232, 224, 26, 'Restore defaults', { id: 'Defaults', size: 11 })) { for (var k in COY.DEFAULT_SETTINGS) s[k] = COY.DEFAULT_SETTINGS[k]; }
+      if (UI.button(ctx, x, y + 222, 224, 26, this.confirm ? 'Really burn the tally?' : 'Burn the Hall of Records', { id: 'Burn', size: 11, color: '#ff9070' })) { if (this.confirm) { COY.store.set('coy_records', []); this.confirm = false; } else this.confirm = true; }
+      if (UI.button(ctx, x + 236, y + 222, 224, 26, 'Restore defaults', { id: 'Defaults', size: 11 })) { for (var k in COY.DEFAULT_SETTINGS) s[k] = COY.DEFAULT_SETTINGS[k]; }
+      /* v0.60: if anything on the screen has stopped drawing: the canvas is wiped back to new, the window measured again, and every painted thing painted again. Nothing in the run is touched */
+      if (UI.button(ctx, x, y + 252, 460, 26, this.fresh > 0 ? 'The screen has been drawn afresh' : 'Refresh the screen', { id: 'Refresh', size: 11 })) { COY.refreshScreen(); this.fresh = 2.5; } if (this.fresh > 0) this.fresh -= COY.dt || 0.016;
       /* v0.39: everything the game has kept, burned at once. Asked twice. Not offered in the middle of a sentence. */
       var inRun = this.back !== 'menu', wl = this.wiped ? 'All of it is ash. You begin as one who has seen nothing.' : this.wipe ? 'Really? Records, discoveries and the saved sentence all burn' : 'Reset all game data';
-      if (UI.button(ctx, x, y + 264, 460, 26, wl, { id: 'ResetAll', size: 11, color: '#ff7060', off: inRun || this.wiped })) { if (this.wipe) { COY.resetAll(); this.wipe = 0; this.wiped = true; this.confirm = false; } else this.wipe = 1; }
-      T(ctx, inRun ? 'Settings are kept in this browser. Game data can be reset from the main menu.' : 'Settings are kept in this browser, and are not touched by a reset.', W / 2, y + 300, { size: 9, align: 'center', color: '#6a6470' });
-      if (UI.button(ctx, W / 2 - 70, y + 320, 140, 32, 'Done', { key: 'enter' })) { COY.saveSettings(); COY.setState0(this.back); }
+      if (UI.button(ctx, x, y + 282, 460, 26, wl, { id: 'ResetAll', size: 11, color: '#ff7060', off: inRun || this.wiped })) { if (this.wipe) { COY.resetAll(); this.wipe = 0; this.wiped = true; this.confirm = false; } else this.wipe = 1; }
+      T(ctx, inRun ? 'Settings are kept in this browser. Game data can be reset from the main menu.' : 'Settings are kept in this browser, and are not touched by a reset.', W / 2, y + 313, { size: 9, align: 'center', color: '#6a6470' });
+      if (COY.faultLine) T(ctx, G.fit(ctx, 'Last fault (' + (COY.faults || 1) + '): ' + COY.faultLine, 470, 8), W / 2, y + 325, { size: 8, align: 'center', color: '#a06a5a' });
+      if (UI.button(ctx, W / 2 - 70, y + 334, 140, 28, 'Done', { key: 'enter' })) { COY.saveSettings(); COY.setState0(this.back); }
     }
   };
   // return to a state without re-running its enter() (so pausing into Settings does not reset the run)
@@ -247,7 +250,7 @@
       G.title(ctx, D.TITLE, W / 2, 70, 44, '#fff2b0', '#d83a18');
       var L = [['Design & Direction', D.STUDIO], ['', ''], ['Art', 'Drawn by arithmetic, anew each sentence'], ['Music', 'A dirge that writes itself'], ['World', 'Seeded noise, cellular caves, and spite'], ['', ''], ['Built as a sketch', COY.VERSION], ['', ''], ['Dedicated to', 'everyone who ever died on dungeon level 1']];
       L.forEach(function (l, i) { T(ctx, l[0], W / 2 - 14, 140 + i * 26, { size: 11, align: 'right', color: '#8a8490' }); T(ctx, l[1], W / 2 + 14, 138 + i * 26, { size: 14, kind: 'serif', color: '#e8d8b0' }); });
-      T(ctx, 'any key to return', W / 2, 480, { size: 10, kind: 'mono', align: 'center', color: '#40ff90' });
+      T(ctx, 'any key to return', W / 2, 480, { size: 10, kind: 'serif', align: 'center', color: '#8a8068' });
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

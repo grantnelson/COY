@@ -222,7 +222,7 @@
     p.ball = sev >= 3; p.manacled = sev >= 4; g.recalc();
     var want = g.forceBreak || run.breakout, ev = (want && D.BREAKS.filter(function (q) { return q[1] === want; })[0]) || g.pickBreak(COY.RNG(COY.hashStr(run.seed + ':break'))); run.breakout = ev[1];
     g.log(info.n + ': ' + D.floorsOf('cells') + ' tiers of cells, and you are held ' + info.where + '.', '#ffd060');
-    var pre = p.inv.slice(), gold0 = p.gold; if (J) { try { ev[3](J); } catch (e) { X.unlock(J); COY.lastError = COY.lastError || e; } g.look(); } p.inv.forEach(function (it) { if (pre.indexOf(it) < 0) it.gift = 1; }); p.giftGold = Math.max(0, p.gold - gold0); g.log(ev[1] + '. ' + ev[2], '#ffe9a0');
+    var pre = p.inv.slice(), gold0 = p.gold; if (J) { try { ev[3](J); } catch (e) { X.unlock(J); COY.lastError = COY.lastError || e; } g.look(); } p.inv.forEach(function (it) { if (pre.indexOf(it) < 0) it.gift = 1; }); p.giftGold = Math.max(0, p.gold - gold0); g.log(ev[1] + '. ' + ev[2] + ({ uncommon: '  (An uncommon beginning.)', rare: '  (A rare beginning.)', incredible: '  (A beginning almost no one is given.)' }[ev[0]] || ''), '#ffe9a0');   /* v0.60: this line is now the only place the beginning is told, so how rare it was is said here too */
     if (p.ball) g.log('You are in irons: they are in your pack, locked on. A second cell key opens them (the first stays in your door). A lockpick or an anvil will do it too; a wand or a spell might.', '#ff9060');
     if (J && J.c.door.state === 'closed' && g.F.doors[J.c.door.y * g.F.n + J.c.door.x] === J.c.door) g.log('The door of your cell is shut but not locked. Walk into it, click it, or press E beside it.', '#8cd0ff');
     run.breakArt = ev[4] || null; g.jailIntro = g.noIntro ? null : { ev: ev, info: info, t: 0 };
@@ -258,11 +258,11 @@
     if (best && !person && !thing) return g.readLore(best);
     if ((p.ball || p.manacled) && F.props.some(function (q) { return /anvil|forge/.test(q.id) && g.dist(q, p) < 1.8; })) return g.act('search', 6, function () { g.noise(14); g.freeIrons('You lay the chain across the anvil and beat it until a link opens. The irons fall away.'); });
     return int0.apply(g, arguments); };
-  var up0 = g.update, hooked = false;
+  var up0 = g.update, hooked = false, JAIL_CARD = 6;   /* seconds the card stays if nothing is pressed */
   g.update = function (dt) {
     if (!hooked) hook();
     var m = g.jailIntro || g.loreView, k, any = UI.clicked;
-    if (m) { m.t += dt; for (k in COY.pressed) if (COY.pressed[k]) any = true; if (any && m.t > 0.35) { g.jailIntro = null; g.loreView = null; A.sfx('click'); } UI.clicked = false; UI.rclicked = false; COY.pressed = {}; return; }
+    if (m) { m.t += dt; for (k in COY.pressed) if (COY.pressed[k]) any = true; if (any && m.t > 0.35) { g.jailIntro = null; g.loreView = null; A.sfx('click'); } else if (g.jailIntro && m.t > JAIL_CARD) g.jailIntro = null;   /* v0.60: the card where you are held goes by itself */ UI.clicked = false; UI.rclicked = false; COY.pressed = {}; return; }
     var r = up0.apply(g, arguments), p = g.p, F = g.F;
     if (p && F && F.lore && !g.run.over) for (var i = 0; i < F.lore.length; i++) { var L = F.lore[i]; if (!L.seen && g.dist(L, p) < 2.6 && F.sees(L.x, L.y)) { L.seen = 1; g.log(L.kind === 'desk' ? 'There is something written on the desk. (E to read)' : L.kind === 'signs' ? 'Signs are cut into the wall here. (E to study them)' : 'Something is written on the wall. (E to read)', '#b0a8c8'); } }
     var LK = F && F.jail && F.jail.locker; if (p && LK && !LK.open && !LK.seen && g.dist(LK, p) < 3 && !(p.x > F.jail.c.x && p.y > F.jail.c.y && p.x < F.jail.c.x + F.jail.c.w && p.y < F.jail.c.y + F.jail.c.h)) { LK.seen = 1; g.log('The jailer\u2019s locker stands by your cell. Your things will be in it. (E to open)', '#ffd060'); }
@@ -271,17 +271,40 @@
   };
   // the view and the key handler are defined after this file is loaded, so they are wrapped the first time the game runs
   function hook() { hooked = true; var kt0 = g.keysTop; if (kt0) g.keysTop = function () { if (g.modal()) return; return kt0.apply(g, arguments); };
+  /* v0.60. THE CARD YOU WAKE TO. Where you are held and what it is like there, and nothing else: centred, every line of it, under the
+     scene and not over it (it used to sit on top of the cell it was describing). The lines are balanced: two lines are two halves, not
+     a long one and a word. A hair of gold above and below; no box. D.START_CARD holds every measure. */
+  D.START_CARD = { y: 328, maxW: 340, size: 12, lh: 17, title: 9, gap: 19, dim: 0.34, rule: 46 };
+  function balance(ctx, str, maxW) { var words = String(str).split(/\s+/), full = ctx.measureText(str).width, n = Math.max(1, Math.ceil(full / maxW)), best = null, tries = 0, target = full / n;
+    /* fill each line up to the even share, and widen the share a little at a time until the words fit in n lines */
+    for (var w = target; tries < 30; tries++, w += 6) { var out = [], cur = '', k; for (k = 0; k < words.length; k++) { var t = cur ? cur + ' ' + words[k] : words[k]; if (cur && ctx.measureText(t).width > w) { out.push(cur); cur = words[k]; } else cur = t; } if (cur) out.push(cur); if (out.length <= n || w >= maxW) { best = out; break; } }
+    return best || [str]; }
+  /* a line ends at the end of a sentence where it can: "A barred cell among dozens." and then "Someone, somewhere, is always crying." If a
+     sentence is too long for a line, the words are shared out evenly instead */
+  function cardLines(ctx, str, maxW) { var sent = String(str).match(/[^.!?]+[.!?]+(\s+|$)|[^.!?]+$/g) || [str], i, out = [], cur = ''; sent = sent.map(function (q) { return q.trim(); }).filter(Boolean);
+    if (ctx.measureText(str).width <= maxW * 0.8) return [str];
+    for (i = 0; i < sent.length; i++) { if (ctx.measureText(sent[i]).width > maxW) return balance(ctx, str, maxW); var t = cur ? cur + ' ' + sent[i] : sent[i]; if (cur && ctx.measureText(t).width > maxW) { out.push(cur); cur = sent[i]; } else cur = t; } if (cur) out.push(cur);
+    return out.length > 3 ? balance(ctx, str, maxW) : out; }
+  g.startCardLines = cardLines;
+  g.startCard = function (ctx, info, sev, a, ev) { var C = D.START_CARD, W2 = W / 2, sevN = ['', 'petty', 'lesser', 'grave', 'high', 'unforgivable'][sev] || '';
+    ctx.save(); try { ctx.fillStyle = 'rgba(0,0,0,' + (C.dim * a) + ')'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = a;
+      ctx.font = G.font(C.size, 'serif'); var L = cardLines(ctx, info.d, C.maxW), i, wide = 0; for (i = 0; i < L.length; i++) wide = Math.max(wide, ctx.measureText(L[i]).width);
+      var h = C.gap + L.length * C.lh, y0 = C.y, half = Math.max(C.rule, wide / 2 + 18), gr;
+      /* a darkness behind the words, deepest in the middle and gone at the ends: they are read against the floor, whatever the floor is */
+      gr = ctx.createLinearGradient(W2 - half - 60, 0, W2 + half + 60, 0); gr.addColorStop(0, 'rgba(6,5,8,0)'); gr.addColorStop(0.25, 'rgba(6,5,8,0.72)'); gr.addColorStop(0.75, 'rgba(6,5,8,0.72)'); gr.addColorStop(1, 'rgba(6,5,8,0)'); ctx.fillStyle = gr; ctx.fillRect(W2 - half - 60, y0 - 13, (half + 60) * 2, h + 30);
+      var rule = function (y) { var g2 = ctx.createLinearGradient(W2 - half, 0, W2 + half, 0); g2.addColorStop(0, 'rgba(200,168,104,0)'); g2.addColorStop(0.5, 'rgba(200,168,104,0.75)'); g2.addColorStop(1, 'rgba(200,168,104,0)'); ctx.fillStyle = g2; ctx.fillRect(W2 - half, y, half * 2, 1); };
+      rule(y0 - 8); rule(y0 + h + 10);
+      T(ctx, info.n.toUpperCase().split('').join('\u200a') + '   \u00b7   ' + sevN + ' crime', W2, y0 + 1, { size: C.title, align: 'center', color: '#c8a868' });
+      for (i = 0; i < L.length; i++) T(ctx, L[i], W2, y0 + C.gap + i * C.lh, { size: C.size, kind: 'serif', align: 'center', color: '#cfc6b4' });
+    } finally { ctx.restore(); } };
   var draw0 = g.draw;
   g.draw = function (ctx) {
     draw0.apply(g, arguments); var m = g.jailIntro, v = g.loreView, a;
-    if (m) { a = Math.min(1, m.t * 2.5); ctx.fillStyle = 'rgba(0,0,0,' + (0.72 * a) + ')'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = a; G.panel(ctx, W / 2 - 330, 96, 660, 300, { gold: true, dark: 0.35 });
-      T(ctx, m.info.n.toUpperCase() + '  \u00b7  ' + ['', 'petty', 'lesser', 'grave', 'high', 'unforgivable'][g.run.sev] + ' crime', W / 2, 110, { size: 9, align: 'center', color: '#ff9070' }); G.wrap(ctx, m.info.d, W / 2 - 290, 126, 580, 13, { size: 10, kind: 'serif', color: '#a8a0b0' });
-      G.title(ctx, m.ev[1].toUpperCase(), W / 2, 196, 30); G.wrap(ctx, m.ev[2], W / 2 - 280, 230, 560, 19, { size: 14, kind: 'serif', color: '#f0e6c8' });
-      if (g.beginArt) g.beginArt(ctx, m.ev, W / 2, 96);   /* v0.58: the thing itself, standing on the top of the card */
-      T(ctx, { common: '', uncommon: 'an uncommon beginning', rare: 'a rare beginning', incredible: 'a beginning almost no one is given' }[m.ev[0]], W / 2, 346, { size: 9, align: 'center', color: '#ffd060' }); if (m.t > 0.35 && Math.sin(m.t * 4) > -0.4) T(ctx, 'ANY KEY', W / 2, 368, { size: 11, kind: 'mono', align: 'center', color: '#40ff90' }); ctx.globalAlpha = 1; }
+    /* v0.60: the card says where you are held, and nothing else, and it is small. What happened to open your door is told in the messages with everything else that is told (it always was written there as well). Nothing flashes at you to press a key: any key or a click puts the card away, and it goes on its own after a few seconds */
+    if (m) { a = Math.min(1, m.t * 2.5) * (m.t > JAIL_CARD - 0.6 ? Math.max(0, (JAIL_CARD - m.t) / 0.6) : 1); g.startCard(ctx, m.info, g.run.sev, a, m.ev); }
     else if (v) { a = Math.min(1, v.t * 4); ctx.fillStyle = 'rgba(0,0,0,' + (0.6 * a) + ')'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = a; G.panel(ctx, W / 2 - 290, 150, 580, 220, { gold: !v.signs, dark: 0.4 });
       T(ctx, v.title, W / 2, 166, { size: 11, align: 'center', color: v.signs ? '#96e2be' : '#ffd878' }); G.wrap(ctx, v.text, W / 2 - 250, 200, 500, v.signs ? 26 : 19, { size: v.signs ? 18 : 14, kind: v.signs ? 'mono' : 'serif', color: v.signs ? '#b0f0d0' : '#f0e6c8' });
-      if (v.sub) G.wrap(ctx, v.sub, W / 2 - 250, 318, 500, 13, { size: 9, color: '#8a8490' }); T(ctx, 'any key', W / 2, 350, { size: 9, align: 'center', color: '#6a6470' }); ctx.globalAlpha = 1; }
+      if (v.sub) G.wrap(ctx, v.sub, W / 2 - 250, 318, 500, 13, { size: 9, color: '#8a8490' }); ctx.globalAlpha = 1; }   /* v0.60: no 'any key' under it: any key takes it away, as with every other card */
   };
   }
   COY.jailHook = function () { if (!hooked) hook(); };

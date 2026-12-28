@@ -4,8 +4,8 @@
   'use strict';
   var COY = root.COY, D = COY.data, G = COY.gfx, R = COY.raster, Art = COY.art, A = COY.audio, UI = COY.ui, g = COY.game;
   var W = COY.W, H = COY.H, Tx = G.text;
-  var STN = { haste: 'FAST', slow: 'SLOWED', confuse: 'CONFUSED', blind: 'BLIND', halluc: 'HALLUCINATING', sleep: 'ASLEEP', sick: 'DEATHLY SICK', poison: 'POISONED', burn: 'BURNING', bleed: 'BLEEDING', levit: 'LEVITATING', invis: 'INVISIBLE', sight: 'TRUE SIGHT', might: 'MIGHTY', stone: 'STONESKIN', held: 'HELD', stun: 'STUNNED', rad: 'IRRADIATED', strangle: 'STRANGLING', glow: 'LIT', shakes: 'WITHDRAWAL', fear: 'AFRAID' };
-  var BAD = { slow: 1, confuse: 1, blind: 1, halluc: 1, sleep: 1, sick: 1, poison: 1, burn: 1, bleed: 1, held: 1, stun: 1, rad: 1, strangle: 1, shakes: 1, fear: 1 };
+  var STN = { haste: 'FAST', slow: 'SLOWED', confuse: 'CONFUSED', blind: 'BLIND', halluc: 'HALLUCINATING', sleep: 'ASLEEP', sick: 'DEATHLY SICK', poison: 'POISONED', burn: 'BURNING', bleed: 'BLEEDING', levit: 'LEVITATING', invis: 'INVISIBLE', sight: 'TRUE SIGHT', might: 'MIGHTY', stone: 'STONESKIN', held: 'HELD', stun: 'STUNNED', rad: 'IRRADIATED', strangle: 'STRANGLING', glow: 'LIT', shakes: 'WITHDRAWAL', fear: 'AFRAID', silence: 'SILENCED', weak: 'WEAKENED' };
+  var BAD = { slow: 1, confuse: 1, blind: 1, halluc: 1, sleep: 1, sick: 1, poison: 1, burn: 1, bleed: 1, held: 1, stun: 1, rad: 1, strangle: 1, shakes: 1, fear: 1, silence: 1, weak: 1 };
   var CLS = ['weapon', 'ammo', 'armor', 'potion', 'scroll', 'wand', 'ring', 'amulet', 'book', 'rune', 'food', 'tool', 'key', 'gem'];
 
   g.context = function () { // what can be done right here
