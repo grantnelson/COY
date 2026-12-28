@@ -31,7 +31,7 @@
     if (n < 2 && g.lockedIn()) { g.log('You have one key, and your cell door wants it: it will stay in that lock. The irons need another.', '#ff9060'); return false; }
     return g.act('search', 3, function () { var k = g.findItem('cellkey'); if (!k) return; g.take(k); g.freeIrons('The key turns. The irons fall away, and the key stays in them.'); }); };
   g.blastSource = function () { var p = g.p, w = p.inv.filter(function (it) { return D.IRONS.wands[it.k] && it.charges > 0; })[0]; if (w) return { wand: w };
-    for (var i = 0; i < (g.spells || []).length; i++) { var sp = g.spells[i]; if (sp && !D.IRONS.noSpell[sp.id] && (sp.hp ? p.hp > sp.hp : p.fp >= sp.fp)) return { spell: sp }; } return null; };
+    for (var i = 0; i < (g.spells || []).length; i++) { var sp = g.spells[i]; if (sp && !sp.tech && !sp.craft && !sp.cantrip && !D.IRONS.noSpell[sp.id] && (sp.hp ? p.hp > sp.hp : p.fp >= sp.fp)) return { spell: sp }; } return null; };   /* v0.56: a spell, not a technique, a vigil or a cantrip: those are on the same keys and blast nothing */
   g.blastIrons = function (it) { var p = g.p, d = it && D.ITEMS[it.k], src = g.blastSource(); if (!d || !d.iron || !p[d.iron]) return false;
     if (!src) { g.log('You have no wand that strikes and no spell you can pay for. Nothing to turn on the lock.', '#ff9060'); return false; }
     return g.act('cast', 1.0, function () {

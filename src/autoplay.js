@@ -53,7 +53,7 @@
     again: 6, card: 3,    /* seconds a death is shown before the next sentence; seconds an opening card or a sign is left up before he puts it by */
     hear: [12, 4.5],      /* tiles at which something out of sight is heard, in still air: one that is coming for him, one that is merely moving */
     potionHp: 0.42,       /* drink a known healing draught below this */
-    restHp: 0.7, bossHp: 0.9, restFp: 0.5,   /* v0.55: rest below this when nothing is near (it was 0.45 for the one who hunts everything, which sent him into fights half whole); and before the Jail Master's door, until nearly whole; and one who fights with spells paid for in Focus, below this share of his Focus (24 sentences each way: elementalists went from 674 points a sentence to 1,628) */ /* rest below this when nothing is near: careful, bold (v0.33: was 0.78, 0.4: he goes into the next fight nearer whole) */
+    restHp: 0.7, bossHp: 0.9, restFp: 0.5, restFpFree: 0, aspectKeep: 0.6, aspectRest: 0.5, castFutile: 6,   /* v0.56 restFpFree: with a cantrip, which costs nothing, he does not sit down for Focus at all, and gets up from a rest as soon as he is whole, whatever his Focus (it was 0.2, and to rise he waited for nine tenths like anyone: with a mantle kept, two spells emptied him below a fifth, so he sat after one fight in two, a minute at a time, with his life already whole: 37% of the sentence, and the food went with it). castFutile: spells thrown at one thing with no life lost before he gives that up */   /* v0.55: rest below this when nothing is near (it was 0.45 for the one who hunts everything, which sent him into fights half whole); and before the Jail Master's door, until nearly whole; and one who fights with spells paid for in Focus, below this share of his Focus (24 sentences each way: elementalists went from 674 points a sentence to 1,628) */ /* rest below this when nothing is near: careful, bold (v0.33: was 0.78, 0.4: he goes into the next fight nearer whole) */
     eat: 320, drink: 260, /* hunger and thirst at which it eats and drinks */
     wands: ['w_sleep', 'w_fire', 'w_cold', 'w_lightning', 'w_missile', 'w_strike', 'w_slow'],   /* v0.40: the wands he will use in a fight, in the order he reaches for them */
     quiver: 6,   /* v0.40: arrows he must have again before the bow comes back out */
@@ -62,7 +62,7 @@
     fill: [10, 26], thirstFar: 1e9,   /* v0.40: how far he will turn aside to water: with one drink missing from the skin; with two missing. With the skin empty, or thirsty with nothing to drink, any water he has seen */
     gamble: 0.14,         /* below this, with enemies on him and nothing known to heal, he drinks what he cannot name */
     hazards: { lava: 1, vent: 1, web: 1, telepad: 1, fairyring: 1 },   /* v0.54: what on a floor hurts or snatches whoever stands on it; once seen, he goes round */
-    nestR: 16, lootR: 14, lootPress: 7, chase: 18, stuck: 5, speeds: [1, 2, 3, 4] };
+    nestR: 16, lootR: 14, lootPress: 7, ammoWant: 30, ammoR: 30, chase: 18, stuck: 5, speeds: [1, 2, 3, 4] };
   var AU = D.AUTO;
   function set() { var s = COY.settings.auto; if (!s) { s = COY.settings.auto = {}; } AU.toggles.forEach(function (t) { if (s[t.id] === undefined) s[t.id] = AU.def[t.id]; }); if (AU.speeds.indexOf(s.speed) < 0) s.speed = 1; delete s.bold;   /* v0.55: the switch is gone: he hunts all he sees, always */ return s; }
   g.autoSet = set;
@@ -89,10 +89,13 @@
   function seen() { var p = g.p, out = []; g.foes.forEach(function (e) { if (!alive(e) || !g.hostile(e)) return; var d = g.dist(e, p), sees = g.canSee(e); if (cutOff(e, d)) return; if (sees || (e.aware >= 2 && !e.st.sleep && d < 2.6 && g.F.los(p.x, p.y, e.x, e.y))) { e._d = d; if (sees) { e._lx = e.x; e._ly = e.y; } out.push(e); } });   /* what he sees, and whatever is at his throat whether he sees it or not */ out.sort(function (a, b) { return a._d - b._d; }); return out; }
   function awake(e) { return !e.st.sleep; }
   function onto(e) { return e.aware >= 2 && awake(e); }
+  function lostHim(e) { return e._veiled > g.run.time && awake(e); }   /* v0.56: it was on him and he went unseen (src/crafts.js): still a fight, and still his to finish */
   function foeReach(e) { return (e.def.reach || 1.15) + (e.def.big ? 0.9 : 0); }
   function bow() { var wd = g.weaponDef(); return !!((wd.ranged && g.findItem(wd.ranged)) || (wd.zap && (g.p.fp >= wd.zap.cost || g.p.d.bloodcast))); }   /* v0.28: a wand looses bolts too */
   function name(e) { return g.an ? g.an('a ' + e.def.n) : 'a ' + e.def.n; }
-  function spell(target, d, blood) { var p = g.p, i; if (!g.spells || !g.spells.length) return false; for (i = 0; i < g.spells.length; i++) { var sp = g.spells[i]; if (!sp || sp.tech || sp.id === 'terrify' || sp.id === 'raise') continue; if (sp.id === 'mend') { if (p.hp < p.d.maxHp * 0.5 && p.fp >= sp.fp) { if (g.cast(i)) return true; } continue; } if (!target || d > 6.5) continue; if (sp.hp && !blood) continue; if (sp.hp ? p.hp > p.d.maxHp * 0.6 : p.fp >= sp.fp) { p.ang = g.angTo(p, target); p.tgt = null; if (g.cast(i)) return true; } } if (!blood && target && d <= 6.5) return spell(target, d, 1); return false; }   /* v0.45: what is paid for in Focus first, which comes back; what is paid for in blood only when the Focus is gone. He used to open every fight by bleeding himself */
+  function aspectLit() { return !!(g.p.imbue && g.school && g.school.id === 'acuity'); }   /* v0.56: the acuity start with his weapon lit. His Focus is the weapon's first: a spell is thrown only out of the top of it (aspectKeep), where with one fire book he used to cast himself empty and rest half the sentence. And he sits for Focus below half (aspectRest) whether he knows a spell or not: Will before Flesh on a low Focus starves the weapon, and he fares worse than with no vigil at all */
+  function spell(target, d, blood) { var p = g.p, i; if (!g.spells || !g.spells.length) return false; var keep = g.craftKnows && g.craftKnows('stoneskin') && g.spells.some(function (q) { return q && q.cantrip; }) ? D.CRAFTS.stoneskin.fp : 0;   /* v0.56: one who has Stoneskin and a spell that costs nothing keeps the price of the stone back from his paid spells: he used to spend every point on them before anything reached him, and had the stone twice in a sentence */ for (i = 0; i < g.spells.length; i++) { var sp = g.spells[i]; if (!sp || sp.tech || sp.id === 'terrify' || sp.id === 'raise') continue; if (sp.id === 'mend') { if (p.hp < p.d.maxHp * 0.5 && p.fp >= sp.fp) { if (g.cast(i)) return true; } continue; } if (!target || d > (sp.id === 'spike' || sp.id === 'wave' ? 5.7 : 6.5)) continue;   /* v0.56: Stone Spike and Tidal Push reach six paces, not six and a half: thrown from further they strike nothing, and one that costs nothing was thrown for ever */ if (sp.hp && !blood) continue;
+if (sp.hp ? p.hp > p.d.maxHp * 0.6 : p.fp >= sp.fp + (aspectLit() ? p.d.maxFp * AU.aspectKeep : 0) + (sp.fp > 0 ? keep : 0)) { p.ang = g.angTo(p, target); p.tgt = null; if (g.cast(i)) return true; } } if (!blood && target && d <= 6.5) return spell(target, d, 1); return false; }   /* v0.45: what is paid for in Focus first, which comes back; what is paid for in blood only when the Focus is gone. He used to open every fight by bleeding himself */
   /* a walk asked for by autoplay does not fill the log with 'You see no way to get there': it tries, and if there is no way it thinks again */
   function go(x, y, then, st) { g.noWay = g.run.time; g.wetWay = g.run.time; return g.goTo(x, y, then, st); }
   /* something he has given up on is left alone, unless it is on him: nothing that is biting him is ever ignored */
@@ -102,6 +105,7 @@
   function peril(i) { var F = g.F, P = F.perils, k; if (!P) return false; for (k = 0; k < P.length; k++) { var q = P[k]; if (!q.gone && q.type === 'boulder' && q.armed && fl(q.py) * F.n + fl(q.px) === i && F.seen[i]) return true; if (q.gone || !q.seen || !/lava|vent|telepad|fairyring|boulder|web/.test(q.type)) continue; if (fl(q.y) * F.n + fl(q.x) === i) return true; } return false; }
   /* a step directly away from a point, or as near to directly away as the room allows */
   function away(x, y, far) { var p = g.p, a0 = Math.atan2(p.y - y, p.x - x), turns = [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9], i; for (i = 0; i < turns.length; i++) { var a = a0 + turns[i], vx = cos(a), vy = sin(a); if (clearAt(p.x + vx * 0.55, p.y + vy * 0.55) && (!far || clearAt(p.x + vx * 1.1, p.y + vy * 1.1))) { g.moveV = { x: vx, y: vy }; p.path = null; p.tgt = null; return true; } } return false; }
+  g.autoAway = away;   /* v0.56: the archer's step out of reach of what he has pinned (src/crafts.js) */
   function toward(e) { var p = g.p, d = g.dist(e, p) || 1; g.moveV = { x: (e.x - p.x) / d, y: (e.y - p.y) / d }; p.path = null; p.tgt = null; }
   function wait() { g.waiting = true; }
   /* back the way he came: the trail of where he has stood leads through doors and round corners, which is where one man can hold many */
@@ -140,8 +144,10 @@
   function powder(list) { var p = g.p, nb = g.bombNear ? g.bombNear(0.7) : null, i; if (nb && !p.act) { var a = nb.d < 0.05 ? p.ang + 3.1416 : Math.atan2(p.y - nb.y, p.x - nb.x), turns = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4];
       for (i = 0; i < turns.length; i++) { var tx = nb.x + Math.cos(a + turns[i]) * (nb.r + 1.5), ty = nb.y + Math.sin(a + turns[i]) * (nb.r + 1.5); if (g.F.free(tx, ty, 0.35) && go(tx, ty, null, 0.3)) { au.state = 'getting clear of the blast'; return true; } } }
     if (nb) return false; if (!AU.noBomb && g.bombAuto && !p.act && list.length >= 2 && g.bombAuto(list)) { au.state = 'throwing powder'; return true; } return false; }
-  function care(list) { var p = g.p, d = p.d, s = set(), it, hot = list.some(onto);
+  function care(list) { var p = g.p, d = p.d, s = set(), it, hot = list.some(onto) || list.some(lostHim);
     if (powder(list)) return true;
+    if (hot && g.craftAuto && g.craftAuto(list)) return true;   /* v0.56: what his trade knows: src/crafts.js */
+    if (!hot && g.craftAutoIdle && !list.some(function (e) { return e._d < 7 && awake(e); }) && g.craftAutoIdle()) return true;
     if (hot && tech(list)) return true;
     if (hot && wandUse(list)) return true;   /* v0.40 */
     if (p.hp < d.maxHp * AU.potionHp) { it = p.inv.filter(function (q) { return D.ITEMS[q.k].cls === 'potion' && g.run.known[q.k] && /heal/.test(q.k); })[0]; if (it && g.run.time - (au.quaffT || -9) > 3) { au.quaffT = g.run.time; au.state = 'drinking a draught'; g.useItem(it); return true; } if (spell(null, 99)) return true; }
@@ -150,7 +156,7 @@
     if (p.st.sick && g.sickCure && (!hot || g.sickStage() >= 2) && g.sickCure()) { au.state = 'treating the sickness'; return true; }   /* v0.27 */
     if (hot) return false;
     /* the books that came out of his own locker: until they are read he knows nothing of what he studied */
-    it = p.inv.filter(function (q) { return q.own && D.ITEMS[q.k].cls === 'book'; })[0]; if (it && !nearThreat(8) && (it._auTry = (it._auTry || 0) + 1) < 4) { au.state = 'reading his own book'; g.useItem(it); return true; }
+    it = p.inv.filter(function (q) { return q.own && D.ITEMS[q.k].cls === 'book'; }); it = (g.craftKnows && g.craftKnows('cantrip') && it.filter(function (q) { return /^(ground|water|fire|electric)$/.test(D.ITEMS[q.k].sk || ''); })[0]) || it[0];   /* v0.56: one who has the Cantrip reads his element first: until then he has no spell at all, and whatever his crime taught him can wait five seconds */ if (it && !nearThreat(8) && (it._auTry = (it._auTry || 0) + 1) < 4) { au.state = 'reading his own book'; g.useItem(it); return true; }
     /* v0.34: a wound does not close by itself: bound with the best he has; and what he carries that cures what he has, he takes */
     if (p.st.bleed && g.tend && !nearThreat(4) && g.run.time - (au.tendT || -9) > 1.2) { au.tendT = g.run.time; au.state = 'binding a wound'; if (g.tend()) return true; }
     if (p.woes && g.woeList && g.run.time - (au.cureT || -9) > 5) { var wl = g.woeList(), ci; for (ci = 0; ci < wl.length; ci++) { var wq = wl[ci], cure = p.inv.filter(function (q) { var k = q.k === 'water' ? (q.buc > 0 && q.bknown ? 'holywater' : 'water') : D.ITEMS[q.k].cls === 'potion' && /heal/.test(q.k) ? (g.run.known[q.k] ? 'heal' : null) : q.k === 'uncurse' ? (g.run.known[q.k] ? 'uncurse' : null) : q.k, c = k && D.WOE_CURES[k]; return c && c[wq.def.kind] >= wq.def.deg && !(q.bknown && q.buc < 0); })[0]; if (cure) { au.cureT = g.run.time; au.state = 'treating the ' + wq.def.n; g.useItem(cure); return true; } } }
@@ -162,26 +168,34 @@
     if (p.water !== undefined && p.water < AU.drink) { it = sip(); if (it && g.run.time - (au.drankT || -9) > 4) { au.drankT = g.run.time; au.state = 'drinking'; g.useItem(it); return true; } }
     /* rest: only with nothing after him, only if he will not starve doing it */
     var bossAhead = g.F.jailer && !g.F.jailerSaid && g.jailerKeeper && g.jailerKeeper();
-    var want = p.hp < d.maxHp * (bossAhead ? AU.bossHp : AU.restHp) || (AU.restFp > 0 && g.spells && g.spells.some(function (sp) { return sp && !sp.tech && !sp.hp; }) && p.fp < d.maxFp * AU.restFp);   /* v0.55: and one who fights with spells rests when the Focus for them is low */
+    var want = p.hp < d.maxHp * (bossAhead ? AU.bossHp : AU.restHp) || (AU.restFp > 0 && g.spells && g.spells.some(function (sp) { return sp && !sp.tech && !sp.hp && sp.fp > 0; }) && p.fp < d.maxFp * (g.spells.some(function (sp) { return sp && sp.cantrip; }) || aspectLit() ? AU.restFpFree : AU.restFp)) || (aspectLit() && g.spells && g.spells.length && p.fp < d.maxFp * AU.aspectRest);   /* v0.55: and one who fights with spells rests when the Focus for them is low */
     if (want && !nearThreat(14) && !(p.nut < 150 && !p.inv.some(mealK)) && g.run.time - (au.restAt || -99) > 20) { au.restAt = g.run.time; if (g.startRest()) { au.state = 'resting'; return true; } }
     return false; }
 
   // ------------------------------------------------------------------ fighting, boldly
-  function bold(list) { var p = g.p, t = null, i; for (i = 0; i < list.length; i++) { var e = list[i]; if (!fair(e) || e._d > AU.chase) continue; if (onto(e) || e._d < 9) { t = e; break; } } if (!t) return false;
-    au.state = 'fighting ' + t.def.n; if (g.F.los(p.x, p.y, t.x, t.y) && spell(t, t._d)) return true;
+  function bold(list) { var p = g.p, t = null, i; for (i = 0; i < list.length; i++) { var e = list[i]; if (!fair(e) || e._d > AU.chase) continue; if (onto(e) || e._d < 9 || lostHim(e)) { t = e; break; } } if (!t) return false;
+    /* v0.56: a trade that fights by where it stands (the angler and his net) may choose again: src/crafts.js */
+    var ck = g.craftPick ? g.craftPick(list, t) : null; if (ck) { t = ck.t || t; if (ck.from && away(ck.from.x, ck.from.y)) { au.state = 'stepping out of reach of what is netted'; return true; } if (ck.x !== undefined && go(ck.x, ck.y, null, 0.15)) { p.tgt = null; au.state = 'coming round what is netted'; return true; } if (ck.wait) { p.tgt = null; p.path = null; p.ang = g.angTo(p, t); au.state = 'fighting ' + t.def.n; wait(); return true; } }
+    au.state = 'fighting ' + t.def.n;
+    /* v0.56: a spell that costs nothing can be thrown for ever at something it never hurts (bars between, a wall's corner, a pace out of its reach). It is counted in spells
+       thrown, on the creature itself: after AU.castFutile of them with no life lost he stops casting at it for a while and goes to it with his staff; the second time, for longer, and
+       unless it is on top of him he leaves it be. (It was counted in seconds since the creature last lost life, casting or not: a long walk up to something, or a wait behind a door,
+       and he arrived forbidden to cast and fought with the stick.) Only for one who has a spell that costs nothing: nobody else can do it for ever. */
+    var nowB = g.run.time, freeB = g.spells && g.spells.some(function (q) { return q && q.cantrip; }); if (t._auH === undefined || t.hp < t._auH) t._auC = 0; t._auH = t.hp;
+    if (!(t._auNoCast > nowB) && g.F.los(p.x, p.y, t.x, t.y) && spell(t, t._d)) { if (freeB && (t._auC = (t._auC || 0) + 1) > AU.castFutile) { t._auC = 0; t._auF = (t._auF || 0) + 1; t._auNoCast = nowB + 15 * t._auF; if (t._auF > 1 && t._d > 2.2) t._auIgn = nowB + 30; } return true; }
     if (au.lt === t && Math.abs(g.run.time - au.ltT) < 1e-9) { if (++au.ltN > 120) { t._auIgn = g.run.time + 20; p.tgt = null; au.ltN = 0; return false; } } else { au.lt = t; au.ltT = g.run.time; au.ltN = 0; }
     p.tgt = t; return true; }
 
   // ------------------------------------------------------------------ taking things
   function jailKit() { var F = g.F, p = g.p, LK = F.jail && F.jail.locker, C = F.jail && F.jail.c; if (!LK || LK.open || !C) return false; if (p.x > C.x && p.y > C.y && p.x < C.x + C.w && p.y < C.y + C.h) return false; if (nearThreat(6)) return false;
     au.state = 'fetching his things from the locker'; if (g.dist(LK.at, p) < 1.2 || g.dist(LK, p) < 1.7) { g.openLocker(); p.path = null; return true; } if (p.path && p.path.au === 'locker') return true; if (go(LK.at.x, LK.at.y, null, 0.6)) { p.path.au = 'locker'; return true; } return false; }
-  function loot(R) { var p = g.p, F = g.F, s = set(), best = null, bd = R || AU.lootR, i, full = p.inv.length >= 30, low = 1e9;
+  function loot(R) { var p = g.p, F = g.F, s = set(), best = null, bd = R || AU.lootR, i, full = p.inv.length >= 30, low = 1e9, short = ammoShort(), near = bd / AU.ammoR;   /* v0.56: an archer short of arrows goes back for every one he has seen, from across the floor: he used to take the way on with one arrow in the quiver and forty lying in sight */
     if (p.d.burden) return false;
     /* v0.33: with the pack full, a thing is only picked up if it joins a heap he already carries, or is worth more than the least of what he has (which tidy() will then put down) */
     if (p.inv.length >= AU.packFull) p.inv.forEach(function (x) { if (!g.slotOf(x)) low = Math.min(low, keepV(x)); });
     /* v0.40: one short of full, a thing is not picked up only to be put straight down again: a bow off every dead archer was walked to, lifted and dropped, forty times in a sentence */
     function room(it) { if (p.inv.length < AU.packFull - 1) return true; var d = idef(it); if (p.inv.length < AU.packFull && keepV(it) >= 31) return true; if ((d.stack || /potion|scroll|food|gem/.test(d.cls)) && p.inv.some(function (o) { return o.k === it.k && o.buc === it.buc && !!o.bknown === !!it.bknown && !g.slotOf(o); })) return true; return !full && keepV(it) > low + 5; }
-    for (i = 0; i < F.items.length; i++) { var q = F.items[i], it = q.it; if (q._auSkip || it.shop || it.owner || (it.bknown && it.buc < 0)) continue; if (!F.seen[fl(q.y) * F.n + fl(q.x)]) continue; if (!room(it)) { q._auSkip = 1; continue; } var d = g.dist(q, p); if (d < bd) { bd = d; best = q; } }
+    for (i = 0; i < F.items.length; i++) { var q = F.items[i], it = q.it; if (q._auSkip || it.shop || it.owner || (it.bknown && it.buc < 0)) continue; if (!F.seen[fl(q.y) * F.n + fl(q.x)]) continue; if (!room(it)) { q._auSkip = 1; continue; } var d = g.dist(q, p); if (short && it.k === short) d *= near; if (d < bd) { bd = d; best = q; } }
     for (i = 0; i < F.objs.length; i++) { var o = F.objs[i]; if (o.type !== 'chest' || o.open || o.gone || o._auSkip) continue; if (!F.seen[fl(o.y) * F.n + fl(o.x)]) continue; var d2 = g.dist(o, p) + 1; if (d2 < bd) { bd = d2; best = o; } }
     var gold = F.gold || []; for (i = 0; i < gold.length; i++) { var gq = gold[i]; if (gq._auSkip || !F.seen[fl(gq.y) * F.n + fl(gq.x)]) continue; var d3 = g.dist(gq, p); if (d3 < bd) { bd = d3; best = gq; } }
     if (!best) return false;
@@ -217,6 +231,9 @@
   AU.waters = waters;
   function reserve() { return 20 + (g.area.tier || 0) * 6; }
   function band() { var p = g.p; return g.allies.filter(function (a) { return !a.dead && a !== p.mount && a.life > 1e8; }).length; }
+  /* v0.56: what his bow shoots, whether the bow is in his hand or put by for want of arrows; and that, when he is short of it */
+  function ammoK() { var p = g.p, w = p.eq.weapon, k = w && idef(w).ranged; if (!k) { var bw = p.inv.filter(function (q) { return q._auBow && !g.slotOf(q); })[0]; k = bw && idef(bw).ranged; } return k || null; }
+  function ammoShort() { var k = ammoK(); return k && count(function (q) { return q.k === k; }) < AU.ammoWant ? k : null; }
   function count(f) { return g.p.inv.reduce(function (a, it) { return a + (f(it) ? (it.q || 1) : 0); }, 0); }
   function idef(it) { return D.ITEMS[it.k] || {}; }
   function slotFor(it) { var d = idef(it); return d.cls === 'weapon' ? 'weapon' : d.cls === 'armor' ? (d.slot === 'shield' ? 'offhand' : d.slot) : null; }
@@ -307,8 +324,9 @@
     best._auSkip = 1; return false; }
   function cellDoor(n) { var F = g.F, best = null, bd = 5, k; for (k in F.doors) { var d = F.doors[k]; if (d.state === 'open' || d.imp) continue; var dd = Math.hypot(d.x + 0.5 - n.x, d.y + 0.5 - n.y); if (dd < bd) { bd = dd; best = d; } } return best; }
   /* a goblin he can afford, not yet struck, and nothing else on him: he walks up with his purse open */
-  function parley(list) { var p = g.p, F = g.F, now = g.run.time; if (!g.parleyable || band() >= AU.bandMax) return false;
-    var c = list.filter(function (e) { return g.parleyable(e) && !e._auNoParley && e._d < 9 && F.los(p.x, p.y, e.x, e.y) && p.gold >= g.parleyPrice(e) + reserve(); }).sort(function (a, b) { return a._d - b._d; })[0];
+  function parley(list) { var p = g.p, F = g.F, now = g.run.time, keep = g.craftKnows && g.craftKnows('openpurse') ? Math.min(reserve(), 10) : reserve();   /* v0.56: one whose trade is buying men keeps back the price of one throw of coin, not a merchant's bill */ if (!g.parleyable || band() >= AU.bandMax) return false;
+    var PR = D.PARLEY, open = g.craftKnows && g.craftKnows('openpurse'), base = PR.odds[0] + g.skill('charisma') * PR.odds[1] + g.skill('dealing') * PR.odds[2] + g.attr('itr') * PR.odds[3];   /* v0.56: the barterer, who can make the offer to almost anyone, makes it where it is likely to be taken: to one who has not marked him, or has his coin in hand, or when he has the tongue for it */
+    var c = list.filter(function (e) { return g.parleyable(e) && !e._auNoParley && (!open || base - (e.aware >= 2 && !(e.st.held && e._coin > now) ? PR.seen : 0) >= 0.4) && e._d < 9 && F.los(p.x, p.y, e.x, e.y) && p.gold >= g.parleyPrice(e) + keep; }).sort(function (a, b) { return a._d - b._d; })[0];
     if (!c || list.some(function (e) { return e !== c && onto(e) && !g.parleyable(e) && e._d < 8; })) return false;
     if (c._d < 1.5) { p.path = null; p.tgt = null; au.state = 'buying the ' + c.def.n; c._auNoParley = 1; g.parley(c, 'gold'); return true; }
     if (!c._auPA) c._auPA = now; if (now - c._auPA > 12) { c._auNoParley = 1; return false; }
@@ -324,7 +342,7 @@
     if (cls === 'food' && mealK(it)) return gone(it) === 2 ? 3 : count(mealK) <= 5 ? 45 : 9;
     if (drinkK(it) || it.k === 'water' || d.drink >= 100) return count(drinkK) <= 4 ? 45 : 9;
     if (it.k === 'bandage') return 50; if (cls === 'potion') return healK(it) ? 60 : 30; if (cls === 'wand') return 40; if (cls === 'scroll' || cls === 'ring' || cls === 'amulet' || cls === 'gem') return 32; if (cls === 'book') return 28;
-    if (cls === 'ammo') { var am = g.weaponDef && g.weaponDef().ranged; return it.k === am ? 55 : 4; }
+    if (cls === 'ammo') { var am = ammoK(); return it.k === am ? 55 : 4; }   /* v0.56: nor are his arrows junk while the bow is put by: they are what brings it out again */
     if (it._auBow) return 56;   /* v0.40: the bow he put by when the arrows ran out */
     var s = slotFor(it); if (s) { if (d.thrown) return 14; var cur = p.eq[s]; if (!cur) return 50;
       /* v0.40: an archer keeps one hand weapon by him, the best he has */
@@ -339,13 +357,17 @@
     c.sort(function (a, b) { return bur ? (a.v / Math.max(0.2, a.w)) - (b.v / Math.max(0.2, b.w)) : a.v - b.v; }); var w = c[0]; if (w.v >= (bur ? 46 : 31)) return false;
     au.tidyT = now; au.state = 'sorting his pack'; return dropIt(w.it, bur ? 'too heavy' : 'no room'); }
   /* something better than what he wears, in his pack: on it goes. What he does not know to be safe he tries only if it is much better. */
+  /* v0.56: the quiver empty, the best hand weapon he carries comes out. In the middle of a fight too: he used to see the fight out swinging the bow (1 to 4) with a blade in his pack */
+  function sideArm() { var p = g.p, cw = p.eq.weapon, cwd = cw && idef(cw); if (!cw || !cwd.ranged || g.findItem(cwd.ranged) || (cw.bknown && cw.buc < 0)) return false;
+    /* a knife that can be thrown counts: the dagger he was sent down with was passed over for that, and he clubbed with the bow instead */
+    var hand = function (q) { var dq = idef(q); return slotFor(q) === 'weapon' && !g.slotOf(q) && !dq.ranged && !casterK(dq) && !(q.bknown && q.buc < 0) && worth(q) > 0; }, side = p.inv.filter(hand).sort(function (a, b) { return worth(b) - worth(a); })[0];
+    if (side && g.equip(cw)) { if (g.equip(side)) { cw._auBow = 1; au.state = 'taking up a hand weapon'; g.log('Autoplay: no ' + (idef({ k: cwd.ranged }).n || 'arrow') + 's left. He takes up the ' + g.itemName(side) + '.', '#e8c66a'); return true; } g.equip(cw); } return false; }
   function gearUp() { var p = g.p, now = g.run.time; if (now - (au.gearT || -9) < 1.5 || nearThreat(8) || p.act) return false; au.gearT = now;
     /* v0.40: a bow with nothing to shoot is a poor club. With the quiver empty he takes up the best hand weapon he carries, and goes back to the bow when he has
        a handful of arrows again */
-    var cw = p.eq.weapon, cwd = cw && idef(cw), hand = function (q) { var dq = idef(q); return slotFor(q) === 'weapon' && !g.slotOf(q) && !dq.ranged && !dq.thrown && !casterK(dq) && !(q.bknown && q.buc < 0) && worth(q) > 0; };
-    if (cw && cwd.ranged && !g.findItem(cwd.ranged) && !(cw.bknown && cw.buc < 0)) { var side = p.inv.filter(hand).sort(function (a, b) { return worth(b) - worth(a); })[0];
-      if (side && g.equip(cw)) { if (g.equip(side)) { cw._auBow = 1; au.state = 'taking up a hand weapon'; g.log('Autoplay: no ' + (idef({ k: cwd.ranged }).n || 'arrow') + 's left. He takes up the ' + g.itemName(side) + '.', '#e8c66a'); return true; } g.equip(cw); } }
-    else if (cw && !cwd.ranged && !(cw.bknown && cw.buc < 0)) { var bw = p.inv.filter(function (q) { return q._auBow && !g.slotOf(q); })[0], am = bw && idef(bw).ranged; if (bw && am && count(function (q) { return q.k === am; }) >= AU.quiver && g.equip(cw)) { if (g.equip(bw)) { bw._auBow = 0; au.state = 'taking up the bow again'; g.log('Autoplay: arrows again. He takes up the ' + g.itemName(bw) + '.', '#e8c66a'); return true; } g.equip(cw); } }
+    var cw = p.eq.weapon, cwd = cw && idef(cw);
+    if (sideArm()) return true;
+    if (cw && !cwd.ranged && !(cw.bknown && cw.buc < 0)) { var bw = p.inv.filter(function (q) { return q._auBow && !g.slotOf(q); })[0], am = bw && idef(bw).ranged; if (bw && am && count(function (q) { return q.k === am; }) >= AU.quiver && g.equip(cw)) { if (g.equip(bw)) { bw._auBow = 0; au.state = 'taking up the bow again'; g.log('Autoplay: arrows again. He takes up the ' + g.itemName(bw) + '.', '#e8c66a'); return true; } g.equip(cw); } }
     for (var i = 0; i < p.inv.length; i++) { var it = p.inv[i], s = slotFor(it), d = idef(it); if (!s || g.slotOf(it) || it._auWorn || d.thrown || (it.bknown && it.buc < 0)) continue; var cur = p.eq[s]; if (!better(it)) continue;
       if (!(it.bknown && it.buc >= 0) && cur && worth(it) < worth(cur) * 1.5) continue; if (cur && cur.bknown && cur.buc < 0) continue;
       it._auWorn = 1; au.state = 'putting on something better'; var nm = g.itemName(it); if (cur && !g.equip(cur)) continue; if (g.equip(it)) { g.log('Autoplay: takes up the ' + nm + '.', '#e8c66a'); return true; } if (cur && !g.slotOf(cur)) g.equip(cur); }
@@ -492,8 +514,9 @@
     else if (list.some(function (e) { return onto(e) && e._d < 3; })) au.stuckT = g.run.time;   /* nor is standing his ground */
     else if (g.run.time - au.stuckT > AU.stuck) { au.stuckT = g.run.time; au.lost++; (au.trail = au.trail || []).push(Math.round(g.run.time) + 's ' + au.state + ' @' + p.x.toFixed(1) + ',' + p.y.toFixed(1) + (au.goal ? ' goal ' + (au.goal.door ? 'door ' : '') + au.goal.x + ',' + au.goal.y : '') + (p.path ? ' path' : '') + (p.tgt ? ' tgt ' + p.tgt.id : '')); if (au.trail.length > 12) au.trail.shift(); if (au.goal) { au.bad[au.goal.door ? au.goal.di : au.goal.i] = 1; au.goal = null; } p.path = null; p.tgt = null; list.forEach(function (e) { if (onto(e)) return; if (e._d < 1.7 && F.los(p.x, p.y, e.x, e.y) && !e.def.boss) { e._auWay = 1; e._auSkip = 0; e._auIgn = 0; au.lost = Math.max(0, au.lost - 1); } else e._auSkip = 1; }); F.items.forEach(function (q) { if (g.dist(q, p) < AU.lootR) q._auSkip = 1; }); (F.gold || []).forEach(function (q) { if (g.dist(q, p) < AU.lootR) q._auSkip = 1; }); F.objs.forEach(function (q) { if (q.type === 'chest' && !q.open && g.dist(q, p) < AU.lootR) q._auSkip = 1; }); if (au.lost > 3) { if (s.press && !au.spent) { au.spent = true; au.lost = 1; } else { stop('it is at a loss here. Take him a little way and begin again.'); return; } } }
     /* resting: stay down until mended or disturbed */
-    if (g.restT > 0 || p.sit || p.slp) { if (list.some(onto) || nearThreat(10)) { if (p.sit || p.slp) g.stand(); g.restT = 0; } else if (p.hp >= p.d.maxHp * 0.97 && (p.fp >= p.d.maxFp * 0.9 || !(g.spells && g.spells.length))) { if (p.sit || p.slp) g.stand(); g.restT = 0; }   /* whole again: up */ else { au.state = 'resting'; return; } }
+    if (g.restT > 0 || p.sit || p.slp) { if (list.some(onto) || nearThreat(10)) { if (p.sit || p.slp) g.stand(); g.restT = 0; } else if (p.hp >= p.d.maxHp * 0.97 && (p.fp >= p.d.maxFp * (g.spells && g.spells.some(function (sp) { return sp && sp.cantrip; }) ? AU.restFpFree : 0.9) || !((g.spells && g.spells.some(function (sp) { return sp && !sp.tech && !sp.hp && sp.fp > 0; })) || aspectLit()))) { if (p.sit || p.slp) g.stand(); g.restT = 0; }   /* whole again: up. v0.56: only one who pays Focus for spells, or for an aspect, sits on for it: every trade has something on the keys now, and that used to count */ else { au.state = 'resting'; return; } }
     /* 2. himself, 3. enemies, 4. his own things, 5. loot, 6. the level, 7. the way on */
+    if (list.some(onto) && sideArm()) return;   /* v0.56 */
     if (care(list)) return;
     /* something that has not noticed him lies or stands in the only way through: it is struck where it is */
     var inWay = list.filter(function (e) { return e._auWay && !onto(e) && e._d < 3; })[0]; if (inWay) { au.state = 'striking what bars the way'; p.tgt = inWay; return true; }

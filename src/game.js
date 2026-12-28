@@ -494,7 +494,7 @@
         if (b.boom) { g.burstAt(bx, by, b.boom, b.dmg, b.dt); g.shake(5); A.sfx('boom'); }
         if (b.potion) g.potionHit(null, b.potion, bx, by, b.item);
         else if (b.item && g.rng() < 0.7) g.dropAt(b.item, bx, by);
-        else if (b.ammo && (!(b.hitL && b.hitL.length) && !b.struck || g.rng() < D.AMMO_KEEP)) g.dropAt(g.mkItem(b.ammo, { q: 1 }), bx, by);   /* an arrow that misses is never lost; one that strikes home breaks a little more often than not */
+        else if (b.ammo && (!(b.hitL && b.hitL.length) && !b.struck || g.rng() < (b.side === 'p' && g.ammoKeep ? g.ammoKeep() : D.AMMO_KEEP))) g.dropAt(g.mkItem(b.ammo, { q: 1 }), bx, by);   /* an arrow that misses is never lost; one that strikes home breaks a little more often than not */
         g.burst(bx, by, b.col, 3); ps.splice(i, 1);
       }
     }
