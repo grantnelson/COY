@@ -15,14 +15,18 @@
   D.ARMED = { earlyTier: 2, early: [0.07, 0.03], late: [0.06, 0.03], arrows: [5, 9], bowDmg: 0.85 };   // up to this stage of the road: chance of a bow, chance of a wand of magic missile; after it; arrows carried; a foe's arrow against its blow
   function arm(e) { var w = null, bow = null, am = null; (e.pack || []).forEach(function (it) { if (!w && D.FOE_WAND[it.k] && it.charges > 0) w = it; if (!bow && D.ITEMS[it.k].ranged) bow = it; }); if (bow) (e.pack || []).forEach(function (it) { if (it.k === D.ITEMS[bow.k].ranged && it.q > 0) am = it; });
     e.def0 = e.def0 || e.def; e.wand = w; e.bow = !w && bow && am ? bow : null; e.ammo = e.bow ? am : null; var d;
-    if (w) { d = Object.create(e.def0); d.ai = 'ranged'; d.pcol = D.FOE_WAND[w.k][1]; e.def = d; }
-    else if (e.bow) { d = Object.create(e.def0); d.ai = 'ranged'; d.pcol = '#e8d8a0'; d.dmg = [Math.max(2, Math.round(e.def0.dmg[0] * D.ARMED.bowDmg)), Math.max(5, Math.round(e.def0.dmg[1] * D.ARMED.bowDmg))]; e.def = d; }
+    if (w) { d = sheet(e.def0); d.ai = 'ranged'; d.pcol = D.FOE_WAND[w.k][1]; e.def = d; }
+    else if (e.bow) { d = sheet(e.def0); d.ai = 'ranged'; d.pcol = '#e8d8a0'; d.dmg = [Math.max(2, Math.round(e.def0.dmg[0] * D.ARMED.bowDmg)), Math.max(5, Math.round(e.def0.dmg[1] * D.ARMED.bowDmg))]; e.def = d; }
     else e.def = e.def0;
     e.n = String(e.n || e.def0.n).replace(/ with a wand$| archer$/, '') + (w ? ' with a wand' : e.bow ? ' archer' : '');
     // what it fights with is what it is seen to hold (v0.13.4: archers were drawn with their clubs)
     var show = w ? 'wand' : e.bow ? (SHAPES[e.bow.k] ? e.bow.k : 'bow') : e.heldW || null, R3 = COY.r3;
     if (R3 && R3.foeModelArmed && e.def0.rig === 'human' && e.model) { var col = w ? D.FOE_WAND[w.k][1] : null, rgb = col ? [parseInt(col.substr(1, 2), 16), parseInt(col.substr(3, 2), 16), parseInt(col.substr(5, 2), 16)] : null; e.model = show ? R3.foeModelArmed(e.id, e.fx, show, rgb) : R3.foeModel(e.id, e.fx); e.shown = show || e.def0.P.weapon || null; } }
   var SHAPES = { gutknife: 1, dagger: 1, shortsword: 1, gladius: 1, longsword: 1, scimitar: 1, greatsword: 1, cleaver: 1, club: 1, mace: 1, shockbaton: 1, warhammer: 1, axe: 1, greataxe: 1, pickaxe: 1, spear: 1, halberd: 1, trident: 1, scythe: 1, staff: 1, skullstaff: 1, bow: 1, crossbow: 1 };
+  /* v0.58: a sheet built on a creature's own sheet. On one of the game's own (D.FOES) it is built as before; on a sheet that is itself a copy (a named creature's, a kept one's)
+     it is a plain copy, because a save can only store an object whose parent it knows, and it lost such creatures' sheets. */
+  function sheet(base) { if (base && D.FOES[base.id] === base) return Object.create(base); var o = {}, k; for (k in base) o[k] = base[k]; return o; }
+  D.sheetOn = sheet;
   g.armFoe = arm;
   g.giveFoe = function (e, it) { e.pack = e.pack || []; e.pack.push(it); if (D.ITEMS[it.k].cls === 'wand' || D.ITEMS[it.k].ranged || D.ITEMS[it.k].cls === 'ammo') arm(e); else if (D.ITEMS[it.k].cls === 'weapon' && D.ITEMS[it.k].dmg && !e.armed) { var d = D.ITEMS[it.k].dmg, av = (d[0] + d[1]) / 2 + (it.ench || 0), own = (e.def.dmg[0] + e.def.dmg[1]) / 2; if (av > own) { e.armed = 1; e.dmgMul = (e.dmgMul || 1) * Math.min(1.5, av / own); if (SHAPES[it.k]) { e.heldW = it.k; arm(e); } } } };
   var sf0 = g.spawnFoe;

@@ -1,0 +1,87 @@
+[
+ { "rar": "common", "t": "The Runner",
+   "d": "Somebody slipped the Deep Cells and ran the wrong way, which is down. He got your door open to hide behind it. The hound took him on the threshold and has dragged the most of him off to eat. It left the hand with the key in it.",
+   "art": ["deadman", "j_blindkey"],
+   "ops": [["open"], ["prop", "bloodpool", "door"], ["stain", "out", 6], ["drop", "cellkey", "door"], ["prop", "deadman", 3], ["foe", "hound", 3, { "aware": 0 }], ["log", "The hound has its back to you and its head down. It will not stay that way."]] },
+
+ { "rar": "common", "t": "The Office for the Dead",
+   "d": "A sister of mercy kneels in the passage, eyes shut, robe unlaced against the heat of her candles, saying the office for the dead. Your name is in it. She has opened your door, as the rite asks, to let the soul out. She has not looked up to see what came instead.",
+   "art": ["candlestand", "kneeler"],
+   "ops": [["open"], ["foe", "sister", 2, { "aware": 0 }], ["prop", "candlestand", "door"], ["prop", "incenseburner", "out"], ["prop", "bier", 4], ["log", "Somebody upstairs has written you down as dead. They have sent a bier for what is left."]] },
+
+ { "rar": "common", "t": "The Dare",
+   "d": "A wardress new to the bottom row has opened your door on a dare. Coat unbuttoned, a bottle in one hand, her whistle on its cord in the other. They told her nothing down here was still alive. She has not yet decided whether to blow.",
+   "art": ["hoodedlantern", "j_emptybottle"],
+   "ops": [["open"], ["foe", "wardress", "door", { "aware": 1, "key": 1 }], ["prop", "hoodedlantern", "out"], ["prop", "j_emptybottle", "door"], ["log", "If she whistles, the row comes. The key to the bottom tier hangs at her belt."]] },
+
+ { "rar": "common", "t": "They Learned the Bolt", "hard": 1,
+   "d": "The two in the cell across stopped answering in the spring, and stopped being prisoners some time after. Tonight they put out the torches on the row, one by one. Now the first is at your door, working the bolt with what is left of its fingers.",
+   "art": ["torchout", "chains"],
+   "ops": [["open"], ["dark"], ["foe", "thrall", "door"], ["foe", "thrall", 4, { "aware": 1 }], ["prop", "chains", "out"], ["prop", "torchout", "out"], ["stain", "out", 4]] },
+
+ { "rar": "common", "t": "The Next Staple",
+   "d": "The thing kept in the next cell has leaned on its chain for nine years. Tonight the staple comes out, and half the wall with it, and your door frame after. It stands in the dust where your door was, looking at its hands. Then it looks at you.",
+   "art": ["chains", "rubble"],
+   "ops": [["hole"], ["hurt", 0.1, "Killed by the wall of your own cell", "blunt"], ["foe", "cellbrute", "door", { "aware": 1 }], ["prop", "chains", "out"], ["prop", "splinters", "out"], ["noise", 14], ["log", "It is slow. It is not weak. Do not stand in front of it."]] },
+
+ { "rar": "common", "t": "The Masons",
+   "d": "The Jail Master has ordered the bottom row bricked up, cell by cell, with whoever is inside. Nobody will say what he is afraid of. The masons have your door off for the iron and have gone up for more lime. One left the cudgel he carries for occupants.",
+   "art": ["wheelbarrow", "sacks"],
+   "ops": [["open"],
+           ["note", "Chalked on a mason’s slate", "Bottom row, by order of the Jail Master. Cells one to nine closed in Geol. Ten to fourteen this week. Lime from the pit, stone from the old chapel. No count is to be made of what is inside, and no answer given if it knocks. Two men to a wall. Do not work alone past cell six."],
+           ["drop", "club", "door"], ["prop", "wheelbarrow", "out"], ["prop", "sacks", "out"], ["prop", "rubble", 3],
+           ["log", "They will be back when the lime is slaked."]] },
+
+ { "rar": "common", "t": "Light",
+   "d": "The door opens and somebody holds a lantern in. After four years of dark it goes into your eyes like two nails. You hear it set down, and feet going away, not fast. When you can see again there is the lantern, and rose petals on the floor.",
+   "art": ["hoodedlantern", "petals"],
+   "ops": [["open"], ["status", "blind", 7], ["drop", "lantern", "door"], ["prop", "petals", "door"], ["prop", "petals", 3], ["prop", "j_perfume", "out"], ["log", "The worst passage in the realm smells of rose oil."]] },
+
+ { "rar": "common", "t": "Eleven Days",
+   "d": "The slop stopped coming eleven days ago. No step, no bucket, no light under the door. You licked the wall while it was wet. Tonight you put what is left of you against the hinge pins, and they turn out to be older and hungrier than you are.",
+   "art": ["bucket", "cobweb"],
+   "ops": [["open"], ["hp", 0.5], ["fp", 0.1], ["status", "slow", 12], ["prop", "bucket", "door"], ["prop", "cobweb", "out"], ["prop", "j_trencher", "in"], ["prop", "j_bone", "in"], ["log", "The door goes down flat in the passage. You wait for the shout. There is no shout."]] },
+
+ { "rar": "common", "t": "Orders, Captain",
+   "d": "Something is breaking your door from outside with a headsman’s block. It is the old soldier from the end of the row, nine years forgotten. Somewhere in the dark he decided you were his captain. He salutes with the wrong hand. \"Orders?\"",
+   "art": ["headblock", "splinters"],
+   "ops": [["open"], ["ally", "the old soldier"], ["prop", "splinters", "door"], ["prop", "headblock", "out"], ["noise", 16], ["log", "Nobody has said how he came to be out of his own cell. He does not seem to think it worth a report."]] },
+
+ { "rar": "common", "t": "The Scrubber’s Key",
+   "d": "A drudge has scrubbed the bottom row for years and never once looked in. Tonight she opens your door with the scrubbers’ key, which fits everything and which nobody thinks about, kneels, and chalks the whole tier on your floor. Then she goes back to her brush.",
+   "art": ["chalkcircle", "bucket"],
+   "ops": [["open"], ["seen"], ["prop", "chalkcircle", "in"], ["prop", "bucket", "door"], ["foe", "drudge", 3, { "aware": 0 }], ["log", "You know every passage of this tier. She does not look round."]] },
+
+ { "rar": "common", "t": "Blue Lamps",
+   "d": "Bad air pools at the bottom of anything dug this deep. The lamps have burned blue for three days. Tonight the turnkey sent down to trim them slid to the floor against your door with his hand still on the bolt. Nothing on the row is awake. You barely are.",
+   "art": ["lamp", "hoodedlantern"],
+   "ops": [["unlock"], ["foe", "jailer", "door", { "aware": 0, "sleep": 60 }], ["sleepfoes", 45], ["status", "poison", 10, 1], ["status", "confuse", 5], ["prop", "lamp", "out"], ["prop", "hoodedlantern", "door"], ["log", "Every breath is a little less than the one before it. The good air is up. So is everybody who will wake."]] },
+
+ { "rar": "common", "t": "It Knows Your Name",
+   "d": "The thing kept at the end of the row has not made a sound in your time. Tonight it says your name, all of it, then the names of your dead, in order. At the last one your bolt slides back by itself. It would like you to come and ask how it knows.",
+   "art": ["bell", "chainpost"],
+   "ops": [["unlock"], ["status", "fear", 8], ["noise", 10], ["prop", "bell", 5], ["prop", "chainpost", 5], ["prop", "j_cordend", "out"], ["log", "The warders hung a bell on its door so they would know when it moved. The bell is ringing."]] },
+
+ { "rar": "uncommon", "t": "Struck from the Roll",
+   "d": "Upstairs they are burning the rolls for the year 627. When your page goes, you feel it go. A turnkey comes down to sweep out the cell of nobody. He opens the door, looks straight through you, and goes to find his broom.",
+   "art": ["ashes", "j_tornwarrant"],
+   "ops": [["open"],
+           ["note", "A page, half burnt, come down the air shaft", "...in the 627th year of the Count, in Weodmath. Held at the pleasure of the Imperator Majesty, without term, without visitors, and without the name being spoken. The name is burnt away. Below it, in another hand: Struck. Let the cell be swept and let it be given to the next."],
+           ["status", "invis", 45], ["calm"], ["foe", "jailer", 6, { "aware": 0 }], ["prop", "ashes", "out"], ["prop", "bucket", "out"],
+           ["log", "For a little while the crown has had its wish, and nobody can see you. It will not last."]] },
+
+ { "rar": "uncommon", "t": "The Stone Lifts",
+   "d": "For years you have heard men under your floor, saying words in turn. Under the bottom of everything there is a room. Tonight a flagstone lifts. A hand in a chequered glove sets down a key and a stub of lit candle, and the stone goes back. Nothing is said.",
+   "art": ["j_blindkey", "j_candlestub"],
+   "ops": [["unlock"],
+           ["note", "A chequered card, left under the key", "The First Stone was laid here before there was a jail to stand on it. We have listened to you for as long as you have listened to us. This is not a gift. You owe one favour, and you will be asked once. Three knocks, then two, then one. Answer in kind."],
+           ["key"], ["give", "candlestub", 1], ["signs", 4], ["prop", "j_candlestub", "in"],
+           ["log", "The card is cut with four of the jailers’ signs, and their meanings beside them."]] },
+
+ { "rar": "uncommon", "t": "Praying Downward",
+   "d": "You prayed upward for a year and nothing came. Then, for spite, you prayed down. Tonight down answers. Your irons lie open in the straw. The door stands wide. In the passage black candles are burning that no hand lit.",
+   "art": ["blackcandles"],
+   "ops": [["open"],
+           ["note", "Written on the wall, in your own hand", "A year and a day. You do not remember writing it, and the hand is yours, and it is still wet. Under it: I heard you when the others would not. Go up. Do what you were going to do. When I come for what is owed you will know me by the smell of struck flint."],
+           ["free", "The irons opened while you slept. The metal is still warm."], ["fp", 1], ["prop", "blackcandles", "out"], ["prop", "blackcandles", 4], ["prop", "strawpile", "in"]] }
+]

@@ -106,7 +106,7 @@
   function addProp(F, rng, id, s) { F.props.push({ id: id, v: fl(rng() * 3), x: s.x, y: s.y, rot: fl(rng() * 4) }); if (R3.PROP_SOLID[id]) F.block[fl(s.y) * F.n + fl(s.x)] = 1; var lt = R3.PROP_LIGHT[id]; if (lt) F.lights.push({ x: s.x, y: s.y, r: lt[3], c: lt, warm: id === 'torch' || id === 'campfire' || id === 'forge' || id === 'brazier', fire: id === 'torch' || id === 'campfire' }); }
   function door(F, rng, o) { var s = spotFor(F, rng, F.pathLen * 0.25, F.pathLen * 0.85, 6) || spotFor(F, rng, 8, 1e9, 4); if (!s) return null; o.x = s.x; o.y = s.y; o.type = 'portal'; o.found = true; o.open = true; o.lock = null; o.byway = 1; F.portals.push(o); F.objs.push(o); return o; }
   /* what stands by the door: each thing on a tile with open floor all round it, so nothing is walled in */
-  function dress(F, rng, o, ty) { var E = D.BYWAY_DOOR[ty], n = F.n; if (!E) return; o.entry = E.label; o.bwType = ty;
+  function dress(F, rng, o, ty) { var E = D.BYWAY_DOOR[ty], n = F.n; if (!E) return; o.entry = E.label; o.bwType = ty; if (COY.wallDoor) COY.wallDoor(F, o, ty);   /* v0.58: it is a door in the wall, and what stands by it stands by the wall */
     E.at.forEach(function (id) { for (var t = 0; t < 40; t++) { var a = rng() * 6.2832, r = 1.6 + rng() * 1.6, x = fl(o.x + Math.cos(a) * r), y = fl(o.y + Math.sin(a) * r), i = y * n + x, ok = x > 2 && y > 2 && x < n - 3 && y < n - 3 && !F.wall[i] && !F.water[i] && !F.room[i] && !F.doors[i] && !F.block[i], q;
         for (q = 0; q < 8 && ok; q++) { var j = (y + [0, 0, 1, -1, 1, 1, -1, -1][q]) * n + x + [1, -1, 0, 0, 1, -1, 1, -1][q]; if (F.wall[j] || F.block[j] || F.doors[j]) ok = false; }
         if (ok && F.spawn && (F.spawn.foes.concat(F.spawn.npcs).some(function (b) { return Math.abs(b.x - x - 0.5) < 1.1 && Math.abs(b.y - y - 0.5) < 1.1; }) || F.items.some(function (b) { return fl(b.x) === x && fl(b.y) === y; }))) ok = false;
@@ -125,7 +125,7 @@
       return F; }
     if (D.MAIN.indexOf(aid) < 0 || fid === run.startFid) return F;
     var b1 = g.bywayOf(seed, fid); if (b1) { var o1 = door(F, rng, { to: b1.to, kind: 'door' }); if (o1) dress(F, rng, o1, b1.type); if (o1 && b1.taint) { o1.taint = 1; mark(F, o1); } }
-    var L = all(), h = L.indexOf(fid), b2 = h >= 2 ? g.bywayOf(seed, L[h - 2]) : null; if (b2 && b2.skip && L[h - 2] !== run.startFid) door(F, rng, { to: b2.to, kind: 'door', from2: 1 });
+    var L = all(), h = L.indexOf(fid), b2 = h >= 2 ? g.bywayOf(seed, L[h - 2]) : null; if (b2 && b2.skip && L[h - 2] !== run.startFid) { var o2 = door(F, rng, { to: b2.to, kind: 'door', from2: 1 }); if (o2 && COY.wallDoor) COY.wallDoor(F, o2, b2.type, true);   /* v0.58: the far end of a side way that skips a floor is the same door, seen from above */ }
     return F; };
 
   // ------------------------------------------------------------------ in play

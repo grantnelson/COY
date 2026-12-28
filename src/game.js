@@ -228,7 +228,7 @@
     if (dt !== 'dot' && dt !== 'holy' && !o.magic) dmg = Math.max(1, dmg - ac * 0.5);
     dmg = Math.max(1, Math.round(dmg));
     e.hp -= dmg; e.flashT = 0.15; if (e.st.sleep) delete e.st.sleep;
-    if (!o.dot && e.aware < 2) { e.aware = 2; g.notice(e, true); g.alarm(e, 6); }
+    if (!o.dot && e.aware < 2) { e.aware = 2; g.notice(e, true); e.beat = 0; g.alarm(e, 6); }   /* v0.58: what has just been struck does not stand and take a breath about it */
     if (e.def.tags.indexOf('neutral') >= 0 && !o.dot) g.area.angry = g.area.angry || {}, g.area.angry[e.id] = true;
     g.text(e, dmg, o.crit ? '#ffe040' : dt === 'dot' ? '#90d050' : '#ffffff', o.crit);
     if (!o.dot) A.sfx('hit');
@@ -368,6 +368,7 @@
       var T = p; if (g.allies.length) { e.tgT = (e.tgT || 0) - dt; if (e.tgT <= 0 || (e.tgtA && (e.tgtA.dead || g.allies.indexOf(e.tgtA) < 0))) { e.tgT = D.AGGRO[2]; e.tgtA = g.foeTarget(e, ad, los); } if (e.tgtA) { T = e.tgtA; dx = T.x - e.x; dy = T.y - e.y; ad = Math.sqrt(dx * dx + dy * dy) || 0.01; los = ad < 16 && F.los(e.x, e.y, T.x, T.y); } } else e.tgtA = null;   /* v0.13.5: it goes for whoever is nearest of you and yours, not always for you */
       g.seenFoe = true; if (g.rng() < dt * 0.8) g.alarm(e, 3.5);                                   // the alert rouse those beside them
       if (e.st.fear) { e.wind = 0; moved = stepTo(e, e.x - dx, e.y - dy, sp * 1.2); e.act = 'walk'; e.anim += dt * 2; if (e.thief && (e.st.fear.t < 1 || ad > 14)) { e.dead = true; g.log('The ' + def.n + ' gets away with your gold.', '#ff9060'); } continue; }
+      if (e.beat > 0) { e.beat -= dt; if (ad > (def.reach || 1.15) + (def.big ? 0.9 : 0) + 0.6) { e.ang = Math.atan2(dy, dx); e.act = 'idle'; continue; } e.beat = 0; }   /* v0.58: the breath between seeing you and coming for you (src/pace.js). Not if you are already within reach */
       if (e.wind > 0) { e.wind -= dt; e.act = 'attack'; e.actT = 1 - e.wind / e.windT; e.ang = Math.atan2(dy, dx); if (e.wind <= 0) { g.foeStrike(e); e.cd = (def.ai === 'ranged' || def.ai === 'caster' ? 2.0 : 1.1) * (e.st.slow ? 1.5 : 1); } continue; }
       var reach = (def.reach || 1.15) + (def.big ? 0.9 : 0), ranged = def.ai === 'ranged' || def.ai === 'caster', want = ranged ? 6 : reach * 0.8;
       if (T === p && p.st.invis && !def.boss && ad > 2) { e.act = 'idle'; if (g.rng() < dt) e.aware = 1; continue; }
@@ -381,7 +382,7 @@
       for (j = 0; j < fs.length; j++) { var o = fs[j]; if (o === e || o.dead || o.st.sleep) continue; /* a sleeper does not shove */ var ox = e.x - o.x, oy = e.y - o.y, od = ox * ox + oy * oy, rr = e.r + o.r + 0.1; if (od < rr * rr && od > 0.0001) { od = Math.sqrt(od); g.move(e, ox / od * (rr - od) * 0.5, oy / od * (rr - od) * 0.5, e.r); } }
       if (e.cd <= 0 && los) { if (ranged && ad <= 10) { if (!g.press || g.press(e, true, T)) e.wind = e.windT = 0.4; } else if (!ranged && ad <= reach + 0.2) { if (!g.press || g.press(e, false, T)) e.wind = e.windT = def.boss ? 0.5 : 0.36; } }   /* v0.44: a crowd waits its turn (src/press.js) */
       if (def.boss) g.bossBrain(e, dt, ad);
-      e.act = moved ? 'walk' : 'idle'; if (moved) e.anim += dt * def.spd * 0.45;
+      e.act = moved ? 'walk' : 'idle'; if (moved) e.anim += dt * def.spd * (D.STEP || 0.45);
     }
   };
   // who a roused creature goes for: the nearest of you and your companions it can see. You count as a little nearer than you are, and it keeps to a choice for a moment.
@@ -451,7 +452,7 @@
       if (a.aside && a.aside.t > 0 && !(a.wind > 0)) { var As = a.aside; As.t -= dt; var sx = As.x, sy = As.y, rr = Math.min(a.r || 0.3, 0.42), L = { x: -sy, y: sx }, R = { x: sy, y: -sx };
         if (As.side === null || As.side === undefined) { var cr = sx * (a.y - p.y) - sy * (a.x - p.x), first = cr >= 0 ? L : R, other = cr >= 0 ? R : L; As.side = F.free(a.x + first.x * 0.6, a.y + first.y * 0.6, rr) ? (first === L ? 1 : -1) : F.free(a.x + other.x * 0.6, a.y + other.y * 0.6, rr) ? (other === L ? 1 : -1) : 0; }   /* the side it is already nearer, if there is room there; the other; or on ahead of you. Once chosen it keeps to it */
         var x0 = a.x, y0 = a.y; if (As.side) stepDir(a, As.side > 0 ? L : R, sp); if (Math.hypot(a.x - x0, a.y - y0) < sp * 0.3) { As.side = 0; stepDir(a, { x: sx, y: sy }, sp); }
-        moved = Math.hypot(a.x - x0, a.y - y0) > sp * 0.2; a.act = moved ? 'walk' : 'idle'; if (moved) a.anim += dt * def.spd * 0.45; a.follow = 0; continue; }
+        moved = Math.hypot(a.x - x0, a.y - y0) > sp * 0.2; a.act = moved ? 'walk' : 'idle'; if (moved) a.anim += dt * def.spd * (D.STEP || 0.45); a.follow = 0; continue; }
       /* v0.43: orders. follow (as it always was); stay (holds the spot it was left on, and fights what comes near it); heel (follows, and keeps out of fights); hunt (goes for anything hostile it can see, noticed or not, and for what you are fighting first) */
       var ord = a.order || 'follow', post = ord === 'stay' ? (a.post || (a.post = { x: a.x, y: a.y })) : null; if (ord === 'hunt') bd = 9.5;
       if (ord !== 'heel') g.foes.forEach(function (e) { if (e.dead || e.tame || (e.aware < 2 && ord !== 'hunt') || !g.hostile(e)) return; var d = g.dist(e, a); if (ord === 'hunt' && e === p.tgt) d *= 0.4; if (post && g.dist(e, post) > 6) return; if (d < bd && F.los(a.x, a.y, e.x, e.y)) { bd = d; tgt = e; } });
@@ -463,11 +464,11 @@
         var v = dp < 6 && F.los(a.x, a.y, p.x, p.y) ? null : F.descend(F.field, a.x, a.y), slot = null;
         if (!v) { var so = D.FOLLOW_FAN[i % D.FOLLOW_FAN.length], sa = (g.trailAng === undefined ? p.ang : g.trailAng) + Math.PI + so, qx = p.x + Math.cos(sa) * k0, qy = p.y + Math.sin(sa) * k0; if (so && F.free(qx, qy, 0.32) && F.los(p.x, p.y, qx, qy)) slot = { x: qx, y: qy }; }   /* v0.45: not all on the one line behind you: each has its own place in a fan */
         moved = v ? stepDir(a, v, sp2) : slot ? stepTo(a, slot.x, slot.y, Math.min(sp2, Math.hypot(slot.x - a.x, slot.y - a.y))) : stepTo(a, p.x, p.y, Math.min(sp2, dp - k0 + 0.15)); if (dp > 15 || (!moved && dp > 5)) { a.stuck = (a.stuck || 0) + dt; if (a.stuck > 1.5 || dp > 22) { a.x = p.x; a.y = p.y; a.stuck = 0; } } else a.stuck = 0; }
-      a.act = moved ? 'walk' : 'idle'; if (moved) a.anim += dt * def.spd * 0.45;
+      a.act = moved ? 'walk' : 'idle'; if (moved) a.anim += dt * def.spd * (D.STEP || 0.45);
     }
     /* v0.45: two companions are never in the one place: where they overlap, each gives way half the distance */
     for (i = 0; i < as.length; i++) { var u = as[i]; if (u.dead || u === p.mount) continue; for (var j2 = i + 1; j2 < as.length; j2++) { var w = as[j2]; if (w.dead || w === p.mount) continue; var ux = u.x - w.x, uy = u.y - w.y, ud = ux * ux + uy * uy, ur = Math.min(u.r || 0.3, 0.42) + Math.min(w.r || 0.3, 0.42) + 0.06; if (ud >= ur * ur) continue;
-        var dd = Math.sqrt(ud); if (dd < 1e-3) { ux = Math.cos(i * 2.4 + j2); uy = Math.sin(i * 2.4 + j2); dd = 0; } else { ux /= dd; uy /= dd; } var push = Math.min((ur - dd) * 0.5, 2.2 * dt + 0.004); g.move(u, ux * push, uy * push, u.r); g.move(w, -ux * push, -uy * push, w.r); } }
+        var dd = Math.sqrt(ud); if (dd < 1e-3) { ux = Math.cos(i * 2.4 + j2); uy = Math.sin(i * 2.4 + j2); dd = 0; } else { ux /= dd; uy /= dd; } var push = Math.min((ur - dd) * 0.5, 2.2 * (D.PACE || 1) * dt + 0.004);   /* v0.58: they are pushed apart as fast as they now walk together */ g.move(u, ux * push, uy * push, u.r); g.move(w, -ux * push, -uy * push, w.r); } }
   };
 
   // ------------------------------------------------------------------ projectiles and telegraphed zones

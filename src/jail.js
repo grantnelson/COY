@@ -178,6 +178,7 @@
     allDoors: function () { var F = g.F; for (var k in F.doors) if (F.doors[k].state !== 'secret') { F.doors[k].state = 'open'; F.doors[k].found = true; } },
     calmAll: function () { if (g.lullAll) g.lullAll(); }   /* v0.17: nobody stands aside. It is a head start, not a peace */
   };
+  COY.jailX = X; COY.jailNear = near; COY.jailBeside = beside;   /* v0.58: the beginnings are data now (src/beginnings.js) and are staged with these */
   var CO = 'common', UN = 'uncommon', RA = 'rare', IR = 'incredible';
   D.FIRST_FOE = [0.55, 0.6];   // whoever the beginning sets on you is fought in irons, without your kit, before you have read a page: so they are lesser than their kind (health, damage)
   D.BREAKS = [
@@ -224,7 +225,7 @@
     var pre = p.inv.slice(), gold0 = p.gold; if (J) { try { ev[3](J); } catch (e) { X.unlock(J); COY.lastError = COY.lastError || e; } g.look(); } p.inv.forEach(function (it) { if (pre.indexOf(it) < 0) it.gift = 1; }); p.giftGold = Math.max(0, p.gold - gold0); g.log(ev[1] + '. ' + ev[2], '#ffe9a0');
     if (p.ball) g.log('You are in irons: they are in your pack, locked on. A second cell key opens them (the first stays in your door). A lockpick or an anvil will do it too; a wand or a spell might.', '#ff9060');
     if (J && J.c.door.state === 'closed' && g.F.doors[J.c.door.y * g.F.n + J.c.door.x] === J.c.door) g.log('The door of your cell is shut but not locked. Walk into it, click it, or press E beside it.', '#8cd0ff');
-    g.jailIntro = g.noIntro ? null : { ev: ev, info: info, t: 0 };
+    run.breakArt = ev[4] || null; g.jailIntro = g.noIntro ? null : { ev: ev, info: info, t: 0 };
   };
 
   // ------------------------------------------------------------------ the jailer's locker: all you own but your clothes and your weapon
@@ -276,6 +277,7 @@
     if (m) { a = Math.min(1, m.t * 2.5); ctx.fillStyle = 'rgba(0,0,0,' + (0.72 * a) + ')'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = a; G.panel(ctx, W / 2 - 330, 96, 660, 300, { gold: true, dark: 0.35 });
       T(ctx, m.info.n.toUpperCase() + '  \u00b7  ' + ['', 'petty', 'lesser', 'grave', 'high', 'unforgivable'][g.run.sev] + ' crime', W / 2, 110, { size: 9, align: 'center', color: '#ff9070' }); G.wrap(ctx, m.info.d, W / 2 - 290, 126, 580, 13, { size: 10, kind: 'serif', color: '#a8a0b0' });
       G.title(ctx, m.ev[1].toUpperCase(), W / 2, 196, 30); G.wrap(ctx, m.ev[2], W / 2 - 280, 230, 560, 19, { size: 14, kind: 'serif', color: '#f0e6c8' });
+      if (g.beginArt) g.beginArt(ctx, m.ev, W / 2, 96);   /* v0.58: the thing itself, standing on the top of the card */
       T(ctx, { common: '', uncommon: 'an uncommon beginning', rare: 'a rare beginning', incredible: 'a beginning almost no one is given' }[m.ev[0]], W / 2, 346, { size: 9, align: 'center', color: '#ffd060' }); if (m.t > 0.35 && Math.sin(m.t * 4) > -0.4) T(ctx, 'ANY KEY', W / 2, 368, { size: 11, kind: 'mono', align: 'center', color: '#40ff90' }); ctx.globalAlpha = 1; }
     else if (v) { a = Math.min(1, v.t * 4); ctx.fillStyle = 'rgba(0,0,0,' + (0.6 * a) + ')'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = a; G.panel(ctx, W / 2 - 290, 150, 580, 220, { gold: !v.signs, dark: 0.4 });
       T(ctx, v.title, W / 2, 166, { size: 11, align: 'center', color: v.signs ? '#96e2be' : '#ffd878' }); G.wrap(ctx, v.text, W / 2 - 250, 200, 500, v.signs ? 26 : 19, { size: v.signs ? 18 : 14, kind: v.signs ? 'mono' : 'serif', color: v.signs ? '#b0f0d0' : '#f0e6c8' });
