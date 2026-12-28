@@ -370,18 +370,38 @@
   };
 
   // ------------------------------------------------------------------ prayer
+  /* v0.57: A PRAYER IS A WAGER. When the gods would have answered, they now answer in full only so often: more often for the
+     faithful, the lucky, and at an altar. Otherwise the answer is half an answer, or silence (and you may ask again sooner),
+     or it comes from something else, which gives what was asked and keeps something of yours. And a prayer said too soon is
+     still punished, but now and then one of them is sorry for you. Nobody can pray and know. */
+  D.PRAY = { full: 0.45, fth: 0.03, luck: 0.02, altar: 0.12, lo: 0.3, hi: 0.85,   /* the chance of the whole answer: at Faith 0; a point of Faith; a point of Luck; at an altar; never under, never over */
+    rest: [0.55, 0.25, 0.2],     /* when it is not the whole answer: half an answer, silence, an answer at a price */
+    half: 0.5,                   /* half an answer leaves you with this share of your life */
+    silence: [260, 120],         /* after silence the gods can be asked again once this many seconds have passed, and up to this many more */
+    mercy: [0.03, 0.01, 0.02, 0.15], mercyT: 300,   /* too soon: the chance of pity at Faith 0; a point of Faith; a point of Luck; at most. And how much longer the gods then stay angry */
+    force: null };               /* tests: the answer, whatever the dice say */
+  g.prayOdds = function (atAltar) { var PR = D.PRAY, p = g.p; return Math.max(PR.lo, Math.min(PR.hi, PR.full + g.attr('fth') * PR.fth + (p.luckV || 0) * PR.luck + (atAltar ? PR.altar : 0))); };
+  g.prayRoll = function (due, atAltar) { var PR = D.PRAY, p = g.p; if (PR.force) return due ? PR.force : (PR.force === 'mercy' ? 'mercy' : 'anger');
+    if (!due) { return p.luckV >= 0 && (p.sin || 0) < 3 && g.rng() < Math.min(PR.mercy[3], PR.mercy[0] + g.attr('fth') * PR.mercy[1] + (p.luckV || 0) * PR.mercy[2]) ? 'mercy' : 'anger'; }
+    if (g.rng() < g.prayOdds(atAltar)) return 'full'; var u = g.rng(); return u < PR.rest[0] ? 'part' : u < PR.rest[0] + PR.rest[1] ? 'silence' : 'price'; };
   g.pray = function (atAltar) {
     var p = g.p;
     return g.act('cast', 2.2, function () {
       if (g.flag('atheist')) { g.log('You pray to nothing. Nothing answers.'); return; }
       if (p.damned) { g.log('You pray. Something answers. It is not a god.', '#ff5030'); g.hurtSelf(8, 'an answered prayer'); return; }
       var trouble = p.st.sick || p.st.strangle || p.hp < Math.max(6, p.d.maxHp / 7) || p.nut < 50, major = !!trouble;
-      if (p.prayT <= (major ? 200 : 0) + (atAltar ? 150 : 0) && p.luckV >= 0 && (p.sin || 0) < 3) {
-        g.log('You feel a hopeful feeling. The gods are listening.', '#fff0a0'); g.flash = 0.2;
-        if (p.st.sick) g.cure('sick'); if (p.st.strangle) { var am = g.wearing('a_strangle'); if (am) { p.eq.amulet = null; p.inv.splice(p.inv.indexOf(am), 1); } delete p.st.strangle; g.log('The amulet crumbles from your neck.', '#fff0a0'); }
-        if (p.hp < p.d.maxHp / 3) { p.hp = p.d.maxHp; } if (p.nut < 150) p.nut = 900; g.cure('poison'); g.cure('blind'); g.uncurse(false);
-        p.prayT = 700 + g.rng.int(0, 400) - g.attr('fth') * 30; g.exercise('fth', 4); g.train('divine', 10); g.recalc();
-      } else { g.log('You feel that the gods are displeased.' + (p.prayT > 0 ? ' (You prayed too recently.)' : ''), '#ff9060'); g.luck(-1); p.prayT += 200; if (g.rng() < 0.5) { g.zones.push({ x: p.x, y: p.y, r: 1.2, t: 0.6, T: 0.6, dmg: 6 + g.area.tier, dt: 'shock', c: '#e0e0ff', cause: 'Smitten by an angry god' }); } else g.curseOne(); }
+      var PR = D.PRAY, due = p.prayT <= (major ? 200 : 0) + (atAltar ? 150 : 0) && p.luckV >= 0 && (p.sin || 0) < 3, how = g.prayRoll(due, atAltar); g.run.prayed = g.run.prayed || {}; g.run.prayed[how] = (g.run.prayed[how] || 0) + 1; p.prayLast = how;
+      var whole = function () { if (p.st.sick) g.cure('sick'); if (p.st.strangle) { var am = g.wearing('a_strangle'); if (am) { p.eq.amulet = null; p.inv.splice(p.inv.indexOf(am), 1); } delete p.st.strangle; g.log('The amulet crumbles from your neck.', '#fff0a0'); }
+        if (p.hp < p.d.maxHp / 3) { p.hp = p.d.maxHp; } if (p.nut < 150) p.nut = 900; g.cure('poison'); g.cure('blind'); g.uncurse(false); };
+      /* v0.57: the worst of your troubles, and that one only, and not all of it */
+      var half = function () { if (p.st.strangle) { var am = g.wearing('a_strangle'); if (am) { p.eq.amulet = null; p.inv.splice(p.inv.indexOf(am), 1); } delete p.st.strangle; g.log('The amulet crumbles from your neck.', '#fff0a0'); } else if (p.hp < p.d.maxHp / 3) p.hp = Math.max(p.hp, Math.round(p.d.maxHp * PR.half)); else if (p.st.sick) g.cure('sick'); else if (p.nut < 150) p.nut = Math.max(p.nut, 450); else g.cure('poison'); };
+      var after = function () { p.prayT = 700 + g.rng.int(0, 400) - g.attr('fth') * 30; g.exercise('fth', 4); g.train('divine', 10); g.recalc(); };
+      if (how === 'full') { g.log('You feel a hopeful feeling. The gods are listening.', '#fff0a0'); g.flash = 0.2; whole(); after(); }
+      else if (how === 'part') { g.log('You are heard, but only just. Some of it is lifted from you; the rest is yours.', '#fff0a0'); g.flash = 0.12; half(); after(); }
+      else if (how === 'silence') { g.log('You pray. Nothing answers. The gods are elsewhere tonight.', '#c8c0a8'); p.prayT = Math.max(p.prayT, PR.silence[0] + g.rng.int(0, PR.silence[1])); g.exercise('fth', 1); }
+      else if (how === 'price') { g.log('You are answered, and not by whom you asked. It gives you what you wanted. It keeps something.', '#d090ff'); g.flash = 0.2; whole(); after(); if (p.inv.some(function (it) { return !(it.buc < 0); })) g.curseOne(); else g.luck(-1); }
+      else if (how === 'mercy') { g.log('The gods are displeased, and one of them is sorry for you all the same.', '#fff0a0'); half(); p.prayT += PR.mercyT; g.recalc(); }
+      else { g.log('You feel that the gods are displeased.' + (p.prayT > 0 ? ' (You prayed too recently.)' : ''), '#ff9060'); g.luck(-1); p.prayT += 200; if (g.rng() < 0.5) { g.zones.push({ x: p.x, y: p.y, r: 1.2, t: 0.6, T: 0.6, dmg: 6 + g.area.tier, dt: 'shock', c: '#e0e0ff', cause: 'Smitten by an angry god' }); } else g.curseOne(); }
     }, 0.9);
   };
   g.fish = function () {
