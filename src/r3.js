@@ -244,7 +244,7 @@
   R3._ = { Buf: Buf, Cam: Cam, px: px, weapon: weapon, SS: SS, K: K };
 
   // ------------------------------------------------------------------ models: sprites rendered on demand per facing x action x frame
-  var FRAMES = { idle: 1, walk: 8, attack: 6, cast: 2, hurt: 1, dead: 1 };
+  var FRAMES = { idle: 1, walk: 8, attack: 6, cast: 2, hurt: 1, dead: 1, swim: 8 };
   R3.model = function (rig, P, scale) { return { rig: rig, P: P, sc: scale || 1, cache: {}, n: 0 }; };
   /* v0.46: the picture grows to fit what is drawn in it. Every figure was drawn on a canvas sized for a man, scaled by the creature's
      scale and nothing else, so whatever was long or wide (the Moat Serpent, the Deep Mother, the dragon, a spear held high) was cut
@@ -263,7 +263,7 @@
   R3.frame = function (m, act, f, dir, sneak) {
     var n = FRAMES[act] || 1, fi = Math.min(n - 1, Math.floor((((f % 1) + 1) % 1) * n)); if (act === 'attack' || act === 'cast') fi = Math.min(n - 1, Math.floor(COY.clamp(f, 0, 0.999) * n));
     dir = ((Math.round(dir) % 8) + 8) % 8; var key = act + fi + '_' + dir + (sneak === 'sit' ? 't' : sneak ? 's' : ''), c = m.cache[key];
-    if (!c) { if (R3.budget !== undefined && (R3.budget <= 0 || R3.fms <= 0) && m.last) return m.last; if (R3.budget !== undefined) R3.budget--; var t0 = R3.now(); c = m.cache[key] = R3.crop(R3.toCanvas(R3.render(m, act, n > 1 ? fi / (act === 'walk' ? n : n - 1) : 0, dir, sneak))); m.n++; if (R3.fms !== undefined) R3.fms -= R3.now() - t0; }   /* v0.27: a count and a few milliseconds a frame; a figure keeps its last pose until its new one is drawn */
+    if (!c) { if (R3.budget !== undefined && (R3.budget <= 0 || R3.fms <= 0) && m.last) return m.last; if (R3.budget !== undefined) R3.budget--; var t0 = R3.now(); c = m.cache[key] = R3.crop(R3.toCanvas(R3.render(m, act, n > 1 ? fi / (act === 'walk' || act === 'swim' ? n : n - 1) : 0, dir, sneak))); m.n++; if (R3.fms !== undefined) R3.fms -= R3.now() - t0; }   /* v0.27: a count and a few milliseconds a frame; a figure keeps its last pose until its new one is drawn */
     m.last = c; return c;
   };
   var foeModels = {};

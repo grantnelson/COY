@@ -54,4 +54,4 @@ turns a death on the first floor into a walk to the torture rooms. The direction
 - A named creature that later armed itself got a sheet made from a sheet made from a sheet, which could not be saved. Found
   by the save test once things moved fast enough to trip it; the fault was older than this release.
 
-Test section PACE; the wand, bomb and walk checks elsewhere were re-staged for the new speeds.
+Test section STRIDE; the wand, bomb and walk checks elsewhere were re-staged for the new speeds.

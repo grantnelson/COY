@@ -88,10 +88,12 @@
   };
   /* v0.49: a measure of something (life, focus, hunger): a black trough in a bronze lip, the fill lit from above with a bright
      edge where it ends, and its figure in the middle. It was a flat stripe with a white band across it. */
-  G.bar = function (ctx, x, y, w, h, frac, col, label) {
+  G.bar = function (ctx, x, y, w, h, frac, col, label, over) {
     frac = COY.clamp(frac || 0, 0, 1); var fw = Math.round((w - 2) * frac), ih = h - 2;
     ctx.fillStyle = '#050403'; ctx.fillRect(x, y, w, h);
     if (fw > 0) { ctx.fillStyle = col; ctx.fillRect(x + 1, y + 1, fw, ih); ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.fillRect(x + 1, y + 1, fw, Math.max(1, Math.round(ih * 0.3))); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x + 1, y + 1 + Math.round(ih * 0.66), fw, ih - Math.round(ih * 0.66)); if (frac < 1 && h > 4) { ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.fillRect(x + fw, y + 1, 1, ih); } }
+    /* v0.59: a second quantity laid over the first, from the same end: the energy shield over life. It takes the upper part of the bar, so what is under it can still be read, and it runs on past the end of the fill if there is more of it */
+    if (over && over.frac > 0) { var ow = Math.max(1, Math.round((w - 2) * COY.clamp(over.frac, 0, 1))), oh = Math.max(2, Math.round(ih * 0.58)); ctx.fillStyle = over.col; ctx.fillRect(x + 1, y + 1, ow, oh); ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(x + 1, y + 1, ow, 1); ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(x + 1, y + oh, ow, 1); if (over.frac < 1) { ctx.fillStyle = over.edge || '#e8ffff'; ctx.fillRect(x + ow, y + 1, 1, oh); } }
     ctx.strokeStyle = '#6b5632'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); ctx.fillStyle = '#9a8050'; ctx.fillRect(x, y, w, 1);
     /* v0.50: the figures on a bar are smaller than the bar and sit in its middle, with air above and below (they ran from its top edge to its bottom) */
     if (label) { var ls = Math.max(6, Math.min(7.5, h - 5.5)), lpx = ls * 1.18 * (COY.settings && COY.settings.bigText ? 1.15 : 1); G.text(ctx, label, x + w / 2, y + h / 2 - lpx * 0.53, { size: ls, align: 'center', color: '#f4ecd8' }); G.barLabel = { size: ls, px: lpx, h: h }; }

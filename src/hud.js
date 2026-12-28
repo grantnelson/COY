@@ -87,9 +87,10 @@
     Tx(ctx, sLv, BX + BW, ZT + 5, { size: 8, kind: 'title', color: '#d6b25a', align: 'right' });
     var sub = g.leaf.n + '  \u00b7  ' + g.school.n; Tx(ctx, G.fit(ctx, sub, BW, CAP.size, CAP.kind), BX, ZT + 16, CAP);
     var need = D.xpNeed ? (p.lvl >= D.MAX_LEVEL ? 1 : D.xpNeed(p.lvl)) : 1, xf = D.xpNeed ? (p.lvl >= D.MAX_LEVEL ? 1 : Math.min(1, (p.xp || 0) / need)) : 0; ctx.fillStyle = '#19140f'; ctx.fillRect(BX, ZT + 26, BW, 2); ctx.fillStyle = '#c8a030'; ctx.fillRect(BX, ZT + 26, Math.round(BW * xf), 2);   /* experience: a hairline under the name */
-    var by = ZT + 30, sh = d.aegis ? 1 : 0; if (sh) { var wf = Math.max(0, Math.min(1, (p.aegis || 0) / d.aegis)); G.bar(ctx, BX, by, BW, 5, wf, p.aegisCalm < 0 ? '#5878a0' : '#78b8f0'); by += 6; }
-    G.bar(ctx, BX, by, BW, sh ? 10 : 13, p.hp / d.maxHp, '#b01818', Math.max(0, Math.ceil(p.hp)) + ' / ' + d.maxHp + (sh ? '  \u00b7  shield ' + Math.floor(p.aegis || 0) + '/' + d.aegis : '')); by += (sh ? 10 : 13) + 1;
-    G.bar(ctx, BX, by, BW, sh ? 9 : 11, p.fp / d.maxFp, '#2848c0', Math.floor(p.fp) + ' / ' + d.maxFp + (d.kept > 0 ? '  (' + d.kept + ' kept)' : ''));   /* v0.56: what his vigils hold back */ by = ZT + 57;   /* v0.50: the blue bar is Focus and does not need to say so */
+    /* v0.59: the energy shield is on the life bar, not above it: cyan from the left end, as long as the shield is to your whole life, and the full length when it is that or more. Duller while it is broken and has not begun to come back */
+    var by = ZT + 30, sh = d.aegis ? 1 : 0, sf = sh ? Math.max(0, p.aegis || 0) / Math.max(1, d.maxHp) : 0;
+    G.bar(ctx, BX, by, BW, 13, p.hp / d.maxHp, '#b01818', Math.max(0, Math.ceil(p.hp)) + ' / ' + d.maxHp + (sh ? '  \u00b7  shield ' + Math.floor(p.aegis || 0) + '/' + d.aegis : ''), sh ? { frac: sf, col: p.aegisCalm < 0 ? '#3f8492' : '#35d0e6' } : null); by += 14;
+    G.bar(ctx, BX, by, BW, 11, p.fp / d.maxFp, '#2848c0', Math.floor(p.fp) + ' / ' + d.maxFp + (d.kept > 0 ? '  (' + d.kept + ' kept)' : ''));   /* v0.56: what his vigils hold back */ by = ZT + 57;   /* v0.50: the blue bar is Focus and does not need to say so */
     var fq = COY.clamp(p.nut / 1200, 0, 1), wq = COY.clamp((p.water === undefined ? 1000 : p.water) / 1000, 0, 1);   // food and water, where you look for health
     Tx(ctx, 'FOOD', BX, by - 1, CAP); G.bar(ctx, BX + 30, by, 76, 6, fq, p.nut < 150 ? '#c03020' : '#a8842c'); var skW = 0;   /* v0.50: the three pips for the drinks left in the skin are gone from here; the pack says how many (waterskin 3/3) */
     Tx(ctx, 'WATER', BX + 114, by - 1, CAP); G.bar(ctx, BX + 150, by, 70 - skW, 6, wq, wq < 0.25 ? '#c03020' : '#2f86a8');

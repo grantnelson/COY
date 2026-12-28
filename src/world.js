@@ -64,9 +64,12 @@
     for (var d = 0; d < 8; d++) { var nx = tx + DX[d], ny = ty + DY[d]; if (this.solid(nx, ny)) continue; if (d > 3 && (this.solid(tx + DX[d], ty) || this.solid(tx, ty + DY[d]))) continue; var v = field[ny * n + nx]; if (v >= 0 && v < bd) { bd = v; best = d; } }
     if (best < 0) return null; var gx = tx + DX[best] + 0.5 - x, gy = ty + DY[best] + 0.5 - y, l = Math.sqrt(gx * gx + gy * gy) || 1; return { x: gx / l, y: gy / l };
   };
+  /* v0.59: is the way from one point to the next shut? By a wall where it lands, or by two walls meeting at the corner it crosses. For anything that flies in small steps */
+  Floor.prototype.shutTo = function (x0, y0, x1, y1) { var ax = Math.floor(x0), ay = Math.floor(y0), bx = Math.floor(x1), by = Math.floor(y1); if (this.opaque(bx, by)) return true; return ax !== bx && ay !== by && this.opaque(bx, ay) && this.opaque(ax, by); };
   Floor.prototype.los = function (x0, y0, x1, y1) {
     x0 = Math.floor(x0); y0 = Math.floor(y0); x1 = Math.floor(x1); y1 = Math.floor(y1); var dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx - dy;
-    for (var g = 0; g < 90; g++) { if (x0 === x1 && y0 === y1) return true; var e2 = 2 * err; if (e2 > -dy) { err -= dy; x0 += sx; } if (e2 < dx) { err += dx; y0 += sy; } if (x0 === x1 && y0 === y1) return true; if (this.opaque(x0, y0)) return false; }
+    /* v0.59: a step that goes cornerwise between two walls goes through no gap at all, and is stopped. It used to pass: you could see, and shoot, through the point where two walls met at their corners. The one thing still seen that way is the wall in the corner itself */
+    for (var g = 0; g < 90; g++) { if (x0 === x1 && y0 === y1) return true; var e2 = 2 * err, px = x0, py = y0; if (e2 > -dy) { err -= dy; x0 += sx; } if (e2 < dx) { err += dx; y0 += sy; } if (x0 !== px && y0 !== py && this.opaque(x0, py) && this.opaque(px, y0)) return x0 === x1 && y0 === y1 && this.opaque(x0, y0); if (x0 === x1 && y0 === y1) return true; if (this.opaque(x0, y0)) return false; }
     return false;
   };
   Floor.prototype.reveal = function (px, py, r) {

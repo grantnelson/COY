@@ -367,12 +367,22 @@
       }
       var T = p; if (g.allies.length) { e.tgT = (e.tgT || 0) - dt; if (e.tgT <= 0 || (e.tgtA && (e.tgtA.dead || g.allies.indexOf(e.tgtA) < 0))) { e.tgT = D.AGGRO[2]; e.tgtA = g.foeTarget(e, ad, los); } if (e.tgtA) { T = e.tgtA; dx = T.x - e.x; dy = T.y - e.y; ad = Math.sqrt(dx * dx + dy * dy) || 0.01; los = ad < 16 && F.los(e.x, e.y, T.x, T.y); } } else e.tgtA = null;   /* v0.13.5: it goes for whoever is nearest of you and yours, not always for you */
       g.seenFoe = true; if (g.rng() < dt * 0.8) g.alarm(e, 3.5);                                   // the alert rouse those beside them
-      if (e.st.fear) { e.wind = 0; moved = stepTo(e, e.x - dx, e.y - dy, sp * 1.2); e.act = 'walk'; e.anim += dt * 2; if (e.thief && (e.st.fear.t < 1 || ad > 14)) { e.dead = true; g.log('The ' + def.n + ' gets away with your gold.', '#ff9060'); } continue; }
+      if (e.st.fear) { e.wind = 0; var fx0 = e.x, fy0 = e.y, fsp = sp * 1.2; moved = stepTo(e, e.x - dx, e.y - dy, fsp);
+        /* v0.59: what runs does not run on the spot into a corner. If the way straight from you is shut it goes along the wall, whichever way takes it further off; and if there is no way at all, and you are on it, it stops running and fights (D.BAY) */
+        if (Math.hypot(e.x - fx0, e.y - fy0) < fsp * 0.3) { var sl = e.slide || (g.F.free(e.x - dy / ad * 0.7, e.y + dx / ad * 0.7, 0.3) ? 1 : -1), tries = 0; for (; tries < 2; tries++) { var sx1 = e.x, sy1 = e.y; stepDir(e, { x: -dy / ad * sl, y: dx / ad * sl }, fsp); if (Math.hypot(e.x - T.x, e.y - T.y) < ad - 0.02) { e.x = sx1; e.y = sy1; }   /* a step that brings it nearer you is no way out */ if (Math.hypot(e.x - fx0, e.y - fy0) >= fsp * 0.3) break; sl = -sl; } e.slide = sl; moved = Math.hypot(e.x - fx0, e.y - fy0) >= fsp * 0.3; } else e.slide = 0;
+        /* has it got anywhere? Looked at over a moment, not a step: one that only shuffles is cornered */
+        var bw = e.bayW || (e.bayW = { t: 0, d: ad }), nowD = Math.hypot(e.x - T.x, e.y - T.y); bw.t += dt; if (bw.t >= D.BAY.after) { if (nowD - bw.d < D.BAY.gain && nowD < D.BAY.near && !def.boss) { delete e.st.fear; e.fled = 3; e.bayW = null; e.slide = 0; e.atBay = 1; e.cd = Math.min(e.cd || 0, 0.3); g.text(e, 'at bay', '#ffb060'); if (g.canSee(e) && !g.area.saidBay) { g.area.saidBay = 1; g.log('Cornered, the ' + (e.n || def.n) + ' turns on you.', '#ffb060'); } continue; } bw.t = 0; bw.d = nowD; }
+        e.act = 'walk'; e.anim += dt * 2; if (e.thief && (e.st.fear.t < 1 || ad > 14)) { e.dead = true; g.log('The ' + def.n + ' gets away with your gold.', '#ff9060'); } continue; }
       if (e.beat > 0) { e.beat -= dt; if (ad > (def.reach || 1.15) + (def.big ? 0.9 : 0) + 0.6) { e.ang = Math.atan2(dy, dx); e.act = 'idle'; continue; } e.beat = 0; }   /* v0.58: the breath between seeing you and coming for you (src/pace.js). Not if you are already within reach */
-      if (e.wind > 0) { e.wind -= dt; e.act = 'attack'; e.actT = 1 - e.wind / e.windT; e.ang = Math.atan2(dy, dx); if (e.wind <= 0) { g.foeStrike(e); e.cd = (def.ai === 'ranged' || def.ai === 'caster' ? 2.0 : 1.1) * (e.st.slow ? 1.5 : 1); } continue; }
-      var reach = (def.reach || 1.15) + (def.big ? 0.9 : 0), ranged = def.ai === 'ranged' || def.ai === 'caster', want = ranged ? 6 : reach * 0.8;
+      if (e.wind > 0) { e.wind -= dt; e.act = 'attack'; e.actT = 1 - e.wind / e.windT; e.ang = Math.atan2(dy, dx); if (e.wind <= 0) { g.foeStrike(e); e.cd = ((def.ai === 'ranged' || def.ai === 'caster') && !e.close ? 2.0 : 1.1) * (e.st.slow ? 1.5 : 1); } continue; }
+      var reach = (def.reach || 1.15) + (def.big ? 0.9 : 0), shooter = def.ai === 'ranged' || def.ai === 'caster', CQ = D.CLOSE;
+      /* v0.59: one that fights from a distance does not back away for ever. It gives ground once, for a moment; then it stands and looses; and if you stay on it, or it has nowhere left to go, it takes to close quarters and fights you there until you are well away from it (D.CLOSE) */
+      if (shooter && !def.boss) { if (e.close) { if (ad > CQ.out || !los) { e.closeT = (e.closeT || 0) + dt; if (e.closeT > CQ.back) { e.close = 0; e.closeT = 0; e.pressT = 0; e.kiteT = 0; e.holdT = 0; } } else e.closeT = 0; }
+        else { e.pressT = los && ad < CQ.near ? (e.pressT || 0) + dt : Math.max(0, (e.pressT || 0) - dt * 0.5); if (e.holdT > 0) e.holdT -= dt; if (e.pressT > CQ.after || e.pinT > CQ.pin) { e.close = 1; e.closeT = 0; e.pinT = 0; e.cd = Math.min(e.cd || 0, 0.35); g.text(e, def.rig === 'human' ? 'draws steel' : 'closes', '#ffb060'); } } }
+      var ranged = shooter && !e.close, want = ranged ? 6 : reach * 0.8;
       if (T === p && p.st.invis && !def.boss && ad > 2) { e.act = 'idle'; if (g.rng() < dt) e.aware = 1; continue; }
-      if (ranged && los && ad < 3) moved = stepTo(e, e.x - dx, e.y - dy, sp);
+      if (ranged && los && ad < 3 && !(e.holdT > 0)) { var kx = e.x, ky = e.y; moved = stepTo(e, e.x - dx, e.y - dy, sp); var went = Math.hypot(e.x - kx, e.y - ky); e.kiteT = (e.kiteT || 0) + dt; if (went < sp * 0.3) { e.pinT = (e.pinT || 0) + dt; moved = false; } else e.pinT = 0; if (e.kiteT > CQ.leg) { e.kiteT = 0; e.holdT = CQ.hold; } }
+      else if (ranged && los && ad < 3) e.ang = Math.atan2(dy, dx);   /* standing its ground between one retreat and the next */
       else if (ad > want || !los) {
         var v = los && ad < 7 ? { x: dx / ad, y: dy / ad } : F.descend(F.field, e.x, e.y);
         if (!v && /fly/.test(def.tags) && ad < 12) v = { x: dx / ad, y: dy / ad };
@@ -387,11 +397,15 @@
   };
   // who a roused creature goes for: the nearest of you and your companions it can see. You count as a little nearer than you are, and it keeps to a choice for a moment.
   D.AGGRO = [0.85, 9, 0.8];
+  /* v0.59. BAY: one that is running and has not put `gain` paces between you in `after` seconds, with you within `near`, turns and fights.
+     CLOSE: a shooter gives ground for at most `leg` seconds, then stands for `hold`; pressed within `near` for `after` seconds, or pinned against something for `pin`, it fights hand to hand at `dmg` of its strength until you have been further than `out` (or out of sight) for `back` seconds. */
+  D.BAY = { after: 0.45, near: 2.6, gain: 0.5 }; D.CLOSE = { near: 1.7, after: 0.8, pin: 0.25, leg: 0.9, hold: 2.5, out: 4.5, back: 2, dmg: 0.6 };
   g.foeTarget = function (e, adHero, losHero) { var p = g.p, F = g.F, best = null, bd = losHero ? adHero * D.AGGRO[0] : 1e9; if (e.def.boss) return null; g.allies.forEach(function (q) { if (q.dead || q === p.mount || q.life < 1e6 && q.ghostly) return; var d = g.dist(q, e); if (d < bd && d < D.AGGRO[1] && F.los(e.x, e.y, q.x, q.y)) { bd = d; best = q; } }); return best; };
   g.foeStrike = function (e) {
     var p = g.p, def = e.def, T = e.tgtA && !e.tgtA.dead ? e.tgtA : null, ad = g.dist(e, T || p), dmg = g.rng.int(def.dmg[0], def.dmg[1]) * e.dmgMul, reach = (def.reach || 1.15) + (def.big ? 0.9 : 0), a = g.angTo(e, T || p);
-    if (T && !(def.ai === 'ranged' || def.ai === 'caster')) { if (ad > reach + 0.5) return; T.hp -= dmg; T.flashT = 0.15; g.text(T, Math.round(dmg), '#ffb060'); A.sfx('hit'); if (T.hp <= 0) g.allyDown(T); return; }
-    if (def.ai === 'ranged' || def.ai === 'caster') {
+    var far = (def.ai === 'ranged' || def.ai === 'caster') && !e.close; if (e.close && (def.ai === 'ranged' || def.ai === 'caster')) dmg *= D.CLOSE.dmg;   /* v0.59: at close quarters an archer has a knife and a mage a staff: a blow, and a lesser one than what they loose */
+    if (T && !far) { if (ad > reach + 0.5) return; T.hp -= dmg; T.flashT = 0.15; g.text(T, Math.round(dmg), '#ffb060'); A.sfx('hit'); if (T.hp <= 0) g.allyDown(T); return; }
+    if (far) {
       e.casts = (e.casts || 0) + 1;
       if (def.ai === 'caster' && e.casts % 3 === 0) { g.zones.push({ x: (T || p).x, y: (T || p).y, r: 1.8, t: 1.0, T: 1.0, dmg: dmg * 1.5, dt: 'magic', c: def.pcol || '#ff4040', src: e }); A.sfx('cast'); return; }
       var v = def.ai === 'caster' ? 8 : 11; g.projs.push({ x: e.x + Math.cos(a) * 0.6, y: e.y + Math.sin(a) * 0.6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, dmg: dmg, dt: def.ai === 'caster' ? 'magic' : 'pierce', side: 'e', life: 1.6, col: def.pcol || '#e8d8a0', glow: def.ai === 'caster', src: e, rad: def.ab === 'rad' }); A.sfx('shoot'); return;
@@ -454,7 +468,7 @@
         var x0 = a.x, y0 = a.y; if (As.side) stepDir(a, As.side > 0 ? L : R, sp); if (Math.hypot(a.x - x0, a.y - y0) < sp * 0.3) { As.side = 0; stepDir(a, { x: sx, y: sy }, sp); }
         moved = Math.hypot(a.x - x0, a.y - y0) > sp * 0.2; a.act = moved ? 'walk' : 'idle'; if (moved) a.anim += dt * def.spd * (D.STEP || 0.45); a.follow = 0; continue; }
       /* v0.43: orders. follow (as it always was); stay (holds the spot it was left on, and fights what comes near it); heel (follows, and keeps out of fights); hunt (goes for anything hostile it can see, noticed or not, and for what you are fighting first) */
-      var ord = a.order || 'follow', post = ord === 'stay' ? (a.post || (a.post = { x: a.x, y: a.y })) : null; if (ord === 'hunt') bd = 9.5;
+      var ord = a.waits ? 'stay' : a.order || 'follow', post = ord === 'stay' ? (a.waits || a.post || (a.post = { x: a.x, y: a.y })) : null; if (ord === 'hunt') bd = 9.5;   /* v0.59: one you vanished from waits where it was, as if told to stay (src/apart.js) */
       if (ord !== 'heel') g.foes.forEach(function (e) { if (e.dead || e.tame || (e.aware < 2 && ord !== 'hunt') || !g.hostile(e)) return; var d = g.dist(e, a); if (ord === 'hunt' && e === p.tgt) d *= 0.4; if (post && g.dist(e, post) > 6) return; if (d < bd && F.los(a.x, a.y, e.x, e.y)) { bd = d; tgt = e; } });
       if (tgt && ord === 'hunt') { bd = g.dist(tgt, a); if (tgt.aware < 2) tgt.aware = 2; }
       if (a.wind > 0) { a.wind -= dt; a.act = 'attack'; a.actT = 1 - a.wind / 0.3; if (a.wind <= 0 && a.tgt && !a.tgt.dead && g.dist(a.tgt, a) < 1.9 + (a.tgt.def.big ? 0.8 : 0)) { g.hit(a.tgt, g.rng.int(def.dmg[0], def.dmg[1]) * a.dmgMul, 'phys', { ally: 1 }); a.cd = 1.0; } continue; }
@@ -475,7 +489,7 @@
   g.updateProjs = function (dt) {
     var p = g.p, F = g.F, ps = g.projs, w = g.run.clim.wind, out = g.area.def.out, i, j;
     for (i = ps.length - 1; i >= 0; i--) {
-      var b = ps[i], ox = b.x, oy = b.y; b.life -= dt; var drift = g.airs ? g.airs.drift() : (out ? 1 : 0); if (drift && b.ranged) { b.vx += Math.cos(w.a) * Math.max(w.gust, out ? 0 : 0.35) * 3 * drift * dt; b.vy += Math.sin(w.a) * Math.max(w.gust, out ? 0 : 0.35) * 3 * drift * dt; } b.x += b.vx * dt; b.y += b.vy * dt; var dead = b.life <= 0 || F.opaque(Math.floor(b.x), Math.floor(b.y));
+      var b = ps[i], ox = b.x, oy = b.y; b.life -= dt; var drift = g.airs ? g.airs.drift() : (out ? 1 : 0); if (drift && b.ranged) { b.vx += Math.cos(w.a) * Math.max(w.gust, out ? 0 : 0.35) * 3 * drift * dt; b.vy += Math.sin(w.a) * Math.max(w.gust, out ? 0 : 0.35) * 3 * drift * dt; } b.x += b.vx * dt; b.y += b.vy * dt; var dead = b.life <= 0 || F.shutTo(ox, oy, b.x, b.y);   /* v0.59: nor does it fly through the point where two walls meet */
       if (!dead && b.side === 'p') {
         for (j = 0; j < g.foes.length; j++) { var e = g.foes[j]; if (e.dead || e.tame || (b.hitL && b.hitL.indexOf(e) >= 0)) continue; var sx = b.x - ox, sy = b.y - oy, sl = sx * sx + sy * sy, st = sl > 0 ? Math.max(0, Math.min(1, ((e.x - ox) * sx + (e.y - oy) * sy) / sl)) : 1, ex = e.x - (ox + sx * st), ey = e.y - (oy + sy * st), er = 0.5 + (e.def.big ? 0.5 : 0); if (ex * ex + ey * ey < er * er) {   // swept: a quick arrow must not pass through a foe between two frames
           if (b.boom) { dead = true; break; }

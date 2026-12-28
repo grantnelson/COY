@@ -138,7 +138,7 @@
   g.bombRange = function (it) { var K = specOf(it); if (!K) return 0; return Math.max(2, Math.min(BM.range[2], BM.range[0] + g.attr('str') * BM.range[1]) - (K.heavy || 0) + tal('steadyhand')); };
   /* where it would come down: no further than the arm, and short of the first wall */
   g.bombLand = function (it, tx, ty) { var p = g.p, F = g.F, K = specOf(it), R = g.bombRange(it), a = Math.atan2(ty - p.y, tx - p.x), d = Math.max(1, Math.min(R, Math.hypot(tx - p.x, ty - p.y))), s; if (!K) return null;
-    for (s = 0.3; s <= d; s += 0.15) { var wx = p.x + cos(a) * s, wy = p.y + sin(a) * s; if (F.opaque(fl(wx), fl(wy))) { d = Math.max(0.3, s - 0.4); break; } } return { x: p.x + cos(a) * d, y: p.y + sin(a) * d, d: d, ang: a }; };
+    for (s = 0.3; s <= d; s += 0.15) { var wx = p.x + cos(a) * s, wy = p.y + sin(a) * s; if (F.shutTo(p.x + cos(a) * (s - 0.15), p.y + sin(a) * (s - 0.15), wx, wy)) { d = Math.max(0.3, s - 0.4); break; } } return { x: p.x + cos(a) * d, y: p.y + sin(a) * d, d: d, ang: a }; };
   g.throwBomb = function (it, tx, ty) { var p = g.p, F = g.F, K = specOf(it); if (!K || !p || p.act || g.run.over || (p.st && (p.st.sleep || p.st.stun || p.st.held))) return false; if (p.inv.indexOf(it) < 0) return false;
     var set = isSet(K), L = set ? { x: p.x, y: p.y, d: 0, ang: p.ang } : g.bombLand(it, tx === undefined ? p.x + cos(p.ang) * 4 : tx, ty === undefined ? p.y + sin(p.ang) * 4 : ty); if (!L) return false; p.ang = L.ang; p.path = null;
     return g.act('attack', set ? 0.9 : 0.45, function () { if (p.inv.indexOf(it) < 0) return; var buc = it.buc || 0, th = tal('thrifty'), spare = th && g.rng() < [0, 0.1, 0.2, 0.3][th], Bs = F.bombs = F.bombs || [];
@@ -213,7 +213,7 @@
     /* the throw, as a line of dots rising and falling */
     var s0 = g.w2s(p.x, p.y), s1 = g.w2s(L.x, L.y), h = (0.5 + L.d / BM.speed * 1.1) * 39 * z; ctx.fillStyle = '#f0e8d0'; for (i = 1; i < 14; i++) { var u = i / 14; ctx.globalAlpha = 0.25 + 0.6 * u; ctx.beginPath(); ctx.arc(s0[0] + (s1[0] - s0[0]) * u, s0[1] - 30 * z * (1 - u) + (s1[1] - s0[1]) * u - 4 * h * u * (1 - u), 1.6, 0, PI2); ctx.fill(); }
     /* where it comes down: a mark on the floor, and nothing about how far it reaches (v0.45: you learn that by using them) */
-    ctx.globalAlpha = 0.9; ctx.strokeStyle = '#fff0d0'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(s1[0], s1[1], 7 * z, 3.5 * z, 0, 0, PI2); ctx.stroke(); ctx.fillStyle = '#fff0d0'; ctx.beginPath(); ctx.arc(s1[0], s1[1], 1.8, 0, PI2); ctx.fill();
+    ctx.globalAlpha = 0.9; ctx.fillStyle = '#fff0d0'; ctx.beginPath(); ctx.arc(s1[0], s1[1], 2.2, 0, PI2); ctx.fill();   /* v0.59: the last dot of the line, a little bigger. The ring round it is gone */
     ctx.restore();
     var nm = g.itemName(a.it, true), txt = 'Throw the ' + nm + ':  mouse or arrows to place,  click or Enter to throw,  Esc to put it away', tw, bx, by = (g.HUD_Y || COY.H) - 24;
     ctx.font = G.font(10); tw = Math.min(COY.W - 40, ctx.measureText(txt).width + 20); bx = Math.round(COY.W / 2 - tw / 2); ctx.fillStyle = 'rgba(10,8,12,0.86)'; ctx.fillRect(bx, by, tw, 18); ctx.strokeStyle = '#6a5a3a'; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, tw - 1, 17);
@@ -225,7 +225,8 @@
       ctx.globalAlpha = 0.35; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(s[0], s[1], 7 * z * (1 - Math.min(0.6, (b.z || 0) * 0.25)), 3.5 * z * (1 - Math.min(0.6, (b.z || 0) * 0.25)), 0, 0, PI2); ctx.fill(); ctx.globalAlpha = 1;
       if (c) ctx.drawImage(c, Math.round(s[0] - c.ax * fz), Math.round(s[1] - zz - c.ay * fz), c.width * fz, c.height * fz); else { ctx.fillStyle = '#2a2628'; ctx.beginPath(); ctx.arc(s[0], s[1] - zz - 4 * z, 4 * z, 0, PI2); ctx.fill(); }
       if (b.st === 'lit' || (b.st === 'air' && KN[b.k].land === 'fuse')) { var t = Date.now() / 60, gl = 3 + (Math.sin(t + b.x * 9) + 1) * 1.5; ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,180,70,0.8)'; ctx.beginPath(); ctx.arc(s[0] + 3 * z, s[1] - zz - 12 * z, gl * z * 0.6, 0, PI2); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
-        if (b.st === 'lit' && b.full > 0) { var fr = Math.max(0, Math.min(1, b.fuse / b.full)); ctx.strokeStyle = 'rgba(255,200,110,0.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s[0], s[1] - 3 * z, 11 * z, -1.5708, -1.5708 + PI2 * fr); ctx.stroke(); } } });
+        /* v0.59: no dial round a lit fuse. The spark is the clock: it spits faster and brighter as the fuse shortens */
+        if (b.st === 'lit' && b.full > 0) { var fr = Math.max(0, Math.min(1, b.fuse / b.full)), sp2 = Math.sin(Date.now() / (30 + 90 * fr) + b.y * 7) > 0 ? 1 : 0.35; ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,230,150,' + (0.55 * sp2 * (1.2 - fr)).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(s[0] + 3 * z, s[1] - zz - 12 * z, (2.5 + 3 * (1 - fr)) * z, 0, PI2); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; } } });
     ctx.restore(); };
   var dr0 = g.draw; g.draw = function (ctx) { var r = dr0.apply(g, arguments); try { if (g.p && g.run && (!g.overlay || g.overlay === 'lob')) g.drawBombs(ctx); if (g.lob && g.overlay === 'lob') g.drawLob(ctx); else if (g.lob) g.lob = null; } catch (e) { err(e); g.lob = null; if (g.overlay === 'lob') g.overlay = null; } return r; };
 

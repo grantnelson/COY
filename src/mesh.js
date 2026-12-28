@@ -266,6 +266,7 @@
       else if (act === 'cast') { aa = 1.45 + (front ? 0 : -0.25) + sin(ph) * 0.06; be = 0.25; out = 0.04; fo = 0.3; }
       else if (act === 'hurt') { aa = -0.6; be = 0.5; out = 0.42; }
       else if (act === 'hang') { aa = -0.1; be = 0.16; out = 0.02; fo = 0.2; }
+      else if (act === 'swim') { /* v0.59: an overarm stroke, one arm and then the other: up and over ahead of him, down and back through the water */ var sph = ph + (front ? 0 : PI); aa = 1.75 + sin(sph) * 1.15; be = 0.18 + 0.35 * Math.max(0, -sin(sph)); out = 0.16; fo = 0.6; }
       else if (act === 'walk') { aa = -s6 * sin(ph) * 0.5; be = 0.32; if (front && P.weapon) { aa = 0.25 + aa * 0.3; be = 1.0; } if (P.zombie) { aa = 1.2 + s6 * 0.15; be = 0.2; } }
       else { aa = front && P.weapon ? 0.3 : -0.04; be = front && P.weapon ? 1.0 : fb ? 0.46 : 0.34; if (P.zombie) { aa = 0.9 + s6 * 0.2; be = 0.3; } }
       if (!front && P.offLight && act !== 'hurt' && act !== 'hang' && act !== 'cast' && !P.zombie) { /* v0.46: a torch or a lantern in the off hand is held up and out in front, where it can be seen and can light the way */ var lan = /^lantern/.test(P.offLight); aa = (lan ? 0.5 : 0.62) + (act === 'walk' ? -s6 * sin(ph) * 0.06 : 0); be = lan ? 0.75 : 1.3; out = lan ? 0.2 : 0.34; fo = 1; }

@@ -107,6 +107,38 @@
     for (i = 0; i < 4; i++) { var tx = X0 + 24 + i * 150; ctx.fillStyle = i === tab ? 'rgba(255,216,120,0.14)' : 'rgba(0,0,0,0.3)'; ctx.fillRect(tx, Y0 + 44, 142, 18); ctx.strokeStyle = i === tab ? '#c8a030' : '#4a4030'; ctx.lineWidth = 1; ctx.strokeRect(tx + 0.5, Y0 + 44.5, 141, 17); T(ctx, (i + 1) + '  ' + TABS[i], tx + 71, Y0 + 48, { size: 9, align: 'center', color: i === tab ? GOLD : DIM }); }
     T(ctx, '1-4 or Tab: turn the leaf     U or Esc: close', X0 + 868, Y0 + 48, { size: 9, align: 'right', color: DIM });
     if (!st) return; if (tab === 0) leafBirth(ctx, st, eph); else if (tab === 1) leafNow(ctx, st, eph); else if (tab === 2) leafHeavens(ctx); else leafYear(ctx, st, eph); }
+  // ------------------------------------------------------------------ v0.59: the sky you died under
+  /* Taken once, when the run ends: the day, the house the Sun stood in, the house you were born under, every single thing that
+     was leaning on you and what it came to. Death reads the sky for you: the numbers are shown whether or not you ever owned an
+     ephemeris. */
+  S.atDeath = function () { if (g.noStars || !g.run || !g.p) return null; var st; try { st = g.stars(); } catch (e) { return null; } if (!st) return null; var sk = st.sky, ch = st.chart;
+    return { T: st.T, date: cap(S.dateStr(st.T)) + ' ' + S.count, sign: sk.season < 12 ? S.signs[sk.season] : null, born: ch && ch.sun < 12 ? S.signs[ch.sun] : null, m: st.m, list: st.list.slice(), feeling: S.feeling(st.m.score), any: CH.some(function (c) { return st.m[c[0]] && Math.abs(st.m[c[0]]) >= 0.004; }) }; };
+  S.deathLines = function (d) { /* the same, as plain lines: for tests and for anything that cannot draw */ if (!d) return []; var out = [d.date, d.sign ? 'The Sun stood in ' + d.sign.n + '.' : 'The Sun stood in the Breach, where no house is.']; if (d.born) out.push('You were born under ' + d.born.n + '.'); out.push(d.feeling); out.push('ALL TOLD: ' + (S.effects(d.m, true) || 'nothing either way')); d.list.forEach(function (q) { out.push(cap(q.n) + ': ' + (S.effects(q.m, true) || 'nothing you would feel')); }); return out; };
+  function drawDeathSky(ctx, d) { var KC = { birth: GOLD, season: VIO, age: DIM, sky: VIO, you: '#a8e0c8' }, x = 28, y = 136, w = 244, i;
+    G.panel(ctx, 16, 122, 268, 252, { gold: true, dark: 0.4 }); G.panel(ctx, 676, 122, 268, 252, { gold: true, dark: 0.4 });
+    T(ctx, 'THE SKY YOU DIED UNDER', 150, y, { size: 10, align: 'center', color: '#a89868' }); y += 20;
+    T(ctx, G.fit(ctx, d.date, w, 12, 'serif'), x, y, { size: 12, kind: 'serif', color: GOLD }); y += 19;
+    if (d.sign) { T(ctx, 'The Sun stood in ' + d.sign.n + '.', x, y, { size: 11, color: VIO }); y += 14; T(ctx, G.fit(ctx, d.sign.star + '  \u00b7  ' + S.tempers[d.sign.temper].n + ', of ' + S.tempers[d.sign.temper].of, w, 9), x, y, { size: 9, color: DIM }); y += 16; }
+    else { T(ctx, 'The Sun stood in the Breach.', x, y, { size: 11, color: '#ffb0e0' }); y += 14; T(ctx, 'The Hollow Days: no house stands there.', x, y, { size: 9, color: DIM }); y += 16; }
+    if (d.born) { T(ctx, 'You were born under ' + d.born.n + '.', x, y, { size: 10, color: INK }); y += 16; }
+    y += G.wrap(ctx, d.feeling, x, y, w, 12, { size: 10, kind: 'text', color: '#b0a890' }) + 8;
+    ctx.fillStyle = '#5a4e38'; ctx.fillRect(x, y - 2, w, 1); y += 6; T(ctx, 'ALL TOLD', x, y, { size: 9, color: '#a89868' }); y += 14;
+    if (d.any) CH.forEach(function (c) { var v = d.m[c[0]]; if (!v || Math.abs(v) < 0.004) return; T(ctx, c[1], x, y, { size: 10, color: INK }); T(ctx, num(c[0], v), x + w, y, { size: 10, kind: 'mono', align: 'right', color: good(c[0], v) ? GOOD : BAD }); y += 13; }); else { T(ctx, 'Nothing either way.', x, y, { size: 10, color: INK }); y += 13; }
+    var leftEnd = y + 6, lim = 122 + 252 - 8; x = 688; y = 136; T(ctx, 'WHAT LEANED ON YOU', 810, y, { size: 10, align: 'center', color: '#a89868' }); y += 18;
+    /* every one of them. Name and effects on one line where they fit side by side, effects on a line of their own where they do not; and what will not go in the right-hand leaf goes on under the sums in the left */
+    var n = d.list.length, col = 0, fxW = function (m) { var tw = 0; ctx.font = G.font(9); CH.forEach(function (c) { var v = m[c[0]]; if (!v || Math.abs(v) < 0.004) return; tw += ctx.measureText(c[1] + ' ' + num(c[0], v)).width + 10; }); return tw; };
+    /* measured first: if they will not all go in at the usual size they are set closer, before any is left out */
+    var rowsOf = function (q) { ctx.font = G.font(9); return ctx.measureText(cap(q.n)).width + 12 + fxW(q.m) <= w ? 1 : 2; }, lines = 0; for (i = 0; i < n; i++) lines += rowsOf(d.list[i]); var room = lim - y + Math.max(0, lim - leftEnd - 12), lh = lines * 13 <= room ? 13 : 11, fs = lh === 13 ? 9 : 8;
+    for (i = 0; i < n; i++) { var q = d.list[i], nm = cap(q.n), one = rowsOf(q) === 1, ew = fxW(q.m), need = one ? lh : lh * 2 - 1;
+      if (y + need > lim + 3) { if (col || lim - leftEnd < need + 8) { T(ctx, 'and ' + (n - i) + ' more', x, Math.min(y, lim - 6), { size: 8, color: DIM }); break; } col = 1; x = 28; y = leftEnd; ctx.fillStyle = '#5a4e38'; ctx.fillRect(x, y - 4, w, 1); y += 4; }
+      T(ctx, G.fit(ctx, nm, w, fs), x, y, { size: fs, color: q.major ? '#ffb0e0' : KC[q.kind] || INK });
+      if (one) { if (ew > 0) fxLine(ctx, q.m, x + w - ew + 10, y, ew); y += lh; } else { y += lh - 1; fxLine(ctx, q.m, x + 10, y, w - 10); y += lh; } }
+    if (!n) T(ctx, 'Nothing. The sky was empty of you.', x, y, { size: 10, color: INK }); }
+  /* one line of effects, never wrapped: shortened to what fits */
+  function fxLine(ctx, m, x, y, w) { var xx = x; ctx.font = G.font(9); CH.forEach(function (c) { var v = m[c[0]]; if (!v || Math.abs(v) < 0.004 || xx < 0) return; var s = c[1] + ' ' + num(c[0], v), tw = ctx.measureText(s).width; if (xx + tw > x + w) { s = num(c[0], v) + ' ' + c[1].split(' ').pop().toLowerCase(); tw = ctx.measureText(s).width; if (xx + tw > x + w) { xx = -1; return; } } T(ctx, s, xx, y, { size: 9, color: good(c[0], v) ? GOOD : BAD }); xx += tw + 10; }); }
+  (function () { var SD = COY.states && COY.states.dead; if (!SD) return; var en0 = SD.enter, dr1 = SD.draw;
+    SD.enter = function () { var r = en0 ? en0.apply(this, arguments) : undefined; try { this.sky = S.atDeath(); if (g.run) g.run.deathSky = this.sky ? S.deathLines(this.sky) : null; } catch (e) { this.sky = null; COY.starError = COY.starError || e; } return r; };
+    SD.draw = function (ctx) { var r = dr1.apply(this, arguments); if (this.sky && COY.stateName === 'dead') { try { drawDeathSky(ctx, this.sky); } catch (e) { COY.starError = COY.starError || e; } } return r; }; })();
   g.drawStars = drawPage;
   var kt0 = g.keysTop; g.keysTop = function () { var P = COY.pressed; if (g.overlay === 'stars') { if (P.u || P.escape) { g.overlay = null; COY.pressed = {}; return; } for (var i = 0; i < 4; i++) if (P[String(i + 1)]) g.starTab = i; if (P.tab || P.arrowright) g.starTab = ((g.starTab || 0) + 1) % 4; if (P.arrowleft) g.starTab = ((g.starTab || 0) + 3) % 4; COY.pressed = {}; return; }
     if (P.u && !g.overlay && !g.dialog && !g.shop && !g.choices && g.run && !g.run.over && !(g.modal && g.modal())) { g.overlay = 'stars'; P.u = false; return; } return kt0.apply(g, arguments); };

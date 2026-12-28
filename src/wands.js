@@ -45,7 +45,7 @@
   g.wandTrace = function (x0, y0, ang, o) { o = o || {}; var F = g.F, p = g.p, st = W.step, vx = cos(ang), vy = sin(ang), x = x0, y = y0, left = o.range || W.range, seg = 0, maxB = o.bounces || 0, pts = [[x0, y0]], hits = [], done = [], wall = false, i, stop = false;
     var foes = g.foes.filter(function (e) { return !e.dead && !e.tame && Math.abs(e.x - x0) + Math.abs(e.y - y0) < (o.range || W.range) * 2.2; }), allies = (g.allies || []).filter(function (a) { return !a.dead && a !== p.mount; });
     while (left > 0 && !stop) { var nx = x + vx * st, ny = y + vy * st;
-      if (F.opaque(fl(nx), fl(ny))) { if (seg < maxB) { var hx = F.opaque(fl(nx), fl(y)), hy = F.opaque(fl(x), fl(ny)); if (hx || !hy) vx = -vx; if (hy || !hx) vy = -vy; pts.push([x, y]); seg++; left -= st; continue; } wall = true; break; }
+      if (F.shutTo(x, y, nx, ny)) { if (seg < maxB) { var hx = F.opaque(fl(nx), fl(y)), hy = F.opaque(fl(x), fl(ny)); if (hx || !hy) vx = -vx; if (hy || !hx) vy = -vy; pts.push([x, y]); seg++; left -= st; continue; } wall = true; break; }
       x = nx; y = ny; left -= st; var far = (o.range || W.range) - left;
       for (i = 0; i < foes.length && !stop; i++) { var e = foes[i]; if (done.indexOf(e) >= 0) continue; var r = W.width + (e.def.big ? 0.4 : 0); if ((e.x - x) * (e.x - x) + (e.y - y) * (e.y - y) < r * r) { done.push(e); hits.push({ who: 'foe', e: e, d: far, seg: seg }); if (o.first) stop = true; } }
       for (i = 0; i < allies.length && !stop; i++) { var a = allies[i]; if (done.indexOf(a) >= 0) continue; if ((a.x - x) * (a.x - x) + (a.y - y) * (a.y - y) < W.width * W.width) { done.push(a); if (o.friends !== false || seg > 0) { hits.push({ who: 'ally', e: a, d: far, seg: seg }); if (o.first) stop = true; } } }
@@ -103,7 +103,7 @@
   // ------------------------------------------------------------------ bolts off the wall
   var up0 = g.updateProjs; g.updateProjs = function (dt) { var F = g.F, ps = g.projs, p = g.p, i, b;
     for (i = 0; i < ps.length; i++) { b = ps[i]; if (b.side !== 'p' || b.ranged || b.potion || b.boom || b.item || !(b.magic || b.glow)) continue; if (b.bn === undefined) b.bn = W.boltBounces; if (b.bn <= 0 || b.life - dt <= 0) continue;
-      var nx = b.x + b.vx * dt, ny = b.y + b.vy * dt; if (!F.opaque(fl(nx), fl(ny)) || F.opaque(fl(b.x), fl(b.y))) continue; var hx = F.opaque(fl(nx), fl(b.y)), hy = F.opaque(fl(b.x), fl(ny)); if (hx || !hy) b.vx = -b.vx; if (hy || !hx) b.vy = -b.vy; b.bn--; b.back = 1; b.dmg *= W.bounce; b.hitL = null; if (g.burst) g.burst(b.x, b.y, b.col || '#c0a0ff', 4); }
+      var nx = b.x + b.vx * dt, ny = b.y + b.vy * dt; if (!F.shutTo(b.x, b.y, nx, ny) || F.opaque(fl(b.x), fl(b.y))) continue; var hx = F.opaque(fl(nx), fl(b.y)), hy = F.opaque(fl(b.x), fl(ny)); if (hx || !hy) b.vx = -b.vx; if (hy || !hx) b.vy = -b.vy; b.bn--; b.back = 1; b.dmg *= W.bounce; b.hitL = null; if (g.burst) g.burst(b.x, b.y, b.col || '#c0a0ff', 4); }
     var r = up0.apply(g, arguments); ps = g.projs;
     for (i = ps.length - 1; i >= 0; i--) { b = ps[i]; if (!b.back || b.side !== 'p') continue;
       if ((b.x - p.x) * (b.x - p.x) + (b.y - p.y) * (b.y - p.y) < 0.2) { ps.splice(i, 1); g.hurt(b.dmg, 'Killed by your own bolt, come back off the wall', b.dt); if (!g.run.over) { if (b.burn) g.status(p, 'burn', 3, Math.max(1, p.d.maxHp * 0.02)); if (b.slow) g.status(p, 'slow', 3); if (!(g.run.time - (p.backT === undefined ? -99 : p.backT) < 6)) { p.backT = g.run.time; g.log('Your own bolt comes back off the wall and strikes you.', '#ff5030'); } } continue; }

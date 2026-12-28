@@ -25,13 +25,14 @@
     undead: { deaf: 1, mute: 1, fearless: 1, traps: 1 },
     construct: { deaf: 1, mute: 1, fearless: 1 },
     phantom: { deaf: 1, mute: 1, fearless: 1 },
-    vermin: { flee: 0.5, pack: 2, traps: 1, say: 'It bolts. Rats are only brave in company.' },
-    beast: { flee: 0.3, pack: 1, traps: 1, say: 'It breaks off, bleeding. It will be back if you let it.' },
-    craven: { flee: 0.45, pack: 2, rally: 9, say: 'It breaks and runs, yelling for the others.' },
+    /* v0.59: they ran too soon. A rat alone broke at half its life and a goblin a little under; a third and a quarter now */
+    vermin: { flee: 0.3, pack: 2, traps: 1, say: 'It bolts. Rats are only brave in company.' },
+    beast: { flee: 0.2, pack: 1, traps: 1, say: 'It breaks off, bleeding. It will be back if you let it.' },
+    craven: { flee: 0.25, pack: 2, rally: 9, say: 'It breaks and runs, yelling for the others.' },
     guard: { shout: 1.6 },
     ambusher: { ambush: 3.0, traps: 1, fearless: 1, say: 'It was waiting for you.' },
     thrall: { fearless: 1, traps: 1 },
-    folk: { flee: 0.15, pack: 1, say: 'It has had enough, and runs.' } };
+    folk: { flee: 0.12, pack: 1, say: 'It has had enough, and runs.' } };
   var BY_ID = { rat: 'vermin', petrat: 'vermin', thrall: 'thrall', spider: 'ambusher', cavespider: 'ambusher', ghost: 'phantom' };
   g.natureName = function (e) { var d = e.def0 || e.def, t = d.tags || ''; if (BY_ID[e.id]) return BY_ID[e.id]; if (/ooze/.test(t) || d.rig === 'blob') return 'ooze'; if (/undead/.test(t)) return 'undead'; if (/construct/.test(t)) return 'construct'; if (/phantom/.test(t)) return 'phantom'; if (/guard/.test(t)) return 'guard'; if (/goblin|kobold|gnome/.test(t)) return 'craven'; if (/spider/.test(t)) return 'ambusher'; if (/beast/.test(t)) return 'beast'; return 'folk'; };
   g.natureOf = function (e) { return D.NATURE[g.natureName(e)]; };

@@ -110,7 +110,7 @@
 
   // ------------------------------------------------------------------ E beside one of them; C for all of them
   function status(a) { var m = mood(a), T = tier(a), nm = Name(a), bits = [];
-    bits.push(m.length ? nm + ' is ' + m.join(', ') + '.' : nm + ' is fed, watered and whole.'); bits.push(T[1].charAt(0).toUpperCase() + T[1].slice(1) + ', and ' + RT.orders[a.order || 'follow'][1] + '.');
+    bits.push(m.length ? nm + ' is ' + m.join(', ') + '.' : nm + ' is fed, watered and whole.'); bits.push(T[1].charAt(0).toUpperCase() + T[1].slice(1) + ', and ' + (a.waits ? 'waiting where you vanished' : RT.orders[a.order || 'follow'][1]) + '.');
     if (kind(a) === 'person') bits.push(a.wields || a.wears ? 'Using ' + [a.wields ? g.itemName(a.wields, true) : null, a.wears ? g.itemName(a.wears, true) : null].filter(Boolean).join(' and ') + '.' : 'Uses the best blade and the best coat in the pack you give.'); return bits.join(' '); }
   function panel(a) { init(a); g.compStats(a);
     var def = { n: (a.n || a.def.n).replace(/^./, function (c) { return c.toUpperCase(); }), rar: 'parley', tag: 'Life ' + Math.ceil(a.hp) + ' / ' + a.maxHp, say: status(a) };
@@ -126,7 +126,7 @@
   g.compPanel = function (a) { if (!needs(a)) return false; a.menu = null; g.dialog = { npc: panel(a), reply: null }; if (A.sfx) A.sfx('click'); return true; };
   g.companyPanel = function () { var all = g.company(); if (!all.length) { g.log('Nobody walks with you.', '#aba28e'); return false; }
     var def = { n: 'Your company', rar: 'parley', tag: all.length + (all.length > 1 ? ' with you' : ' with you'), say: '' };
-    def.opts = function () { var live = g.company(), o = []; def.say = live.map(function (a) { var m = mood(a); return Name(a) + ': ' + (m.length ? m.join(', ') : 'well') + ', ' + RT.orders[a.order || 'follow'][1] + '.'; }).join(' ') || 'Nobody is left.';
+    def.opts = function () { var live = g.company(), o = []; def.say = live.map(function (a) { var m = mood(a); return Name(a) + ': ' + (m.length ? m.join(', ') : 'well') + ', ' + (a.waits ? 'waiting where you vanished' : RT.orders[a.order || 'follow'][1]) + '.'; }).join(' ') || 'Nobody is left.';
       Object.keys(RT.orders).forEach(function (k) { o.push({ l: 'All: ' + RT.orders[k][0].charAt(0).toLowerCase() + RT.orders[k][0].slice(1), off: !live.length, f: function () { live.forEach(function (a) { g.compOrder(a, k, true); }); g.log('Your company: ' + RT.orders[k][1] + '.', '#c0e0a0'); return 'stay'; } }); }); return o; };
     g.dialog = { npc: { id: 'company', x: g.p.x, y: g.p.y, model: all[0].model, def: def }, reply: null }; if (A.sfx) A.sfx('click'); return true; };
   var hooked = false;

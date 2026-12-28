@@ -260,7 +260,7 @@
   g.travel = function (o, land) {
     var p = g.p, run = g.run, from = g.F.id;
     if (o.to === 'FREE') { run.won = true; run.over = true; g.finish(); g.deathT = 0.1; return; }
-    var came = g.allies.filter(function (a) { return !a.dead && (a === p.mount || (g.dist(a, p) < 9 && a.order !== 'stay')); });   /* v0.43: one told to stay, stays */
+    var came = g.allies.filter(function (a) { return !a.dead && (a === p.mount || (g.dist(a, p) < 9 && a.order !== 'stay' && !a.waits)); });   /* v0.43: one told to stay, stays. v0.59: so does one still waiting where you vanished from */
     run.world.unlocked[[from, o.to].sort().join('|')] = true;
     g.enterFloor(o.to, from, came, land); if (o.kind === 'up' || o.kind === 'down') g.exercise('end', 0.05);
   };
