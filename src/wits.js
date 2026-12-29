@@ -38,7 +38,7 @@
   g.foeZap = function (e) { var p = g.p, w = e.wand, K = D.FOE_WAND[w.k], tier = g.F ? g.F.tier || 0 : 0, vis = see(e), nm = e.n || e.def.n, miss = g.rng() < 0.12 + g.attr('lck') * 0.01 + (p.moving ? 0.08 : 0);
     w.charges--; e.casts = (e.casts || 0) + 1; g.fx.push({ k: 'ray', x: e.x, y: e.y, x1: p.x, y1: p.y, c: K[1], t: 0.25, T: 0.25 }); A.sfx('cast'); if (A.fx) A.fx('hum');
     if (vis && !g.run.known[w.k]) { var look = g.itemName(w, true); g.run.known[w.k] = true; g.log('The ' + nm + ' levels a ' + look + ' at you. It is a wand of ' + K[0] + '.', '#ffb090'); } else if (vis) g.log('The ' + nm + ' zaps a wand of ' + K[0] + (miss ? ', and it goes wide.' : '!'), '#ffb090');
-    if (!miss) { var dmg = (4 + tier * 1.2 + g.rng() * 4) * K[2] * D.WAND_FOE_DMG; if (K[2] > 0) g.hurt(dmg, 'Killed by a ' + String(nm).replace(/ with a wand$/, '') + ' with a wand of ' + K[0], K[3]);
+    if (!miss) { var dmg = (4 + tier * 1.2 + g.rng() * 4) * K[2] * D.WAND_FOE_DMG * (g.specialMul ? g.specialMul(e) : 1); if (K[2] > 0) g.hurt(dmg, 'Killed by a ' + String(nm).replace(/ with a wand$/, '') + ' with a wand of ' + K[0], K[3]);
       if (w.k === 'w_fire') g.status(p, 'burn', 4, 1.5 + tier * 0.2); if (w.k === 'w_cold') g.status(p, 'slow', 4); if (w.k === 'w_strike' || w.k === 'w_lightning') g.status(p, 'stun', 0.4); if (w.k === 'w_slow') g.status(p, 'slow', 8);
       if (w.k === 'w_sleep') { if (g.rng() < 0.35 + g.attr('end') * 0.03) g.text(p, 'you shake it off', '#a0ffc0'); else { g.status(p, 'stun', 2.2); g.text(p, 'asleep', '#a0ffc0'); } } }
     if (w.charges <= 0) { arm(e); if (vis) g.log('The ' + nm + '\u2019s wand is spent.', '#a8a0b0'); } };

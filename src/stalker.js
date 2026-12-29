@@ -35,7 +35,7 @@
     if (where === 'behind' || !n || !F.sees(x, y)) { for (t = 0; t < 24; t++) { var a = p.ang + Math.PI + (t ? (g.rng() - 0.5) * 2.4 : 0), d = 1.3 + (t >> 2) * 0.35, bx = p.x + Math.cos(a) * d, by = p.y + Math.sin(a) * d; if (F.free(bx, by, 0.3) && F.los(p.x, p.y, bx, by)) { x = bx; y = by; break; } } }
     if (n) n.dead = true; e = g.spawnFoe('stalkerfoe', x, y, { noWand: 1, plain: 1 }); if (!e) return null;
     e.aware = 2; e.stalker = 1; e.maxHp = Math.round(ST.hp[0] + p.d.maxHp * ST.hp[1]); e.hp = e.maxHp;
-    var dd = e.def.dmg, mid = (dd[0] + dd[1]) / 2; e.dmgMul = Math.max(0.35, p.d.maxHp * ST.hit / mid); g.status(e, 'haste', ST.haste);
+    var dd = e.def.dmg, mid = (dd[0] + dd[1]) / 2; e.dmgMul = Math.max(0.35, p.d.maxHp * ST.hit / mid) * (g.specialMul ? g.specialMul(e) : 1);   /* v0.61.1: set as a share of your life, and a special enemy's share is 45% more */ g.status(e, 'haste', ST.haste);
     if (g.run.stalk) { g.run.stalk.on = 0; g.run.stalk.struck = 1; } if (COY.audio && COY.audio.fx) COY.audio.fx('bolt'); if (g.shake) g.shake(2); return e; };
   var up0 = g.sim; g.sim = function (dt) { var r = up0.apply(g, arguments), p = g.p, F = g.F, run = g.run; if (!p || !F || !run || run.over || !(dt > 0) || !g.npcs) return r;
     var s = run.stalk, n, i;
