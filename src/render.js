@@ -70,7 +70,8 @@
   }
   var OBJP = { chest: 'chest', altar: 'altar', throne: 'throne', grave: 'grave' };
 
-  g.repaint = function () { chunks = {}; chunkN = 0; light = null; mist = null; };   /* v0.60: every painted piece of floor is thrown away and painted again (Settings: Refresh the screen) */
+  g.repaint = function () { chunks = {}; chunkN = 0; light = null; mist = null; };
+  g.repaintTiles = function (F, list) { if (chunkF !== F) return; var seen = {}, i; for (i = 0; i < list.length; i++) { var t = list[i], x = t % F.n, y = (t - x) / F.n, k = Math.floor(x / CS) + ',' + Math.floor(y / CS); if (seen[k]) continue; seen[k] = 1; if (chunks[k]) { delete chunks[k]; chunkN--; } } };   /* v0.61: only the pieces of floor a flood has reached are painted again */   /* v0.60: every painted piece of floor is thrown away and painted again (Settings: Refresh the screen) */
   g.draw = function (ctx) {
     var F = g.F, p = g.p, n = F.n, tr = g.run.time, i, q, shx = g.shk ? (Math.random() - 0.5) * g.shk * S : 0, shy = g.shk ? (Math.random() - 0.5) * g.shk * S : 0, DW = W * S, DH = H * S, view = g.HUD_Y * S;
     tick++; dz = g.zoom * S; mistIn = false; R3.slow = D_SLOW; var tn = !!(g.tripSee && g.tripSee()); if (tn !== tripOn) { tripOn = tn; chunks = {}; chunkN = 0; }   /* the floor is painted again when a fit begins or ends */   /* v0.27: new prop pictures share a few milliseconds a frame; the rest wait a frame or two, instead of stalling one */ if (!F.wh) wallHeights(F); if (!mist) mkMist();

@@ -188,7 +188,7 @@
   };
 
   g.strike = function (e, wd, w, mul, reach) {
-    var p = g.p, unaware = e.aware < 2 || e.st.sleep, a = p.d.a, hitC = unaware ? 1 : clamp(D.HIT_BASE + (a.acu - 5) * 0.02 + p.lvl * 0.004 - e.def.ac * 0.015 - (p.st.blind ? 0.35 : 0), 0.3, 0.98);
+    var p = g.p, unaware = e.aware < 2 || e.st.sleep, a = p.d.a, hitC = unaware ? 1 : clamp(D.HIT_BASE + (a.acu - 5) * 0.02 + p.lvl * 0.004 - e.def.ac * 0.015 - (p.st.blind ? 0.35 : 0) - (p.d.cupMiss || 0), 0.3, 0.98);
     if (g.rng() > hitC) { g.text(e, 'miss', '#a0a0a0'); return; }
     var dmg = g.rng.int(wd.dmg[0], wd.dmg[1]) + (w ? w.ench || 0 : 0) + ((wd.finesse ? Math.max(a.str, a.acu) : a.str) - 5) * 0.6 * (p.neg.age < 20 ? 0.9 : 1) + p.lvl * 0.35 + (p.whet ? 2 : 0), o = { crit: false }, sk = wd.dt === 'blunt' ? 'bonecrack' : wd.dt === 'pierce' ? 'stabbing' : 'cleave';
     dmg *= 1 + g.skill(sk) * (sk === 'cleave' ? 0.03 : 0.06); if (sk !== 'cleave') g.train(sk, 2);
@@ -280,7 +280,7 @@
     if (p.hp <= 0) {
       var la = g.wearing('a_life');
       if (la) { g.take(la); p.hp = p.d.maxHp; g.cureAll(); g.log('You die... but your amulet shatters, and you do not.', '#ffd060'); g.learn(la); g.flash = 0.4; return dmg; }
-      g.die(src && src.def ? 'Killed by ' + (src.def.boss ? '' : 'a ') + (src.n && !src.def.boss ? src.n : src.def.n) : (src || 'Died'));
+      g.die(src && src.def ? 'Killed by ' + (src.def.boss || /^the /.test(src.def.n) ? '' : 'a ') + (src.n && !src.def.boss ? src.n : src.def.n) : (src || 'Died'));
     }
     return dmg;
   };

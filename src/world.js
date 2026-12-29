@@ -89,7 +89,8 @@
     for (attempt = 0; attempt < 10; attempt++) {
       var seed = COY.hashStr(run.seed + ':' + fid + ':' + attempt); rng = COY.RNG(seed); F = new Floor(fid, def, n, seed); F.tier = D.tier(aid); F.rng = rng; F.kind = kind;
       var rooms = [];
-      if (kind === 'rooms') {
+      if (kind === 'rooms' && def.plan && COY.PLANS && COY.PLANS[def.plan]) { rooms = COY.PLANS[def.plan](F, rng, n, idx) || [];   /* v0.61: a place with a plan of its own (src/cellars.js: the wine cellars are galleries, not rooms on a string) */
+      } else if (kind === 'rooms') {
         F.wall.fill(1); var target = Math.round(n * n / 330);
         for (var t = 0; t < 500 && rooms.length < target; t++) { var rw = rng.int(6, 12), rh = rng.int(6, 11), rx = rng.int(2, n - rw - 3), ry = rng.int(2, n - rh - 3), okk = true; for (i = 0; i < rooms.length; i++) { var r = rooms[i]; if (rx < r.x + r.w + 3 && rx + rw + 3 > r.x && ry < r.y + r.h + 3 && ry + rh + 3 > r.y) { okk = false; break; } } if (okk) rooms.push({ x: rx, y: ry, w: rw, h: rh, cx: rx + (rw >> 1), cy: ry + (rh >> 1) }); }
         rooms.forEach(function (r) { for (y = r.y; y < r.y + r.h; y++) for (x = r.x; x < r.x + r.w; x++) F.wall[y * n + x] = 0; });
